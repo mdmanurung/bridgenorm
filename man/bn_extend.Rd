@@ -63,14 +63,14 @@ model <- bn_fit(
   grid = c(2, 1), mapping_markers = "Lin", seed = 1, rlen = 20
 )
 # Batch b3 arrives later: here a copy of b2 with M shifted by 0.3 more.
-s3 <- samples[samples$batch == "b2", ]
-x3 <- x[x$sample_id \%in\% s3$sample_id, ]
-x3$sample_id <- sub("b2", "b3", x3$sample_id)
-x3$M <- x3$M + 0.3
-s3$sample_id <- sub("b2", "b3", s3$sample_id)
-s3$batch <- "b3"
-x_all <- rbind(x, x3)
-samples_all <- rbind(samples, s3)
+samples_b3 <- samples[samples$batch == "b2", ]
+x_b3 <- x[x$sample_id \%in\% samples_b3$sample_id, ]
+x_b3$sample_id <- sub("b2", "b3", x_b3$sample_id)
+x_b3$M <- x_b3$M + 0.3
+samples_b3$sample_id <- sub("b2", "b3", samples_b3$sample_id)
+samples_b3$batch <- "b3"
+x_all <- rbind(x, x_b3)
+samples_all <- rbind(samples, samples_b3)
 extended <- bn_extend(model, x_all, samples_all, rep("T", nrow(x_all)))
 extended$settings$extended_batches
 res <- bn_apply(extended, x_all, samples_all, rep("T", nrow(x_all)))

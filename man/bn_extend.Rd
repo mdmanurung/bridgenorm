@@ -27,6 +27,9 @@ of the model. Tables, effects and corrections of the batches in the
 original fit do not change.
 }
 \details{
+The model can come from \code{\link{bn_fit}}, \code{\link{bn_load}} or
+\code{bn_apply()$model} after new batches were applied.
+
 \code{x} must hold the bridge cells of the anchor batch as used in the fit,
 and of each new batch. Study cells in \code{x} are ignored. The anchor's
 quantile tables are rebuilt from \code{x} and must equal the frozen ones,

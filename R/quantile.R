@@ -116,8 +116,12 @@
 #'   share of reference cells in every second-pass node (the anchor's, or with
 #'   \code{target = "virtual"} the mean over the goal batches). It matters when
 #'   a batch's bridge samples have a different cell-state mix than the target's.
+#'   Experimental: in benchmarking it gave a higher held-out batch distance
+#'   than the defaults on both real data sets tested, and
+#'   \code{\link{bn_extend}} does not support it.
 #' @param quantile_maps \code{TRUE} (default), or \code{FALSE} to keep no
-#'   quantile tables, so every cell takes the pass-2 node shift (an ablation).
+#'   quantile tables, so every cell takes the pass-2 node shift. For ablations
+#'   only; it is not a recommended setting.
 #' @param sample_ids Optional sample id per row; required for a matrix
 #'   \code{x}.
 #'

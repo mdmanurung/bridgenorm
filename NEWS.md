@@ -4,10 +4,12 @@
 
 * `bn_extend()` adds quantile maps for batches measured after the fit. `bn_apply()` gives such batches node
   shifts only; `bn_extend()` builds their maps from their bridge cells and the anchor's, with the model's own
-  settings, and returns an extended copy with a new digest and `parent_digest`. Tables, effects and corrections
+  settings, and returns an extended copy with a new digest and `parent_digest`. It takes the model from `bn_fit()`, `bn_load()`
+  or `bn_apply()`. Tables, effects and corrections
   of the fitted batches do not change. It checks that the anchor cells passed in rebuild the frozen anchor tables.
   It supports `target = "anchor"` models with quantile maps and `shrink_reweight = FALSE`. In use case 3 the late
-  batches' study-cell error falls from 0.054 and 0.048 (node shifts) to 0.023 and 0.025, equal to a refit.
+  batches' study-cell error falls from 0.054 and 0.048 (node shifts) to 0.023 and 0.025, matching a refit
+  to three decimals.
 
 ## Performance
 

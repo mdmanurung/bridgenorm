@@ -126,7 +126,7 @@ identical(ext$x$M[early], interim$x$M)
 
 ## Evaluate the quality
 
-The error of the study cells against their values without the batch effect, per batch: the frozen model (node shifts for b4 and b5), the extended model (quantile maps for b4 and b5 against the frozen anchor) and a refit on all five batches. The refit also changes b2 and b3.
+The error of the study cells against their values without the batch effect, per batch: the frozen model (node shifts for b4 and b5), the extended model (quantile maps for b4 and b5 against the frozen anchor) and a refit on all five batches.
 
 ```{r compare}
 refit <- bn_apply(fit(rep(TRUE, nrow(cells))), cells[, c("sample_id", "Lin", "M")], samples,

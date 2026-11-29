@@ -345,6 +345,9 @@
 # Rows go in chunks of `chunk`, so the cells x nodes distance matrix stays small (8e6 cells ran out of 16 GB in one
 # block); the result does not depend on the chunk size.
 .bn_node_nearest <- function(mapped, map, chunk = 50000L) {
+  if (nrow(mapped) == 0) {
+    return(integer(0))
+  }
   node_sq <- rowSums(map$nodes^2)
   out <- integer(nrow(mapped))
   for (start in seq(1L, nrow(mapped), by = chunk)) {

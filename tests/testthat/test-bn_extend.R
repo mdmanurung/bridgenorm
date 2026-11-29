@@ -100,6 +100,26 @@ test_that("bn_extend refuses other anchor cells, no new batch and unsupported mo
   )
 })
 
+test_that("bn_extend takes the model bn_apply() returned after new batches", {
+  skip_if_not_installed("kohonen")
+  e <- extend_setup()
+  applied <- suppressMessages(bn_apply(e$model, e$x, e$samples, e$pop))$model
+  ext_applied <- bn_extend(applied, e$x, e$samples, e$pop)
+  ext_fit <- bn_extend(e$model, e$x, e$samples, e$pop)
+  expect_identical(ext_applied$settings$extended_batches, "b3")
+  expect_identical(ext_applied$quantiles, ext_fit$quantiles)
+  # A second extension finds nothing new.
+  expect_error(bn_extend(ext_fit, e$x, e$samples, e$pop), "No new batch")
+})
+
+test_that("node assignment of zero rows returns zero nodes", {
+  map <- list(nodes = matrix(0, 2, 2), centre = c(0, 0), scale = c(1, 1))
+  expect_identical(
+    bridgenorm:::.bn_node_nearest(matrix(numeric(0), 0, 2), map),
+    integer(0)
+  )
+})
+
 test_that("an extended model survives save and load", {
   skip_if_not_installed("kohonen")
   e <- extend_setup()

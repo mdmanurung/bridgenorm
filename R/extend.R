@@ -9,6 +9,9 @@
 #' of the model. Tables, effects and corrections of the batches in the
 #' original fit do not change.
 #'
+#' The model can come from \code{\link{bn_fit}}, \code{\link{bn_load}} or
+#' \code{bn_apply()$model} after new batches were applied.
+#'
 #' \code{x} must hold the bridge cells of the anchor batch as used in the fit,
 #' and of each new batch. Study cells in \code{x} are ignored. The anchor's
 #' quantile tables are rebuilt from \code{x} and must equal the frozen ones,
@@ -90,11 +93,14 @@ bn_extend <- function(model, x, samples, population, sample_ids = NULL) {
   d <- .bn_cells(x, samples, population, markers, sample_ids)
   ref_rows <- which(d$cells$is_reference)
   ref_cells <- d$cells[ref_rows, ]
-  known <- model$pass1$global_paired$known_batches
-  new_batches <- setdiff(unique(ref_cells$batch), known)
+  # Batches of the original fit (bn_apply() never changes `bridges`), and batches already extended. A batch that
+  # bn_apply() has seen since the fit still counts as new: it has node shifts but no tables.
+  fitted <- model$pass1$global_paired$bridges$batch
+  with_tables <- unique(sub("\r.*", "", names(model$quantiles)))
+  new_batches <- setdiff(unique(ref_cells$batch), c(fitted, with_tables))
   if (length(new_batches) == 0) {
     stop(
-      "No new batch with reference cells in 'x': every batch is already in the model.",
+      "No new batch with reference cells in 'x': every batch was in the fit or already has quantile maps.",
       call. = FALSE
     )
   }

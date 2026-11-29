@@ -342,12 +342,24 @@
 }
 
 # Index of the nearest node for each row of `mapped` (squared Euclidean distance, ties to the first node).
-.bn_node_nearest <- function(mapped, map) {
-  z <- sweep(sweep(mapped, 2, map$centre, "-"), 2, map$scale, "/")
-  d <- outer(rowSums(z^2), rowSums(map$nodes^2), "+") -
-    2 * tcrossprod(z, map$nodes)
-  d[d < 0] <- 0
-  max.col(-d, ties.method = "first")
+# Rows go in chunks of `chunk`, so the cells x nodes distance matrix stays small (8e6 cells ran out of 16 GB in one
+# block); the result does not depend on the chunk size.
+.bn_node_nearest <- function(mapped, map, chunk = 50000L) {
+  node_sq <- rowSums(map$nodes^2)
+  out <- integer(nrow(mapped))
+  for (start in seq(1L, nrow(mapped), by = chunk)) {
+    i <- start:min(start + chunk - 1L, nrow(mapped))
+    z <- sweep(
+      sweep(mapped[i, , drop = FALSE], 2, map$centre, "-"),
+      2,
+      map$scale,
+      "/"
+    )
+    d <- outer(rowSums(z^2), node_sq, "+") - 2 * tcrossprod(z, map$nodes)
+    d[d < 0] <- 0
+    out[i] <- max.col(-d, ties.method = "first")
+  }
+  out
 }
 
 # Stop unless `model` is an intact bn_node_model with intact component models.

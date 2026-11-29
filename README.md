@@ -24,7 +24,7 @@ These options are off by default.
 - `target = "virtual"` corrects every batch, the anchor included, toward a virtual reference. Per SOM node, the reference is the equal-weight mean of the batches' quantile curves. Its benefit over the anchor target was not consistent across benchmarks, so the default stays `target = "anchor"`. It does not combine with `shrink_k = "eb"`.
 - `goal_batches`, with `target = "virtual"`, restricts that mean to a chosen set of batches, for example the batches of one study, like CytoNorm's goal distribution. No benchmark benefit is claimed yet.
 - `shrink_k = "eb"` estimates one pseudo-count per marker by empirical Bayes, never below 300. It is kept for study; in benchmarks it did not beat the scalar default.
-- `shrink_reweight = TRUE` builds each batch-wide map with the target's cell-state mix of bridge cells, for batches whose bridges differ in mix.
+- `shrink_reweight = TRUE` builds each batch-wide map with the target's cell-state mix of bridge cells, for batches whose bridges differ in mix. Experimental: in benchmarks it raised the held-out batch distance on both real data sets.
 - `quantile_maps = FALSE` keeps node shifts only, as an ablation.
 
 `bn_fit_paired()` fits the baseline: one paired shift per population and marker, with no nodes and no quantile maps. Every other model must beat it.
@@ -70,11 +70,11 @@ The grid and mapping markers above show the shape of a call; choose them for you
 - `population` sets the strata of the global pre-shift and of the fallback for cells whose node has no effect. One label for all cells is valid; coarse lineage gates made before correction also work.
 - Pick the anchor as the batch with the least noisy bridge samples; `bn_reference_noise()` reports the noise per batch.
 - Read `res$actions` after `bn_apply()`: one row per batch, node (or population) and marker, with what was done and why. `table(res$actions$batch, res$actions$reason_code)` is a quick check.
-- `bn_apply()` holds a few copies of the data in memory; plan for about 5 GB per million cells, or apply batch by batch.
+- `bn_apply()` holds a few copies of the data in memory: 3.7 GB peak for 2 million cells with 10 markers and an 8x8 grid. For larger data, apply batch by batch.
 
 ## Longitudinal studies
 
-- Keep the fitted model. Applying it to later batches does not change earlier corrections. Later batches get node shifts estimated against the frozen anchor, but no quantile maps, so refit on all batches for the final analysis.
+- Keep the fitted model. Applying it to later batches does not change earlier corrections. `bn_apply()` gives later batches node shifts estimated against the frozen anchor; `bn_extend()` adds their quantile maps from their bridge cells and the anchor's, still without moving earlier corrections.
 - Use one bridge lot. If the bridge material drifts over time, the drift is read as batch effect and its opposite appears as a change over time in every study sample.
 - Spread each subject's visits over batches and mix visits within batches where the design allows. Keep a batch term in downstream models; correction lowers but does not remove between-batch noise.
 

@@ -293,7 +293,7 @@
     "aliquot column"
   } else {
     paste0(
-      "defaulted to the reference id: no aliquot column (aliquot_col = NULL), so all ",
+      "defaulted to the reference id: the data have no aliquot column, so all ",
       "cells of one reference in one batch form one summary"
     )
   }

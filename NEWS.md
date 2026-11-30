@@ -1,3 +1,16 @@
+# bridgenorm 1.2.1
+
+## Bug fixes
+
+* `bn_extend()` matched the anchor's tables with a regular expression, so an anchor named like `run.1` or `P(1)`
+  failed the anchor check or compared the wrong tables. It now matches the name literally.
+* `bn_extend()` listed a new batch in `settings$extended_batches` even when it got no tables because its bridge
+  donors differ from the anchor's. It now lists only batches that got tables, and stops when no new batch can get any.
+* `bn_extend()` now warns, as `bn_fit()` does, when a new batch's bridge-donor cell shares differ from the anchor's
+  by more than 10 percentage points.
+* The `bn_extend()` help names every accepted model source and states that the anchor check compares node tables
+  only.
+
 # bridgenorm 1.2.0
 
 ## New

@@ -142,3 +142,72 @@ test_that("chunked node assignment equals one block", {
     bridgenorm:::.bn_node_nearest(mapped, map, chunk = 1e6L)
   )
 })
+
+test_that("an anchor name with regex characters is matched literally", {
+  skip_if_not_installed("kohonen")
+  s <- nodes_sim()
+  s$samples$batch[s$samples$batch == "b1"] <- "run.1"
+  x <- s$x[, c("sample_id", "Lin", "M")]
+  early <- s$samples$batch != "b3"
+  x_early <- x[x$sample_id %in% s$samples$sample_id[early], ]
+  model <- suppressWarnings(bn_fit(
+    x_early,
+    s$samples[early, ],
+    rep("T", nrow(x_early)),
+    markers = c("Lin", "M"),
+    transform = TF,
+    anchor = "run.1",
+    min_cells = 40,
+    grid = c(2, 1),
+    mapping_markers = "Lin",
+    train_cells = 200,
+    rlen = 20,
+    seed = 1
+  ))
+  ext <- bn_extend(model, x, s$samples, rep("T", nrow(x)))
+  expect_identical(ext$settings$extended_batches, "b3")
+})
+
+# b4: a copy of b3 with bridge donor D1 only, so its donors differ from the anchor's.
+add_b4 <- function(e) {
+  b3 <- e$samples[e$samples$batch == "b3" & e$samples$reference_id %in% "D1", ]
+  b4 <- transform(b3, sample_id = sub("b3", "b4", sample_id), batch = "b4")
+  x4 <- e$x[e$x$sample_id %in% b3$sample_id, ]
+  x4$sample_id <- sub("b3", "b4", x4$sample_id)
+  list(x = rbind(e$x, x4), samples = rbind(e$samples, b4))
+}
+
+test_that("a new batch without tables is not recorded as extended", {
+  skip_if_not_installed("kohonen")
+  e <- extend_setup()
+  d <- add_b4(e)
+  expect_warning(
+    ext <- bn_extend(e$model, d$x, d$samples, rep("T", nrow(d$x))),
+    "No quantile maps.*b4"
+  )
+  expect_identical(ext$settings$extended_batches, "b3")
+  expect_false(any(startsWith(names(ext$quantiles), "b4\r")))
+  # Only b4 new: nothing can be added, so it stops.
+  only_b4 <- !d$x$sample_id %in% e$samples$sample_id[e$samples$batch == "b3"]
+  expect_error(
+    suppressWarnings(bn_extend(
+      e$model,
+      d$x[only_b4, ],
+      d$samples,
+      rep("T", sum(only_b4))
+    )),
+    "No new batch can get quantile maps"
+  )
+})
+
+test_that("bn_extend warns on unequal donor shares, as the fit does", {
+  skip_if_not_installed("kohonen")
+  e <- extend_setup()
+  # Keep 100 of D2_b3's 300 cells: D2's share in b3 drops from 0.5 to 0.25.
+  d2 <- which(e$x$sample_id == "D2_b3")
+  x <- e$x[-d2[-seq(1, length(d2), by = 3)], ]
+  expect_warning(
+    bn_extend(e$model, x, e$samples, rep("T", nrow(x))),
+    "cell shares differ.*b3"
+  )
+})

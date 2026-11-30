@@ -15,15 +15,22 @@
 #' \code{x} must hold the bridge cells of the anchor batch as used in the fit,
 #' and of each new batch. Study cells in \code{x} are ignored. The anchor's
 #' quantile tables are rebuilt from \code{x} and must equal the frozen ones,
-#' so a different anchor file is caught. A new batch gets tables only if its
+#' so a different anchor file is caught. Only the anchor's node tables are
+#' compared: extra or changed anchor cells in nodes below \code{min_cells}
+#' are not caught, yet they change the anchor's batch-wide curve that new
+#' tables are shrunk toward. A new batch gets tables only if its
 #' reference donors (aliquots with at least \code{min_cells} cells) equal the
-#' anchor's; otherwise it keeps node shifts and a warning names it.
+#' anchor's; otherwise it keeps node shifts and a warning names it. If no
+#' new batch qualifies, \code{bn_extend()} stops. As in the fit, a warning
+#' names batches whose donor cell shares differ from the anchor's by more
+#' than 10 percentage points.
 #'
 #' Supported models: \code{target = "anchor"}, quantile maps on, and
 #' \code{shrink_reweight = FALSE}. Other models stop with an error; refit on
 #' all batches instead.
 #'
-#' @param model A model from \code{\link{bn_fit}}.
+#' @param model A model from \code{\link{bn_fit}}, \code{\link{bn_load}} or
+#'   \code{bn_apply()$model}.
 #' @param x,samples,population,sample_ids As for \code{\link{bn_fit}}; only
 #'   reference rows are used.
 #'
@@ -143,11 +150,10 @@ bn_extend <- function(model, x, samples, population, sample_ids = NULL) {
   n_cells <- lengths(groups)
 
   # The anchor's tables from 'x' must equal the frozen ones: same cells, same pass 1, same nodes.
-  anchor_frozen <- grep(
-    sprintf("^%s\r", anchor),
+  anchor_frozen <- names(model$quantiles)[startsWith(
     names(model$quantiles),
-    value = TRUE
-  )
+    paste0(anchor, "\r")
+  )]
   anchor_now <- names(groups)[
     startsWith(names(groups), paste0(anchor, "\r")) & n_cells >= min_cells
   ]
@@ -170,7 +176,8 @@ bn_extend <- function(model, x, samples, population, sample_ids = NULL) {
   }
 
   # Tables only for new batches whose reference donors after min_cells are the anchor's (as in the fit).
-  donors <- .bn_batch_donors(ref_cells, .bn_big_aliquot(ref_cells, min_cells))
+  big <- .bn_big_aliquot(ref_cells, min_cells)
+  donors <- .bn_batch_donors(ref_cells, big)
   same_donors <- names(donors)[vapply(
     donors,
     identical,
@@ -188,9 +195,17 @@ bn_extend <- function(model, x, samples, population, sample_ids = NULL) {
       call. = FALSE
     )
   }
+  added <- setdiff(new_batches, no_tables)
+  if (length(added) == 0) {
+    stop(
+      "No new batch can get quantile maps: none has the anchor's reference donors. They keep node shifts from bn_apply().",
+      call. = FALSE
+    )
+  }
+  .bn_warn_donor_share(ref_cells, big, donors, added, anchor)
   todo <- names(groups)[
     n_cells >= min_cells &
-      sub("\r.*", "", names(groups)) %in% setdiff(new_batches, no_tables) &
+      sub("\r.*", "", names(groups)) %in% added &
       paste(anchor, sub(".*\r", "", names(groups)), sep = "\r") %in%
         anchor_frozen
   ]
@@ -221,7 +236,7 @@ bn_extend <- function(model, x, samples, population, sample_ids = NULL) {
   updated$pass2 <- r2$model
   updated$quantiles <- c(model$quantiles, new_tables)
   updated$settings$extended_batches <- sort(
-    c(st$extended_batches, new_batches),
+    c(st$extended_batches, added),
     method = "radix"
   )
   updated$parent_digest <- model$digest

@@ -1,155 +1,9 @@
 # Two-pass node correction with per-node quantile maps: bn_fit() and its apply path.
 #
 
-.bn_node_quantile_schema_version <- "bn_node_quantile_model/2"
-
-#' Fit a two-pass node model with per-node quantile maps
-#'
-#' Batch effects can change the shape of a marker's distribution within a
-#' cell state, not only its location. \code{bn_fit()} runs a
-#' node shift (\code{.bn_fit_nodes()}), then refits a second map on the
-#' shifted cells and, in each second-pass node, maps every batch's marker
-#' quantiles onto the anchor's.
-#'
-#' @details
-#' Steps, all on reference cells only:
-#' \enumerate{
-#'   \item Pass 1: \code{.bn_fit_nodes()} with the given settings; its
-#'     correction is applied to the reference cells.
-#'   \item Pass 2: \code{.bn_fit_nodes()} again, with the same settings,
-#'     on the pass-1 cells. Its node shifts cover the cells pass 2 cannot
-#'     map by quantiles.
-#'   \item For each (batch, pass-2 node) with at least \code{min_cells}
-#'     reference cells pooled over its reference samples, in a batch whose
-#'     reference donors (\code{reference_id}) are exactly the anchor's, the
-#'     quantiles at
-#'     \code{quantile_probs} of every marker (\code{stats::quantile()},
-#'     type 7) are stored.
-#'   \item Shrinkage: in each such (batch, node) of a non-anchor batch whose
-#'     node also has anchor quantiles, the node's batch quantiles are pulled
-#'     toward what the batch-wide map (built from all the batch's pass-1
-#'     reference cells and the anchor's) predicts for the node, with weight
-#'     \eqn{n / (n + shrink_k)} on the node's own quantiles, \eqn{n} being the
-#'     batch's reference cells in the node. With \code{shrink_target =
-#'     "value"} (default) the batch-wide map is read at the node's anchor
-#'     quantiles; with \code{"quantile"} the batch-wide offset at the same
-#'     probability is added to them. Each column of a shrunk table is
-#'     then sorted (rearrangement; Chernozhukov, Fernandez-Val and Galichon
-#'     2010), because the mix can cross itself. \code{shrink_k = 0} keeps the
-#'     fitted tables.
-#' }
-#' At integrate time, pass 1 is applied, then each cell is assigned to its
-#' nearest pass-2 node. If its batch and the anchor both have quantiles in
-#' that node, each marker value is mapped by linear interpolation from the
-#' batch's quantiles to the anchor's; beyond the outer quantiles it moves by
-#' the difference of the outer quantiles (\code{tail = "shift"}). Other cells
-#' take the pass-2 node shift. Anchor cells are mapped onto their own
-#' quantiles, which leaves values between the outer quantiles unchanged.
-#'
-#' A batch with other reference donors than the anchor has no quantiles:
-#' pooled distributions of different donors differ by biology, not only by
-#' batch. Such a batch takes the pass-2 node shift if it is bridged, and is
-#' left raw if it is not.
-#'
-#' The quantile rule pools wells, while the node shifts count cells per
-#' reference sample; a (batch, node) can therefore have quantiles without a
-#' node shift.
-#'
-#' @param x A numeric matrix (cells by markers) or a data frame with one row
-#'   per cell, already transformed. A data frame needs a \code{sample_id}
-#'   column unless \code{sample_ids} is given.
-#' @param samples Data frame, one row per sample: \code{sample_id},
-#'   \code{batch}, \code{reference_id} (the bridge donor; \code{NA} for study
-#'   samples) and optionally \code{aliquot}.
-#' @param population Per-cell population labels, one per row of \code{x},
-#'   frozen before correction.
-#' @param markers Marker columns to correct.
-#' @param transform \code{list(name = "asinh", cofactor = <number>)}: the
-#'   scale \code{x} is on. It is recorded, never applied.
-#' @param anchor The batch that defines the target scale.
-#' @param grid SOM grid as \code{c(xdim, ydim)}.
-#' @param mapping_markers Markers that define cell state for the map; each
-#'   must be one of \code{markers}.
-#' @param seed Seed for the training-cell draw and the SOM.
-#' @param min_cells Minimum cells per reference aliquot summary and per
-#'   (batch, node) quantile table.
-#' @param unbridged \code{"abstain"} leaves a batch that shares no bridge
-#'   donor with the anchor raw and flags it; \code{"stop"} refuses the fit.
-#' @param train_cells Maximum training cells per reference sample for the SOM.
-#' @param rlen Number of SOM training passes (\code{kohonen::som}).
-#' @param fallback For a (batch, node, marker) without a node effect:
-#'   \code{"global"} takes the batch's global shift, \code{"abstain"} keeps
-#'   the raw value.
-#' @param quantile_probs Increasing probabilities in (0, 1), at least two,
-#'   at which batch and anchor quantiles are matched.
-#' @param shrink_k Non-negative pseudo-count of cells for the shrinkage toward
-#'   the batch-wide offset curve. Larger values borrow more; \code{0} turns
-#'   shrinkage off. \code{"eb"} estimates one pseudo-count per marker by
-#'   empirical Bayes from how much node offsets vary beyond their sampling
-#'   noise, never below 300; the values are stored in
-#'   \code{settings$shrink_k_marker}. It is kept for study; in benchmarks
-#'   it did not beat the scalar default.
-#' @param target \code{"anchor"} corrects every batch to the anchor batch.
-#'   \code{"virtual"} corrects every batch, the anchor included, to a virtual
-#'   reference: per reference summary and per SOM node, the equal-weight mean
-#'   over batches (for quantiles, the mean of the batches' quantile curves).
-#'   It covers the same summaries and nodes as the anchor, which still sets
-#'   the bridges and the map. Not combined with \code{shrink_k = "eb"}.
-#' @param goal_batches \code{NULL}, or with \code{target = "virtual"} two
-#'   or more batches whose equal-weight mean is the goal (for example the
-#'   batches of one study), as CytoNorm's goal distribution. Goal batches that
-#'   are unbridged or whose reference donors differ from the anchor's are
-#'   dropped. The anchor still sets the bridges and the map and may lie outside
-#'   the goal; the fit stops when the goal lacks a reference summary the anchor
-#'   has. Nodes without a goal quantile table take the pass-2 node shift.
-#' @param shrink_target What each node's offset curve is shrunk toward.
-#'   \code{"value"} (default since 1.1.0) evaluates the batch-wide map (the
-#'   batch's quantile function composed with the target's distribution
-#'   function) at the node's own target quantiles, so an intensity-dependent
-#'   effect that is the same in every node is not shrunk toward a wrong curve.
-#'   Beyond the outer batch-wide quantiles the map moves by their difference.
-#'   \code{"quantile"} (the 1.0.0 behaviour) adds the batch-wide offset at the
-#'   same probability, which equals the node's offset only under a pure
-#'   location shift. The value is stored in \code{settings$shrink_target}.
-#' @param shrink_reweight \code{FALSE} (default), or \code{TRUE} to compute the
-#'   batch-wide curve with cell weights that give the batch the target's
-#'   share of reference cells in every second-pass node (the anchor's, or with
-#'   \code{target = "virtual"} the mean over the goal batches). It matters when
-#'   a batch's bridge samples have a different cell-state mix than the target's.
-#'   Experimental: in benchmarking it gave a higher held-out batch distance
-#'   than the defaults on both real data sets tested, and
-#'   \code{\link{bn_extend}} does not support it.
-#' @param quantile_maps \code{TRUE} (default), or \code{FALSE} to keep no
-#'   quantile tables, so every cell takes the pass-2 node shift. For ablations
-#'   only; it is not a recommended setting.
-#' @param sample_ids Optional sample id per row; required for a matrix
-#'   \code{x}.
-#'
-#' @section Defaults:
-#' The defaults come from benchmarking: \code{min_cells = 50},
-#' \code{train_cells = 500}, \code{rlen = 100}, 21 quantiles from 0.025 to
-#' 0.975, \code{shrink_k = 1000} with \code{shrink_target = "value"} (since
-#' 1.1.0; 1.0.0 used 300 and \code{"quantile"}). Check them on new data. \code{grid},
-#' \code{mapping_markers}, \code{anchor} and \code{seed} have no default.
-#'
-#' @return A \code{bn_node_quantile_model}: a list with
-#'   \code{schema_version}, \code{settings}, \code{markers},
-#'   \code{transform}, \code{anchor}, \code{pass1} and \code{pass2} (frozen
-#'   node models), \code{quantiles} (one probabilities-by-markers matrix per
-#'   batch and node; the list names are internal keys), \code{software},
-#'   \code{created},
-#'   \code{parent_digest} and \code{digest}.
-#' @example inst/examples/bn-toy.R
-#' @examples
-#' model <- bn_fit(
-#'   x, samples, population = rep("T", nrow(x)), markers = c("Lin", "M"),
-#'   transform = list(name = "asinh", cofactor = 5), anchor = "b1",
-#'   grid = c(2, 1), mapping_markers = "Lin", seed = 1, rlen = 20
-#' )
-#' model
-#' @seealso \code{\link{bn_apply}}, \code{\link{bn_fit_paired}}
-#' @export
-bn_fit <- function(
+.bn_node_quantile_schema_version <- "bn_node_quantile_model/3"
+# The node-quantile fit on the internal input form; bn_fit() documents it.
+.bn_fit_quantile <- function(
   x,
   samples,
   population,
@@ -169,9 +23,7 @@ bn_fit <- function(
   target = "anchor",
   goal_batches = NULL,
   sample_ids = NULL,
-  shrink_target = "value",
-  shrink_reweight = FALSE,
-  quantile_maps = TRUE
+  shrink_target = "value"
 ) {
   .bn_stop_missing(c(
     x = missing(x),
@@ -224,12 +76,6 @@ bn_fit <- function(
     c("quantile", "value"),
     what = "bn_fit"
   )
-  if (!isTRUE(shrink_reweight) && !isFALSE(shrink_reweight)) {
-    stop("'shrink_reweight' must be TRUE or FALSE.", call. = FALSE)
-  }
-  if (!isTRUE(quantile_maps) && !isFALSE(quantile_maps)) {
-    stop("'quantile_maps' must be TRUE or FALSE.", call. = FALSE)
-  }
   samples <- .bn_check_samples(samples)
   goal_batches <- .bn_check_goal_batches(goal_batches, target, samples)
   if (target == "virtual" && identical(shrink_k, "eb")) {
@@ -315,7 +161,6 @@ bn_fit <- function(
   )]
   groups <- groups[
     n_cells >= min_cells &
-      quantile_maps &
       sub("\r.*", "", names(groups)) %in% same_donors
   ]
   no_tables <- setdiff(unique(d$cells$batch), c(same_donors, anchor))
@@ -390,28 +235,6 @@ bn_fit <- function(
     stats::setNames(rep(shrink_k, length(markers)), markers)
   }
   if (any(k_marker > 0)) {
-    # Batch-wide curve per batch, optionally reweighted to the target's node shares (shrink_reweight).
-    batch_curve <- batch_q
-    if (shrink_reweight) {
-      share <- prop.table(table(ref_batch, nodes), 1)
-      share_target <- colMeans(share[target_share_of, , drop = FALSE])
-      # Only the batches the shrinkage reads: those with tables to shrink and those that make the target.
-      need <- unique(c(sub("\r.*", "", todo), target_share_of))
-      batch_curve[need] <- lapply(need, \(b) {
-        i <- which(ref_batch == b)
-        w <- share_target[as.character(nodes[i])] /
-          share[b, as.character(nodes[i])]
-        .bn_weighted_table(
-          x1m[i, , drop = FALSE],
-          w,
-          quantile_probs,
-          batch_q[[b]]
-        )
-      })
-      # The target's batch-wide curve from the same reweighted curves, so both sides share one cell-state mix.
-      target_batch_q <- Reduce(`+`, batch_curve[target_share_of]) /
-        length(target_share_of)
-    }
     shrunk <- quantiles
     for (g in todo) {
       b <- sub("\r.*", "", g)
@@ -422,7 +245,7 @@ bn_fit <- function(
         target_q[[target_key(g)]],
         shrink_target,
         target_batch_q,
-        batch_curve[[b]]
+        batch_q[[b]]
       )
     }
     quantiles <- shrunk
@@ -441,8 +264,12 @@ bn_fit <- function(
         quantile_type = 7L,
         shrink_k = shrink_k,
         shrink_k_marker = k_marker,
-        target = target
+        shrink_target = shrink_target,
+        target = target,
+        goal_batches = goal_batches
       ),
+      # The target's batch-wide reference curve, which every node table is shrunk toward; bn_extend() checks it.
+      target_curve = target_batch_q,
       markers = markers,
       transform = pass1$transform,
       anchor = anchor,
@@ -456,17 +283,6 @@ bn_fit <- function(
     ),
     class = c("bn_node_quantile_model", "bn_model")
   )
-  # Stored only when given, so fits without a goal keep their 1.0.0 layout and digest.
-  model$settings$goal_batches <- goal_batches
-  # The shrink target is always recorded since its default changed in 1.1.0; a model without it used "quantile".
-  model$settings$shrink_target <- shrink_target
-  # The other shrinkage options only when they differ from the 1.0.0 behaviour.
-  if (shrink_reweight) {
-    model$settings$shrink_reweight <- TRUE
-  }
-  if (!quantile_maps) {
-    model$settings$quantile_maps <- FALSE
-  }
   model$digest <- .bn_digest(model)
   model
 }
@@ -548,28 +364,6 @@ bn_fit <- function(
   apply(out, 2, sort)
 }
 
-# Quantile table of the rows of xm with cell weights w (weighted empirical quantile function, linear between the
-# midpoints of the cumulative weight); same shape as q_table() in bn_fit().
-.bn_weighted_table <- function(xm, w, probs, fallback = NULL) {
-  w <- as.numeric(w)
-  keep <- is.finite(w) & w > 0
-  # Fewer than two cells with weight (a batch only in nodes the target lacks): return the fallback table.
-  if (sum(keep) < 2) {
-    if (is.null(fallback)) {
-      stop("Fewer than two cells with positive weight.", call. = FALSE)
-    }
-    return(fallback)
-  }
-  xm <- xm[keep, , drop = FALSE]
-  w <- w[keep]
-  q <- apply(xm, 2, \(v) {
-    o <- order(v)
-    cw <- cumsum(w[o])
-    pos <- (cw - w[o] / 2) / cw[[length(cw)]]
-    stats::approx(pos, v[o], xout = probs, ties = mean, rule = 2)$y
-  })
-  matrix(q, nrow = length(probs), dimnames = list(NULL, colnames(xm)))
-}
 
 # Value-matched shrinkage target: the batch-wide map from the target's scale to the batch's scale (knots: the
 # target's batch-wide quantiles and the batch's), evaluated at the node's target quantiles qa. Beyond the outer

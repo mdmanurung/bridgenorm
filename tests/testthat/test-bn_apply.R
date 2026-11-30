@@ -1,9 +1,9 @@
-# bn_apply(), the frozen model and save/load.
+# bn_apply_v1(), the frozen model and save/load.
 
 test_that("integrating again leaves earlier corrected values unchanged", {
   s <- bn_sim()
   model <- fit_sim(s)
-  old <- bn_apply(
+  old <- bn_apply_v1(
     model,
     s$x,
     s$meta,
@@ -11,7 +11,7 @@ test_that("integrating again leaves earlier corrected values unchanged", {
     TF,
     unsupported = "abstain"
   )
-  again <- bn_apply(
+  again <- bn_apply_v1(
     old$model,
     s$x,
     s$meta,
@@ -27,7 +27,7 @@ test_that("a new bridged batch gets a paired effect and old effects stay frozen"
   in_new <- s$meta$batch[match(s$x$sample_id, s$meta$sample_id)] == "s3_r2"
   s_old <- subset_sim(s, s$meta$batch != "s3_r2")
   model <- fit_sim(s_old, hierarchy = s$hierarchy)
-  res <- bn_apply(
+  res <- bn_apply_v1(
     model,
     s$x,
     s$meta,
@@ -64,22 +64,11 @@ test_that("a new bridged batch gets a paired effect and old effects stay frozen"
   expect_false(isTRUE(all.equal(res$x$m1[in_new], s$x$m1[in_new])))
 })
 
-test_that("integrate refuses a different transform and reports abstentions under 'error'", {
+test_that("integrate reports abstentions under 'error'", {
   s <- bn_sim()
   model <- fit_sim(s)
   expect_error(
-    bn_apply(
-      model,
-      s$x,
-      s$meta,
-      rep("T", nrow(s$x)),
-      list(name = "asinh", cofactor = 6000),
-      unsupported = "abstain"
-    ),
-    "Transform mismatch"
-  )
-  expect_error(
-    bn_apply(
+    bn_apply_v1(
       model,
       s$x,
       s$meta,
@@ -95,11 +84,14 @@ test_that("save and load keep the digest; a changed model fails validation", {
   s <- bn_sim()
   model <- fit_sim(s)
   path <- tempfile(fileext = ".rds")
-  bn_save(model, path)
-  expect_identical(bn_load(path)$digest, model$digest)
+  saveRDS(model, path)
+  expect_identical(readRDS(path)$digest, model$digest)
   bad <- model
   bad$effects$estimate[2] <- bad$effects$estimate[2] + 1
-  expect_error(bn_save(bad, path), "Digest mismatch")
+  expect_error(
+    bn_apply_v1(bad, s$x, s$meta, rep("T", nrow(s$x))),
+    "Digest mismatch"
+  )
 })
 
 test_that("bn_bridges lists batches without a reference shared with the anchor", {
@@ -108,7 +100,7 @@ test_that("bn_bridges lists batches without a reference shared with the anchor",
     batch = c("b1", "b1", "b2", "b3", "b3"),
     reference_id = c("R1", "R2", "R2", "R3", NA)
   )
-  br <- bn_bridges(samples, anchor = "b1")
+  br <- .bn_bridges(samples, anchor = "b1")
   expect_equal(br$batch, c("b2", "b3"))
   expect_equal(br$bridged, c(TRUE, FALSE))
   expect_equal(br$shared_ids, c("R2", ""))

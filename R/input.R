@@ -298,30 +298,8 @@
   )
   list(xm = xm, cells = cells, aliquot_source = aliquot_source)
 }
-
-#' Which batches share a reference with the anchor batch
-#'
-#' A batch is bridged when at least one of its reference samples has a
-#' \code{reference_id} that is also measured in the anchor batch. Connection
-#' through other batches does not count. This is the rule
-#' \code{\link{bn_fit}} uses for \code{unbridged}.
-#'
-#' @param samples Data frame with columns \code{sample_id}, \code{batch} and
-#'   \code{reference_id} (\code{NA} for samples that are not references).
-#' @param anchor The anchor batch. **Required.**
-#' @return A tibble with one row per non-anchor batch: \code{batch},
-#'   \code{n_shared_with_anchor}, \code{shared_ids} (comma-separated) and
-#'   \code{bridged}.
-#'
-#' @examples
-#' samples <- data.frame(
-#'   sample_id = paste0("s", 1:4), batch = c("b1", "b2", "b3", "b3"),
-#'   reference_id = c("R1", "R1", "R2", NA)
-#' )
-#' bn_bridges(samples, anchor = "b1")
-#'
-#' @export
-bn_bridges <- function(samples, anchor) {
+# The bridges report of bn_check(): one row per non-anchor batch.
+.bn_bridges <- function(samples, anchor) {
   .bn_stop_missing(c(samples = missing(samples), anchor = missing(anchor)))
   samples <- .bn_check_samples(samples)
   batch <- as.character(samples$batch)

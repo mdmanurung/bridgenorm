@@ -1,9 +1,9 @@
-# Frozen model: fields, digest, validation, print, save and load.
+# Frozen model: fields, digest, validation and print.
 #
 # Ported from SpectraWeaveR R/corrector.R (frozen model, digest, save and load).
 
 # Version tag of the frozen model layout; bump when fields change.
-.bn_schema_version <- "bn_paired_model/2"
+.bn_schema_version <- "bn_paired_model/3"
 
 # Fields every frozen model carries.
 .bn_model_fields <- c(
@@ -198,45 +198,4 @@ print.bn_paired_model <- function(x, ...) {
     "unbridged batch(es)\n"
   )
   invisible(x)
-}
-
-#' Save and load a frozen bridgenorm model
-#'
-#' \code{bn_save()} checks the digest and writes the model with
-#' \code{saveRDS()}. \code{bn_load()} reads it and checks the schema and
-#' digest again, so a changed file fails to load.
-#'
-#' @param model A \code{bn_model}, \code{bn_node_model} or
-#'   \code{bn_node_quantile_model}.
-#' @param path File path.
-#' @return \code{bn_save()} returns \code{path} invisibly; \code{bn_load()}
-#'   returns the model.
-#' @example inst/examples/bn-toy.R
-#' @examples
-#' model <- bn_fit(
-#'   x, samples, population = rep("T", nrow(x)), markers = c("Lin", "M"),
-#'   transform = list(name = "asinh", cofactor = 5), anchor = "b1",
-#'   grid = c(2, 1), mapping_markers = "Lin", seed = 1, rlen = 20
-#' )
-#' path <- tempfile(fileext = ".rds")
-#' bn_save(model, path)
-#' identical(bn_load(path)$digest, model$digest)
-#' @export
-bn_save <- function(model, path) {
-  .bn_stop_missing(c(model = missing(model), path = missing(path)))
-  .bn_validate_any(model)
-  saveRDS(model, path)
-  invisible(path)
-}
-
-#' @rdname bn_save
-#' @export
-bn_load <- function(path) {
-  .bn_stop_missing(c(path = missing(path)))
-  if (!is.character(path) || length(path) != 1 || !file.exists(path)) {
-    stop("'path' must be one existing file.", call. = FALSE)
-  }
-  model <- readRDS(path)
-  .bn_validate_any(model)
-  model
 }

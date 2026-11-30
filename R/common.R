@@ -72,7 +72,7 @@
     ,
     drop = FALSE
   ]
-  bridges <- bn_bridges(present, anchor)
+  bridges <- .bn_bridges(present, anchor)
   list(d = d, transform = transform, batches = batches, bridges = bridges)
 }
 

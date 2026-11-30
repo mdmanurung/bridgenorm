@@ -1,15 +1,13 @@
 #' bridgenorm: cytometry batch correction from bridge samples
 #'
-#' Fit the two-pass node and quantile model with \code{\link{bn_fit}}, or the
-#' paired-shift baseline with \code{\link{bn_fit_paired}}. Correct data with
-#' \code{\link{bn_apply}}; store a model with \code{\link{bn_save}} and
-#' \code{\link{bn_load}}. Check the design with \code{\link{bn_bridges}}, and
-#' report bridge-sample noise per batch with \code{\link{bn_reference_noise}}
-#' before choosing the anchor.
+#' Check the design with \code{\link{bn_check}}, fit a frozen model with
+#' \code{\link{bn_fit}} and correct cells with \code{\link{bn_apply}}. Add
+#' quantile maps for batches measured later with \code{\link{bn_extend}}.
+#' Store a model with \code{saveRDS()}; \code{bn_apply()} checks its digest.
 #'
-#' Settings that depend on the data (anchor, SOM grid, mapping markers, seed,
-#' transform) have no default. The other settings have benchmarked defaults;
-#' check them on new data.
+#' Settings that depend on the data (anchor, SOM grid, cluster markers, seed,
+#' transform) have no default. The other settings have benchmarked defaults
+#' in \code{\link{bn_control}}; check them on new data.
 #'
 #' @keywords internal
 #' @importFrom dplyr .data

@@ -1,39 +1,6 @@
 # Reference-noise report per batch (roadmap R7). Report only: no estimate depends on it.
-
-#' Report the reference noise of each batch
-#'
-#' For each batch, population and marker, summarises how noisy and how
-#' unusual the reference samples are, so the user can choose the anchor batch.
-#' It never chooses the anchor itself.
-#'
-#' @details
-#' Columns:
-#' \describe{
-#'   \item{\code{n_references}, \code{n_aliquots}}{Reference donors and
-#'     aliquots with at least \code{min_cells} cells.}
-#'   \item{\code{replicate_sd}}{Pooled within-donor SD of aliquot means:
-#'     \eqn{\sqrt{\sum (m_a - \bar m_r)^2 / (n_{aliquots} - n_{references})}}.
-#'     \code{NA} when no donor has two aliquots in the batch.}
-#'   \item{\code{cell_sd}}{Mean over aliquots of the SD of their cells.}
-#'   \item{\code{loo_z}}{Leave-one-batch-out z of the batch's donor mean,
-#'     averaged over donors: (donor mean in the batch - its mean over the other
-#'     batches) / its SD over the other batches. A donor needs two other
-#'     batches; \code{NA} when none has.}
-#' }
-#' A donor mean is the equal-weight mean of its aliquot means, as in
-#' \code{\link{bn_fit_paired}}.
-#'
-#' @inheritParams bn_fit
-#' @param transform Optional \code{list(name = "asinh", cofactor = <number>)}:
-#'   the scale \code{x} is on. It does not change the report; when given, it
-#'   is checked and stored as the \code{transform} attribute of the result.
-#' @return A tibble with one row per batch, population and marker.
-#' @example inst/examples/bn-toy.R
-#' @examples
-#' bn_reference_noise(x, samples, rep("T", nrow(x)), markers = "M")
-#' @seealso \code{\link{bn_fit}}, \code{\link{bn_bridges}}
-#' @export
-bn_reference_noise <- function(
+# The noise report of bn_check() on the internal input form.
+.bn_reference_noise <- function(
   x,
   samples,
   population,

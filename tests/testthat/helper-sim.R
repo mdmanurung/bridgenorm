@@ -42,7 +42,7 @@ bn_sim <- function(seed = 5) {
   )
 }
 
-# bn_fit_paired() on bn_sim(); any setting can be overridden ('hierarchy' is ignored).
+# bn_fit_paired_v1() on bn_sim(); any setting can be overridden ('hierarchy' is ignored).
 fit_sim <- function(s, x = s$x, meta = s$meta, ...) {
   args <- utils::modifyList(
     list(
@@ -58,7 +58,7 @@ fit_sim <- function(s, x = s$x, meta = s$meta, ...) {
     list(...)
   )
   args$hierarchy <- NULL
-  do.call(bn_fit_paired, args)
+  do.call(bn_fit_paired_v1, args)
 }
 
 # Keep only the samples where `keep` is TRUE.
@@ -67,8 +67,6 @@ subset_sim <- function(s, keep) {
   s$x <- s$x[s$x$sample_id %in% s$meta$sample_id, ]
   s
 }
-
-
 
 
 TF <- list(name = "asinh", cofactor = 5)
@@ -126,4 +124,36 @@ nodes_sim <- function(seed = 11, small_b3 = FALSE) {
     })
   )
   list(x = cells, samples = samples[, c("sample_id", "batch", "reference_id")])
+}
+
+# Fit on b1 and b2 of nodes_sim(); b3 arrives later.
+extend_setup <- function(...) {
+  s <- nodes_sim()
+  x <- s$x[, c("sample_id", "Lin", "M")]
+  early <- s$samples$batch != "b3"
+  x_early <- x[x$sample_id %in% s$samples$sample_id[early], ]
+  args <- utils::modifyList(
+    list(
+      x = x_early,
+      samples = s$samples[early, ],
+      population = rep("T", nrow(x_early)),
+      markers = c("Lin", "M"),
+      transform = TF,
+      anchor = "b1",
+      min_cells = 40,
+      grid = c(2, 1),
+      mapping_markers = "Lin",
+      train_cells = 200,
+      rlen = 20,
+      seed = 1
+    ),
+    list(...)
+  )
+  list(
+    model = suppressWarnings(do.call(bn_fit_v1, args)),
+    x = x,
+    x_early = x_early,
+    samples = s$samples,
+    pop = rep("T", nrow(x))
+  )
 }

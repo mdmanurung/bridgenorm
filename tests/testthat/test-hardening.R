@@ -11,7 +11,7 @@ test_that("a batch whose references all fall below min_cells counts as unbridged
   expect_false("s3_r2" %in% m$effects$batch)
   expect_false(m$bridges$bridged[m$bridges$batch == "s3_r2"])
   expect_error(
-    bn_fit_paired(
+    bn_fit_paired_v1(
       s$x,
       s$meta,
       population = rep("T", nrow(s$x)),
@@ -28,7 +28,7 @@ test_that("a batch whose references all fall below min_cells counts as unbridged
 test_that("bn_reference_noise checks min_cells", {
   s <- bn_sim()
   expect_error(
-    bn_reference_noise(
+    bn_reference_noise_v1(
       s$x,
       s$meta,
       population = rep("T", nrow(s$x)),

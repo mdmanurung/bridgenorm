@@ -1,3 +1,41 @@
+# bridgenorm 2.0.0
+
+A smaller API. Defaults and fitted values are unchanged: on the test simulations, corrected values and quantile
+tables are identical to 1.2.1 for the default fit, `shrink_k = "eb"`, `shrink_k = 0`, `shrink_target = "quantile"`,
+the virtual and goal targets, `fallback = "abstain"`, the paired fit and `bn_extend()`. Models from 1.x do not load;
+refit them.
+
+## Breaking changes
+
+* One cell table in. `x` is a data frame with one row per cell that holds, per cell, the sample id, batch, reference
+  id (`NA` for study cells) and, optionally, aliquot and population. The `samples` table, the `population` vector and
+  `sample_ids` are gone. Name the columns with `sample_col`, `batch_col`, `reference_col`, `aliquot_col` and
+  `population_col`; the model stores them, so `bn_apply()` and `bn_extend()` read the same columns. A matrix `x` is
+  no longer accepted.
+* `bn_fit()` keeps the data-specific arguments; tuning settings move to `control = bn_control()`. `mapping_markers`
+  is renamed `cluster_markers`.
+* `bn_fit_paired()` is `bn_fit(method = "paired")`.
+* `bn_bridges()` and `bn_reference_noise()` are `bn_check()`, which returns both reports.
+* `bn_save()` and `bn_load()` are removed: use `saveRDS()` and `readRDS()`. `bn_apply()` and `bn_extend()` check the
+  digest on use.
+* `bn_apply()` has no `transform` argument; `x` must be on the model's scale.
+* `shrink_reweight` and `quantile_maps` are removed. Both lost in benchmarks or were ablations only.
+* `bn_extend()` also checks the anchor's batch-wide reference curve, now stored as `target_curve`, so changed anchor
+  cells in sparse nodes are caught.
+
+| 1.x | 2.0.0 |
+|---|---|
+| `bn_fit(x, samples, population, markers, transform, anchor, grid, mapping_markers, seed, shrink_k = 300)` | `bn_fit(cells, markers, anchor, transform, cluster_markers = , grid = , seed = , population_col = "population", control = bn_control(shrink_k = 300))` |
+| `bn_fit_paired(x, samples, population, markers, transform, anchor)` | `bn_fit(cells, markers, anchor, transform, method = "paired")` |
+| `bn_apply(model, x, samples, population)` | `bn_apply(model, cells)` |
+| `bn_extend(model, x, samples, population)` | `bn_extend(model, cells)` |
+| `bn_bridges(samples, anchor)`, `bn_reference_noise(x, samples, population, markers)` | `bn_check(cells, anchor, markers)` |
+| `bn_save(model, path)`, `bn_load(path)` | `saveRDS(model, path)`, `readRDS(path)` |
+
+## Documentation
+
+* Vignettes and README use dplyr, tidyr, purrr and ggplot2 (in Suggests).
+
 # bridgenorm 1.2.1
 
 ## Bug fixes

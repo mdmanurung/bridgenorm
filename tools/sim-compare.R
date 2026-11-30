@@ -209,75 +209,46 @@ run_methods <- function(sim, som_seed) {
   fit_samples$reference_id[fit_samples$sample_id %in% held_ids] <- NA
   fit_ids <- s$sample_id[s$aliquot %in% c("ref1", "ref2")]
   is_fit_ref <- x$sample_id %in% fit_ids
-  population <- rep("all", nrow(x))
   transform <- list(name = "asinh", cofactor = 5)
   all_x <- x[c("sample_id", MARKERS)]
   out <- list(uncorrected = as.matrix(x[MARKERS]))
 
-  paired <- bn_fit_paired(
-    x[is_fit_ref, c("sample_id", MARKERS)],
-    fit_samples,
-    population = population[is_fit_ref],
-    markers = MARKERS,
-    transform = transform,
-    anchor = BATCHES[[1]]
-  )
-  out$paired <- as.matrix(bn_apply(paired, all_x, fit_samples, population)$x[
-    MARKERS
-  ])
-
-  model <- bn_fit(
-    x = x[is_fit_ref, c("sample_id", MARKERS)],
-    samples = fit_samples,
-    population = population[is_fit_ref],
-    markers = MARKERS,
-    transform = transform,
-    anchor = BATCHES[[1]],
-    grid = GRID,
-    mapping_markers = MARKERS,
-    seed = som_seed
-  )
-  out$bridgenorm <- as.matrix(bn_apply(model, all_x, fit_samples, population)$x[
-    MARKERS
-  ])
-  # shrink_k = 0: the article's shrinkage sentence reads this arm.
-  model_k0 <- bn_fit(
-    x = x[is_fit_ref, c("sample_id", MARKERS)],
-    samples = fit_samples,
-    population = population[is_fit_ref],
-    markers = MARKERS,
-    transform = transform,
-    anchor = BATCHES[[1]],
-    grid = GRID,
-    mapping_markers = MARKERS,
-    seed = som_seed,
-    shrink_k = 0
-  )
-  # bridgenorm_v100: the 1.0.0 defaults (shrink_target "quantile", shrink_k 300), to show the 1.1.0 change.
-  out$bridgenorm_v100 <- as.matrix(bn_apply(
+  # One cell table per call: fit cells (ref1, ref2) and all cells, each with batch, reference id and aliquot.
+  meta <- fit_samples[
+    match(x$sample_id, fit_samples$sample_id),
+    c("batch", "reference_id", "aliquot")
+  ]
+  all_cells <- dplyr::bind_cols(all_x, meta)
+  fit_cells <- all_cells[is_fit_ref, ]
+  fit_bn <- function(...) {
     bn_fit(
-      x = x[is_fit_ref, c("sample_id", MARKERS)],
-      samples = fit_samples,
-      population = population[is_fit_ref],
+      fit_cells,
       markers = MARKERS,
-      transform = transform,
       anchor = BATCHES[[1]],
+      transform = transform,
+      aliquot_col = "aliquot",
+      ...
+    )
+  }
+  correct <- function(model) as.matrix(bn_apply(model, all_cells)$x[MARKERS])
+
+  out$paired <- correct(fit_bn(method = "paired"))
+  node_fit <- function(control = bn_control()) {
+    fit_bn(
+      cluster_markers = MARKERS,
       grid = GRID,
-      mapping_markers = MARKERS,
       seed = som_seed,
-      shrink_k = 300,
-      shrink_target = "quantile"
-    ),
-    all_x,
-    fit_samples,
-    population
-  )$x[MARKERS])
-  out$bridgenorm_k0 <- as.matrix(bn_apply(
-    model_k0,
-    all_x,
-    fit_samples,
-    population
-  )$x[MARKERS])
+      control = control
+    )
+  }
+  out$bridgenorm <- correct(node_fit())
+  # bridgenorm_v100: the 1.0.0 defaults (shrink_target "quantile", shrink_k 300), to show the 1.1.0 change.
+  out$bridgenorm_v100 <- correct(node_fit(bn_control(
+    shrink_k = 300,
+    shrink_target = "quantile"
+  )))
+  # shrink_k = 0: the article's shrinkage sentence reads this arm.
+  out$bridgenorm_k0 <- correct(node_fit(bn_control(shrink_k = 0)))
 
   to_fs <- function(ids) {
     flowCore::flowSet(lapply(setNames(ids, ids), function(id) {

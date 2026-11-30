@@ -11,13 +11,11 @@ vignette: >
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 3.2)
 ```
 
-#### In this vignette, you learn how to correct batches that arrive after the model was fitted, without changing earlier corrections.
+Apply a frozen model to batches that arrive later, for example in an interim analysis; earlier corrections do not move.
 
-Longitudinal clinical studies run for months or years. Samples are measured as subjects come in, and an interim analysis often starts before the last batch is measured. If every new batch changed the correction of earlier ones, every interim result would have to be redone. A bridgenorm model is frozen: `bn_apply()` corrects a new batch from its own bridge wells, against the anchor summaries stored in the model, and leaves the earlier batches exactly as they were.
+`bn_apply()` corrects a new batch from its own bridge wells against the anchor summaries stored in the model. It gives the batch node shifts only. `bn_extend()` adds quantile maps from the batch's bridge cells and the anchor's.
 
-`bn_apply()` gives a late batch node shifts only, not quantile maps, because the maps need the batch's bridge cells. `bn_extend()` adds those maps from the late batch's bridge cells and the anchor's, and still leaves the earlier batches exactly as they were.
-
-## Prepare the bridgenorm normalization step
+## Simulate five batches
 
 ```{r library}
 library(bridgenorm)
@@ -30,7 +28,7 @@ library(ggplot2)
 theme_set(theme_bw(base_size = 9))
 ```
 
-Five batches each hold two bridge wells of one reference donor and two study samples. Batches b1 to b3 are measured first; b4 and b5 arrive later. Each batch shifts and stretches marker M by its own amount in each cell state.
+Five batches each hold two bridge wells of one reference donor and two study samples. Batches b1 to b3 come first; b4 and b5 arrive later. Each batch shifts and stretches marker M by its own amount in each cell state.
 
 ```{r simulate}
 set.seed(3)
@@ -79,7 +77,7 @@ study <- is.na(cells$reference_id)
 early <- cells$batch %in% c("b1", "b2", "b3")
 ```
 
-## Train the bridgenorm model on the early batches
+## Fit on b1 to b3
 
 ```{r fit}
 fit_model <- function(x) {
@@ -100,7 +98,7 @@ path <- tempfile(fileext = ".rds")
 saveRDS(model, path)
 ```
 
-## Apply the bridgenorm model
+## Apply the frozen model
 
 ### Interim analysis
 
@@ -110,7 +108,7 @@ interim <- bn_apply(model, cells[early, ])
 
 ### Later batches arrive
 
-The saved model is read back and applied to all batches. The new batches b4 and b5 get effects estimated from their own bridge wells against the frozen anchor summaries.
+Read the saved model back and apply it to all batches. Batches b4 and b5 get effects estimated from their own bridge wells.
 
 ```{r later}
 model <- readRDS(path)
@@ -120,13 +118,13 @@ later$actions |>
   distinct(batch, pass, reason_code)
 ```
 
-The earlier batches keep exactly the values of the interim analysis:
+The earlier batches keep their interim values:
 
 ```{r unchanged}
 identical(later$x$M[early], interim$x$M)
 ```
 
-`later$model` is the model extended with the effects of the new batches. It has a new digest and records the old one as its parent, so every correction can be traced to the model that made it.
+`later$model` adds the effects of the new batches. It has a new digest and records the old one as its parent, so each correction traces to the model that made it.
 
 ```{r lineage}
 c(parent = later$model$parent_digest, digest = later$model$digest)
@@ -134,7 +132,7 @@ c(parent = later$model$parent_digest, digest = later$model$digest)
 
 ### Add quantile maps for the later batches
 
-`bn_extend()` takes the bridge cells of the anchor and of the new batches. It checks that the anchor cells rebuild the frozen anchor tables, then builds quantile maps for b4 and b5 with the model's own settings.
+`bn_extend()` checks that the anchor's bridge cells rebuild the frozen anchor tables. It then builds quantile maps for b4 and b5 with the model's settings.
 
 ```{r extend}
 extended <- bn_extend(model, cells)
@@ -146,9 +144,9 @@ ext$actions |>
 identical(ext$x$M[early], interim$x$M)
 ```
 
-## Evaluate the quality
+## Compare error
 
-The error of the study cells against their values without the batch effect, per batch: the frozen model (node shifts for b4 and b5), the extended model (quantile maps for b4 and b5 against the frozen anchor) and a refit on all five batches.
+The table shows the mean absolute error of study cells against their batch-free values, per batch. It compares the frozen model (node shifts for b4 and b5), the extended model (quantile maps for b4 and b5) and a refit on all five batches.
 
 ```{r compare}
 refit <- bn_apply(fit_model(cells), cells)
@@ -185,10 +183,6 @@ ggplot(density_data, aes(x = value, colour = batch)) +
   labs(x = "M (asinh scale)", y = "Density", colour = "Batch")
 ```
 
-## Recommendations for longitudinal studies
+## Refit for the final analysis
 
-- Keep the fitted model and apply it to later batches for interim analyses; earlier corrections do not move.
-- When a batch arrives, run `bn_extend()` to give it quantile maps without moving earlier corrections.
-- Refit on all batches for the final analysis if earlier corrections may change.
-- Use one bridge lot throughout. If the bridge material drifts over time, the drift is read as batch effect and its opposite appears as a change over time in every study sample.
-- Spread each subject's visits over batches, and keep a batch term in downstream models.
+Refit on all batches for the final analysis if earlier corrections may change. The README lists further advice under [Longitudinal studies](https://github.com/mdmanurung/bridgenorm#longitudinal-studies).

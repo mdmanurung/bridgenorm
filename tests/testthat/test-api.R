@@ -1,8 +1,8 @@
-# The 2.0.0 API: one cell table, column names as arguments, bn_control(), bn_check().
+# The API: one cell table, column names as arguments, bn_control(), bn_check().
 
 toy_cells <- function() {
   d <- guard_sim()
-  v1_cells(d$x, d$samples, rep("T", nrow(d$x)))
+  build_cells(d$x, d$samples, rep("T", nrow(d$x)))
 }
 
 toy_fit <- function(cells, ...) {
@@ -150,7 +150,7 @@ test_that("bn_check() reports bridges, and noise when markers are given", {
 test_that("bn_extend() refuses anchor cells that change the batch-wide curve only", {
   skip_if_not_installed("kohonen")
   e <- extend_setup()
-  cells <- v1_cells(e$x, e$samples, e$pop)
+  cells <- build_cells(e$x, e$samples, e$pop)
   ext <- bn_extend(e$model, cells)
   expect_identical(ext$settings$extended_batches, "b3")
   expect_false(is.null(e$model$target_curve))

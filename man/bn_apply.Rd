@@ -16,37 +16,38 @@ an earlier \code{bn_apply()}.}
 reports them; \code{"error"} stops when any action is an abstention.}
 }
 \value{
-A \code{bn_result}: a list with \code{x} (\code{x} with corrected
-  marker columns; same rows, order and columns), \code{actions} (for a
-  paired model one row per batch, population and marker; for a
-  node-quantile model one row per pass, batch, node and marker; each with
-  \code{action}, \code{reason_code}, \code{reason} and \code{n_cells}),
+A \code{bn_result}: a list with
+  \code{x} (\code{x} with corrected marker columns; same rows, order and
+  columns),
+  \code{actions} (one row per batch, population and marker for a paired
+  model, or per pass, batch, node and marker for a node-quantile model; each
+  with \code{action}, \code{reason_code}, \code{reason} and
+  \code{n_cells}),
   \code{nodes} (node-quantile models: each cell's pass-2 node),
-  \code{model} (the input model, or a copy extended with new-batch
-  effects, with a new digest and \code{parent_digest}), \code{excluded}
-  and \code{aliquot_source}.
+  \code{model} (the input model, or a copy extended with new-batch effects,
+  with a new digest and \code{parent_digest}),
+  \code{excluded} and \code{aliquot_source}.
 }
 \description{
 Corrects \code{x} with the frozen effects and reports each action in
-\code{actions}. Earlier effects never change, so values
-corrected before stay the same when new batches arrive. \code{x} must be
-on the model's scale (\code{model$transform}) and have the columns named
-in \code{model$columns}. New data may lack the aliquot column (then all
-cells of one reference in one batch form one summary) and the reference
-column (then every cell is a study cell).
+\code{actions}. Frozen effects never change, so values corrected earlier
+stay the same when new batches arrive. \code{x} must be on the model's scale
+(\code{model$transform}) and have the columns named in
+\code{model$columns}. New data may lack the aliquot column (all cells of one
+reference in one batch then form one summary) and the reference column
+(every cell is then a study cell).
 }
 \details{
-Arrival cases:
+Cases:
 \describe{
   \item{Known batch}{Use the frozen effect. Reference cells in \code{x} are
     not used again.}
   \item{New batch with a bridging reference}{A reference in the new batch
-    also has a frozen summary in the anchor batch. Its effect is the mean
-    paired difference of its own reference cells to the frozen anchor
-    summaries, without shrinkage. With a node-quantile model this gives
-    node shifts; \code{\link{bn_extend}} adds quantile maps. The effect is
-    added to a copy of the model (returned as \code{model}); old effects
-    are untouched.}
+    also has a frozen summary in the anchor batch. The effect is the mean
+    paired difference between the new reference cells and the frozen anchor
+    summaries, without shrinkage. A node-quantile model gets node shifts;
+    \code{\link{bn_extend}} adds quantile maps. The effect goes into a copy
+    of the model (returned as \code{model}) and old effects stay.}
   \item{New batch without a bridging reference}{Abstain.}
   \item{Known batch or population without an effect}{Abstain.}
 }

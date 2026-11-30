@@ -64,7 +64,7 @@ guard_sim <- function(
 }
 
 guard_fit <- function(d, min_cells = 50, ...) {
-  bn_fit_v1(
+  fit_cells(
     d$x,
     d$samples,
     rep("T", nrow(d$x)),
@@ -72,7 +72,7 @@ guard_fit <- function(d, min_cells = 50, ...) {
     transform = list(name = "asinh", cofactor = 5),
     anchor = "b1",
     grid = c(2, 1),
-    mapping_markers = "S",
+    cluster_markers = "S",
     seed = 1,
     train_cells = 300,
     rlen = 50,

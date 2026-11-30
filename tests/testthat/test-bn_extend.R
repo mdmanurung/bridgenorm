@@ -1,9 +1,9 @@
-# bn_extend_v1(): quantile maps for batches that arrive after the fit.
+# extend_cells(): quantile maps for batches that arrive after the fit.
 
 test_that("bn_extend adds quantile maps for the late batch only", {
   skip_if_not_installed("kohonen")
   e <- extend_setup()
-  ext <- bn_extend_v1(e$model, e$x, e$samples, e$pop)
+  ext <- extend_cells(e$model, e$x, e$samples, e$pop)
   expect_s3_class(ext, "bn_node_quantile_model")
   expect_identical(ext$parent_digest, e$model$digest)
   expect_identical(ext$settings$extended_batches, "b3")
@@ -17,24 +17,24 @@ test_that("bn_extend adds quantile maps for the late batch only", {
 test_that("extending leaves earlier corrections exactly unchanged", {
   skip_if_not_installed("kohonen")
   e <- extend_setup()
-  ext <- bn_extend_v1(e$model, e$x, e$samples, e$pop)
+  ext <- extend_cells(e$model, e$x, e$samples, e$pop)
   pop_early <- rep("T", nrow(e$x_early))
-  before <- bn_apply_v1(e$model, e$x_early, e$samples, pop_early)$x
-  after <- bn_apply_v1(ext, e$x_early, e$samples, pop_early)$x
+  before <- apply_cells(e$model, e$x_early, e$samples, pop_early)$x
+  after <- apply_cells(ext, e$x_early, e$samples, pop_early)$x
   expect_identical(after, before)
 })
 
 test_that("the late batch moves from node shifts to quantile maps", {
   skip_if_not_installed("kohonen")
   e <- extend_setup()
-  ext <- bn_extend_v1(e$model, e$x, e$samples, e$pop)
-  frozen <- suppressMessages(bn_apply_v1(
+  ext <- extend_cells(e$model, e$x, e$samples, e$pop)
+  frozen <- suppressMessages(apply_cells(
     e$model,
     e$x,
     e$samples,
     e$pop
   ))$actions
-  extended <- suppressMessages(bn_apply_v1(ext, e$x, e$samples, e$pop))$actions
+  extended <- suppressMessages(apply_cells(ext, e$x, e$samples, e$pop))$actions
   b3 <- \(a) a$reason_code[a$batch == "b3" & a$pass == 2L]
   expect_false(any(b3(frozen) == "node_quantile"))
   expect_true(any(b3(extended) == "node_quantile"))
@@ -48,28 +48,28 @@ test_that("bn_extend refuses other anchor cells, no new batch and unsupported mo
   b1 <- x_bad$sample_id %in% e$samples$sample_id[e$samples$batch == "b1"]
   x_bad$M[b1] <- x_bad$M[b1] + 0.2
   expect_error(
-    bn_extend_v1(e$model, x_bad, e$samples, e$pop),
+    extend_cells(e$model, x_bad, e$samples, e$pop),
     "frozen anchor tables"
   )
   # No anchor cells at all.
   no_anchor <- !b1
   expect_error(
-    bn_extend_v1(e$model, e$x[no_anchor, ], e$samples, e$pop[no_anchor]),
+    extend_cells(e$model, e$x[no_anchor, ], e$samples, e$pop[no_anchor]),
     "no reference cells of the anchor"
   )
   # Nothing new.
   expect_error(
-    bn_extend_v1(e$model, e$x_early, e$samples, rep("T", nrow(e$x_early))),
+    extend_cells(e$model, e$x_early, e$samples, rep("T", nrow(e$x_early))),
     "No new batch"
   )
   # Virtual-target and paired models are refused.
   expect_error(
-    bn_extend_v1(extend_setup(target = "virtual")$model, e$x, e$samples, e$pop),
+    extend_cells(extend_setup(target = "virtual")$model, e$x, e$samples, e$pop),
     "target = \"anchor\""
   )
   expect_error(
-    bn_extend_v1(
-      bn_fit_paired_v1(
+    extend_cells(
+      fit_paired_cells(
         e$x_early,
         e$samples,
         rep("T", nrow(e$x_early)),
@@ -86,16 +86,16 @@ test_that("bn_extend refuses other anchor cells, no new batch and unsupported mo
   )
 })
 
-test_that("bn_extend takes the model bn_apply_v1() returned after new batches", {
+test_that("bn_extend takes the model apply_cells() returned after new batches", {
   skip_if_not_installed("kohonen")
   e <- extend_setup()
-  applied <- suppressMessages(bn_apply_v1(e$model, e$x, e$samples, e$pop))$model
-  ext_applied <- bn_extend_v1(applied, e$x, e$samples, e$pop)
-  ext_fit <- bn_extend_v1(e$model, e$x, e$samples, e$pop)
+  applied <- suppressMessages(apply_cells(e$model, e$x, e$samples, e$pop))$model
+  ext_applied <- extend_cells(applied, e$x, e$samples, e$pop)
+  ext_fit <- extend_cells(e$model, e$x, e$samples, e$pop)
   expect_identical(ext_applied$settings$extended_batches, "b3")
   expect_identical(ext_applied$quantiles, ext_fit$quantiles)
   # A second extension finds nothing new.
-  expect_error(bn_extend_v1(ext_fit, e$x, e$samples, e$pop), "No new batch")
+  expect_error(extend_cells(ext_fit, e$x, e$samples, e$pop), "No new batch")
 })
 
 test_that("node assignment of zero rows returns zero nodes", {
@@ -109,7 +109,7 @@ test_that("node assignment of zero rows returns zero nodes", {
 test_that("an extended model survives save and load", {
   skip_if_not_installed("kohonen")
   e <- extend_setup()
-  ext <- bn_extend_v1(e$model, e$x, e$samples, e$pop)
+  ext <- extend_cells(e$model, e$x, e$samples, e$pop)
   f <- tempfile(fileext = ".rds")
   saveRDS(ext, f)
   expect_identical(readRDS(f)$digest, ext$digest)
@@ -136,7 +136,7 @@ test_that("an anchor name with regex characters is matched literally", {
   x <- s$x[, c("sample_id", "Lin", "M")]
   early <- s$samples$batch != "b3"
   x_early <- x[x$sample_id %in% s$samples$sample_id[early], ]
-  model <- suppressWarnings(bn_fit_v1(
+  model <- suppressWarnings(fit_cells(
     x_early,
     s$samples[early, ],
     rep("T", nrow(x_early)),
@@ -145,12 +145,12 @@ test_that("an anchor name with regex characters is matched literally", {
     anchor = "run.1",
     min_cells = 40,
     grid = c(2, 1),
-    mapping_markers = "Lin",
+    cluster_markers = "Lin",
     train_cells = 200,
     rlen = 20,
     seed = 1
   ))
-  ext <- bn_extend_v1(model, x, s$samples, rep("T", nrow(x)))
+  ext <- extend_cells(model, x, s$samples, rep("T", nrow(x)))
   expect_identical(ext$settings$extended_batches, "b3")
 })
 
@@ -168,7 +168,7 @@ test_that("a new batch without tables is not recorded as extended", {
   e <- extend_setup()
   d <- add_b4(e)
   expect_warning(
-    ext <- bn_extend_v1(e$model, d$x, d$samples, rep("T", nrow(d$x))),
+    ext <- extend_cells(e$model, d$x, d$samples, rep("T", nrow(d$x))),
     "No quantile maps.*b4"
   )
   expect_identical(ext$settings$extended_batches, "b3")
@@ -176,7 +176,7 @@ test_that("a new batch without tables is not recorded as extended", {
   # Only b4 new: nothing can be added, so it stops.
   only_b4 <- !d$x$sample_id %in% e$samples$sample_id[e$samples$batch == "b3"]
   expect_error(
-    suppressWarnings(bn_extend_v1(
+    suppressWarnings(extend_cells(
       e$model,
       d$x[only_b4, ],
       d$samples,
@@ -193,7 +193,7 @@ test_that("bn_extend warns on unequal donor shares, as the fit does", {
   d2 <- which(e$x$sample_id == "D2_b3")
   x <- e$x[-d2[-seq(1, length(d2), by = 3)], ]
   expect_warning(
-    bn_extend_v1(e$model, x, e$samples, rep("T", nrow(x))),
+    extend_cells(e$model, x, e$samples, rep("T", nrow(x))),
     "cell shares differ.*b3"
   )
 })

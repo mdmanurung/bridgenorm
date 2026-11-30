@@ -1,7 +1,7 @@
-# 1.x call forms over the 2.0.0 API, so the behaviour tests keep their inputs: a cell table plus a sample table
-# and a population vector become one cell table with batch, reference_id, aliquot and population columns.
+# Adapters for tests: each takes a cell matrix x, a sample table and a population vector, builds one cell table
+# (batch, reference_id, aliquot and population columns) and calls the cell-table API.
 
-v1_cells <- function(x, samples, population, sample_ids = NULL) {
+build_cells <- function(x, samples, population, sample_ids = NULL) {
   df <- as.data.frame(x)
   if (!is.null(sample_ids)) {
     df$sample_id <- sample_ids
@@ -16,9 +16,9 @@ v1_cells <- function(x, samples, population, sample_ids = NULL) {
   df
 }
 
-v1_aliquot <- function(samples) if ("aliquot" %in% names(samples)) "aliquot"
+aliquot_name <- function(samples) if ("aliquot" %in% names(samples)) "aliquot"
 
-bn_fit_v1 <- function(
+fit_cells <- function(
   x,
   samples,
   population,
@@ -26,7 +26,7 @@ bn_fit_v1 <- function(
   transform,
   anchor,
   grid,
-  mapping_markers,
+  cluster_markers,
   seed,
   min_cells = 50,
   unbridged = "abstain",
@@ -41,16 +41,16 @@ bn_fit_v1 <- function(
   shrink_target = "value"
 ) {
   bn_fit(
-    v1_cells(x, samples, population, sample_ids),
+    build_cells(x, samples, population, sample_ids),
     markers = markers,
     anchor = anchor,
     transform = transform,
-    cluster_markers = mapping_markers,
+    cluster_markers = cluster_markers,
     grid = grid,
     seed = seed,
     target = target,
     goal_batches = goal_batches,
-    aliquot_col = v1_aliquot(samples),
+    aliquot_col = aliquot_name(samples),
     population_col = "population",
     control = bn_control(
       min_cells = min_cells,
@@ -65,7 +65,7 @@ bn_fit_v1 <- function(
   )
 }
 
-bn_fit_paired_v1 <- function(
+fit_paired_cells <- function(
   x,
   samples,
   population,
@@ -79,22 +79,22 @@ bn_fit_paired_v1 <- function(
   sample_ids = NULL
 ) {
   bn_fit(
-    v1_cells(x, samples, population, sample_ids),
+    build_cells(x, samples, population, sample_ids),
     markers = markers,
     anchor = anchor,
     transform = transform,
     method = "paired",
     target = target,
     goal_batches = goal_batches,
-    aliquot_col = v1_aliquot(samples),
+    aliquot_col = aliquot_name(samples),
     population_col = "population",
     control = bn_control(min_cells = min_cells, unbridged = unbridged)
   )
 }
 
-# Corrected values in the input's own shape and columns. 'transform' is accepted and ignored: 2.0.0 reads the
+# Corrected values in the input's own shape and columns. 'transform' is accepted and ignored: the API reads the
 # model's.
-bn_apply_v1 <- function(
+apply_cells <- function(
   model,
   x,
   samples,
@@ -118,7 +118,7 @@ bn_apply_v1 <- function(
   }
   res <- bn_apply(
     model,
-    v1_cells(x, samples, population, sample_ids),
+    build_cells(x, samples, population, sample_ids),
     unsupported = unsupported
   )
   out <- res$x[colnames(x)]
@@ -129,11 +129,11 @@ bn_apply_v1 <- function(
   res
 }
 
-bn_extend_v1 <- function(model, x, samples, population, sample_ids = NULL) {
-  bn_extend(model, v1_cells(x, samples, population, sample_ids))
+extend_cells <- function(model, x, samples, population, sample_ids = NULL) {
+  bn_extend(model, build_cells(x, samples, population, sample_ids))
 }
 
-bn_reference_noise_v1 <- function(
+reference_noise_cells <- function(
   x,
   samples,
   population,
@@ -143,10 +143,10 @@ bn_reference_noise_v1 <- function(
   sample_ids = NULL
 ) {
   bn_check(
-    v1_cells(x, samples, population, sample_ids),
+    build_cells(x, samples, population, sample_ids),
     anchor = samples$batch[[1]],
     markers = markers,
-    aliquot_col = v1_aliquot(samples),
+    aliquot_col = aliquot_name(samples),
     population_col = "population",
     min_cells = min_cells
   )$noise

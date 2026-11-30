@@ -17,11 +17,11 @@ bn_check(
 )
 }
 \arguments{
-\item{x}{Data frame, one row per cell, marker values already transformed.
-Besides the markers it holds, per cell, the sample id, the batch and the
-reference id (the bridge donor; \code{NA} for study cells), and
-optionally the aliquot and the population. Batch, reference id and
-aliquot must be constant within a sample.}
+\item{x}{Data frame with one row per cell and transformed marker values.
+Per cell it also holds the sample id, the batch and the reference id (the
+bridge donor; \code{NA} for study cells), and optionally the aliquot and
+the population. Batch, reference id and aliquot must be constant within a
+sample.}
 
 \item{anchor}{The anchor batch to check bridges against.}
 
@@ -31,15 +31,15 @@ report.}
 \item{sample_col, batch_col, reference_col}{Columns of \code{x} with the
 sample id, the batch and the reference id.}
 
-\item{aliquot_col}{\code{NULL}, or the column with the aliquot (bridge
-well) of each reference sample. Without it all cells of one reference in
-one batch form one summary.}
+\item{aliquot_col}{\code{NULL}, or the column with the aliquot (bridge well)
+of each reference sample. Without it all cells of one reference in one
+batch form one summary.}
 
 \item{population_col}{\code{NULL} (one population), or the column with
-population labels frozen before correction. With \code{"paired"},
-effects are fitted per population. With \code{"node_quantile"}, effects
-are fitted per SOM node; population labels set the batch-wide shift that
-a node without its own effect falls back to.}
+population labels frozen before correction. With \code{"paired"}, effects
+are fitted per population. With \code{"node_quantile"}, effects are fitted
+per SOM node, and population labels set the batch-wide shift that a node
+without its own effect falls back to.}
 
 \item{min_cells}{Minimum cells per aliquot in the noise report.}
 }
@@ -48,17 +48,17 @@ A list of class \code{bn_check} with \code{bridges} and
   \code{noise} (\code{NULL} without \code{markers}), both tibbles.
 }
 \description{
-Two reports to choose the anchor batch and spot bad bridge samples. It
-never chooses the anchor itself.
+Two reports help you choose the anchor batch and spot bad bridge samples.
+The function never chooses the anchor.
 }
 \details{
 \code{bridges}: one row per non-anchor batch with
 \code{n_shared_with_anchor}, \code{shared_ids} (comma-separated) and
 \code{bridged}. A batch is bridged when one of its reference samples has a
-reference id that is also measured in the anchor batch; connection through
-other batches does not count. \code{\link{bn_fit}} uses the same rule but
-counts only reference samples with at least \code{min_cells} cells, so a
-batch bridged here can still be unbridged in the fit.
+reference id that is also measured in the anchor batch. A link through other
+batches does not count. \code{\link{bn_fit}} counts only reference samples
+with at least \code{min_cells} cells, so a batch bridged here can be
+unbridged in the fit.
 
 \code{noise}: one row per batch, population and marker:
 \describe{
@@ -71,7 +71,7 @@ batch bridged here can still be unbridged in the fit.
   \item{\code{loo_z}}{Leave-one-batch-out z of the batch's donor mean,
     averaged over donors: (donor mean in the batch - its mean over the other
     batches) / its SD over the other batches. A donor needs two other
-    batches; \code{NA} when none has.}
+    batches; \code{NA} if no donor has them.}
 }
 A donor mean is the equal-weight mean of its aliquot means.
 }

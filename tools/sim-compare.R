@@ -6,7 +6,7 @@
 #          (120 tasks); the data depend on the simulation seed only, the methods on the SOM seed.
 # Run:     Rscript tools/sim-compare.R run <task> <tmp_dir>   task 1-120, e.g. as a job array
 #          Rscript tools/sim-compare.R run <task> <tmp_dir> repro   task 1-12: simulation seed 1-3 with SOM seed
-#                                                                   equal to it, the seeding of the first release
+#                                                                   equal to it
 #          Rscript tools/sim-compare.R combine <tmp_dir> [out_dir]  merge the task results (default OUT below)
 #          (package root; needs bridgenorm, kohonen, CytoNorm, flowCore, cyCombine)
 # Inputs:  none (simulated)
@@ -24,8 +24,8 @@ suppressPackageStartupMessages({
 })
 
 # Parameters -------------------------------------------------------------------
-SIM_SEEDS <- 1:10 # simulated data sets per scenario (decision P2c)
-SOM_SEEDS <- 473:475 # SOM seed of every method, crossed with the simulation seeds (decision P2c)
+SIM_SEEDS <- 1:10 # simulated data sets per scenario
+SOM_SEEDS <- 473:475 # SOM seed of every method, crossed with the simulation seeds
 N_BATCHES <- 15
 BATCHES <- sprintf("b%02d", seq_len(N_BATCHES)) # b01 = anchor, no batch effect
 N_REF <- 3 # bridge aliquots per batch; ref1 and ref2 fit, ref3 held out
@@ -81,7 +81,7 @@ scenarios <- expand.grid(
   batch_effect = c("global", "calibrated"),
   stringsAsFactors = FALSE
 )
-# Reproduction of the first release, which used one seed for the simulation and the methods
+# One seed for the simulation and the methods (repro mode)
 repro <- unique(transform(
   scenarios[scenarios$sim_seed %in% 1:3, ],
   som_seed = sim_seed
@@ -242,8 +242,8 @@ run_methods <- function(sim, som_seed) {
     )
   }
   out$bridgenorm <- correct(node_fit())
-  # bridgenorm_v100: the 1.0.0 defaults (shrink_target "quantile", shrink_k 300), to show the 1.1.0 change.
-  out$bridgenorm_v100 <- correct(node_fit(bn_control(
+  # bridgenorm_k300_quantile: shrink_k 300 with shrink_target "quantile", the comparison arm for the defaults.
+  out$bridgenorm_k300_quantile <- correct(node_fit(bn_control(
     shrink_k = 300,
     shrink_target = "quantile"
   )))
@@ -497,7 +497,7 @@ if (args[[1]] == "combine") {
         CALIBRATION$sd_s[["q50"]],
         paste(GRID, collapse = "x"),
         sprintf(
-          "bridgenorm %s, defaults, all markers mapped",
+          "bridgenorm %s, defaults, all markers used for clustering",
           packageVersion("bridgenorm")
         ),
         sprintf(

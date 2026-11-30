@@ -1,4 +1,4 @@
-# Simulations shared by the tests (ported from SpectraWeaveR test-corrector_heb*.R).
+# Simulations shared by the tests.
 
 # Reference-only simulation: 3 donors measured in 6 batches (3 studies x 2 runs).
 bn_sim <- function(seed = 5) {
@@ -42,7 +42,7 @@ bn_sim <- function(seed = 5) {
   )
 }
 
-# bn_fit_paired_v1() on bn_sim(); any setting can be overridden ('hierarchy' is ignored).
+# fit_paired_cells() on bn_sim(); any setting can be overridden ('hierarchy' is ignored).
 fit_sim <- function(s, x = s$x, meta = s$meta, ...) {
   args <- utils::modifyList(
     list(
@@ -58,7 +58,7 @@ fit_sim <- function(s, x = s$x, meta = s$meta, ...) {
     list(...)
   )
   args$hierarchy <- NULL
-  do.call(bn_fit_paired_v1, args)
+  do.call(fit_paired_cells, args)
 }
 
 # Keep only the samples where `keep` is TRUE.
@@ -72,7 +72,7 @@ subset_sim <- function(s, keep) {
 TF <- list(name = "asinh", cofactor = 5)
 
 # Toy data: anchor b1 and batches b2, b3; two reference donors per batch plus one study sample in b2 and b3.
-# Cells come from two well-separated clusters on the mapping marker Lin (A near 1, B near 4).
+# Cells come from two well-separated clusters on the cluster marker Lin (A near 1, B near 4).
 # Marker M carries a batch shift that differs by cluster: b2 A +0.5, B -0.3; b3 A +0.2, B +0.2.
 # small_b3: the b3 references have 30 cells per cluster (same cell mix, fewer cells), so with min_cells 40
 # no b3 node summary survives while the b3 global summary (60 cells) does.
@@ -142,7 +142,7 @@ extend_setup <- function(...) {
       anchor = "b1",
       min_cells = 40,
       grid = c(2, 1),
-      mapping_markers = "Lin",
+      cluster_markers = "Lin",
       train_cells = 200,
       rlen = 20,
       seed = 1
@@ -150,7 +150,7 @@ extend_setup <- function(...) {
     list(...)
   )
   list(
-    model = suppressWarnings(do.call(bn_fit_v1, args)),
+    model = suppressWarnings(do.call(fit_cells, args)),
     x = x,
     x_early = x_early,
     samples = s$samples,

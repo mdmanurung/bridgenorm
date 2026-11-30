@@ -1,9 +1,9 @@
-# bn_apply_v1(), the frozen model and save/load.
+# apply_cells() and the frozen model.
 
 test_that("integrating again leaves earlier corrected values unchanged", {
   s <- bn_sim()
   model <- fit_sim(s)
-  old <- bn_apply_v1(
+  old <- apply_cells(
     model,
     s$x,
     s$meta,
@@ -11,7 +11,7 @@ test_that("integrating again leaves earlier corrected values unchanged", {
     TF,
     unsupported = "abstain"
   )
-  again <- bn_apply_v1(
+  again <- apply_cells(
     old$model,
     s$x,
     s$meta,
@@ -27,7 +27,7 @@ test_that("a new bridged batch gets a paired effect and old effects stay frozen"
   in_new <- s$meta$batch[match(s$x$sample_id, s$meta$sample_id)] == "s3_r2"
   s_old <- subset_sim(s, s$meta$batch != "s3_r2")
   model <- fit_sim(s_old, hierarchy = s$hierarchy)
-  res <- bn_apply_v1(
+  res <- apply_cells(
     model,
     s$x,
     s$meta,
@@ -68,7 +68,7 @@ test_that("integrate reports abstentions under 'error'", {
   s <- bn_sim()
   model <- fit_sim(s)
   expect_error(
-    bn_apply_v1(
+    apply_cells(
       model,
       s$x,
       s$meta,
@@ -89,12 +89,12 @@ test_that("save and load keep the digest; a changed model fails validation", {
   bad <- model
   bad$effects$estimate[2] <- bad$effects$estimate[2] + 1
   expect_error(
-    bn_apply_v1(bad, s$x, s$meta, rep("T", nrow(s$x))),
+    apply_cells(bad, s$x, s$meta, rep("T", nrow(s$x))),
     "Digest mismatch"
   )
 })
 
-test_that("bn_bridges lists batches without a reference shared with the anchor", {
+test_that(".bn_bridges lists batches without a reference shared with the anchor", {
   samples <- data.frame(
     sample_id = paste0("s", 1:5),
     batch = c("b1", "b1", "b2", "b3", "b3"),

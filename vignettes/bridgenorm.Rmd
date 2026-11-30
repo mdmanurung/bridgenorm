@@ -11,21 +11,17 @@ vignette: >
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 3.2)
 ```
 
-#### In this vignette, you learn how bridgenorm corrects batch effects from bridge samples, and how to check the result.
-
-In a multi-batch cytometry study, the same reference material (a bridge sample) is measured in every batch. The differences between the bridge samples measure the technical batch effect. bridgenorm estimates the batch effect from the bridge cells alone and corrects every batch toward one anchor batch. Study samples never enter the fit, so a condition that is confounded with batch cannot shape the correction. The fitted model is frozen with a digest, so it can be applied to new data later without changing earlier corrections ([use case 3](frozen-model.html)).
+Bridge samples are measured in every batch, and bridgenorm corrects each batch toward one anchor batch from bridge cells alone (see the [method summary](https://mdmanurung.github.io/bridgenorm/#method)). This article fits a model on simulated data and checks the result. [Use case 3](frozen-model.html) covers later batches.
 
 ![](../man/figures/schematic-workflow.svg){width=100%}
 
-`bn_fit()` works in two passes. A global paired shift places the bridge cells on a self-organising map (SOM), and a paired shift is estimated per node. The shift, map and node shifts are refitted on the shifted cells. In each batch and node, the batch's marker quantiles are then mapped onto the anchor's, and each node's map is shrunk toward the batch-wide map, small nodes most.
+The figure shows the two passes of `bn_fit()`.
 
 ![](../man/figures/schematic-method.svg){width=100%}
 
-The data here are simulated, so every cell's value without the batch effect is known and the correction can be checked against the truth.
+## Prepare the data
 
-## Prepare the bridgenorm normalization step
-
-### Load bridgenorm
+### Load packages
 
 ```{r library}
 suppressPackageStartupMessages({
@@ -42,9 +38,9 @@ theme_set(theme_bw(base_size = 9))
 
 ### Organize the data
 
-bridgenorm takes one data frame with one row per cell. It holds one column per marker, already transformed (here the values are on an asinh-like scale). Per cell it also holds `sample_id`, `batch`, `reference_id` (the bridge donor, `NA` for study cells) and optionally `aliquot` (the bridge well). Batch, reference id and aliquot must be constant within a sample. Other columns, such as the cell state and the truth here, are carried along untouched.
+bridgenorm takes one data frame with one row per cell. It has one column per marker, already transformed (here on an asinh-like scale). Each cell also has `sample_id`, `batch`, `reference_id` (the bridge donor, `NA` for study cells) and optionally `aliquot` (the bridge well). Batch, reference id and aliquot must be constant within a sample. Other columns, such as the cell state and the truth here, pass through untouched.
 
-Three batches each hold two bridge wells of one reference donor and two study samples. Cells fall in two cell states, A and B, separated on the marker Lin. Marker M carries the batch effect: in batch b2 it is shifted and compressed, in batch b3 shifted and stretched, and batch b1 is the anchor without an effect. The effect differs between the two cell states, so one shift per batch cannot remove it.
+The data are simulated, so each cell's batch-free value (`truth`) is known and checks the correction. Each of three batches has two bridge wells of one reference donor and two study samples. Cells fall in two states, A and B, separated on the marker Lin. Marker M carries the batch effect. In batch b2 it is shifted and compressed, and in batch b3 it is shifted and stretched. Batch b1 is the anchor and has no effect. The effect differs between the two states, so one shift per batch cannot remove it.
 
 ```{r simulate}
 set.seed(1)
@@ -95,15 +91,15 @@ head(cells)
 
 ### Check the bridges and choose the anchor
 
-Every batch must share a bridge donor with the anchor. `bn_check()` reports this in `$bridges`. Its `$noise` table shows how noisy each batch's bridge wells are, to help choose the anchor (the least noisy batch is a good choice).
+Every batch must share a bridge donor with the anchor. `bn_check()` reports this in `$bridges`. Its `$noise` table shows how noisy each batch's bridge wells are. The least noisy batch is a good anchor.
 
 ```{r bridges}
 bn_check(cells, anchor = "b1", markers = "M", aliquot_col = "aliquot")
 ```
 
-## Train the bridgenorm model
+## Fit the model
 
-The model is fitted on bridge cells only. The anchor, the SOM grid, the cluster markers, the seed and the transform depend on the data and must be given. The other settings have benchmarked defaults and sit in `bn_control()`; here the SOM training is shortened for the toy data. `cluster_markers` define the cell states; every marker in `markers` is corrected, whether or not it is used for clustering.
+The fit uses bridge cells only. You must give the anchor, SOM grid, cluster markers, seed and transform. The other settings have defaults in `bn_control()`; here SOM training is shortened for the toy data. `cluster_markers` define the cell states. Every marker in `markers` is corrected, clustering marker or not.
 
 ```{r fit}
 model <- bn_fit(
@@ -124,11 +120,11 @@ model <- bn_fit(
 model
 ```
 
-The column names (`sample_id`, `batch` and `reference_id` by default) are stored in the model, so `bn_apply()` finds them again. Without `population_col`, all cells form one population. This is valid. A population column sets the strata of the global pre-shift and of the fallback for cells whose node has no effect.
+The model stores the column names (`sample_id`, `batch` and `reference_id` by default), so `bn_apply()` finds them again. Without `population_col`, all cells form one population. A population column sets the strata of the global pre-shift and of the fallback for cells whose node has no effect.
 
-## Apply the bridgenorm model
+## Apply the model
 
-`bn_apply()` applies the frozen model to all cells, study samples included. It takes the transform and the column names from the model.
+`bn_apply()` applies the frozen model to all cells, study samples included. It takes the transform and column names from the model.
 
 ```{r integrate}
 res <- bn_apply(model, cells)
@@ -141,7 +137,7 @@ study <- cells_out |>
   filter(is.na(reference_id))
 ```
 
-`res$x` holds the corrected data in the input's shape and row order. `res$actions` says what was done for every pass, batch, node and marker, and why. Rows reading `abstain` kept raw values; `bn_apply()` also sends a message when a whole batch was left raw. Check it before using the result.
+`res$x` holds the corrected data in the input's shape and row order. `res$actions` records what was done, and why, for every pass, batch, node and marker. Rows reading `abstain` kept raw values, and `bn_apply()` sends a message when a whole batch stays raw. Check both before using the result.
 
 ```{r check-actions}
 res$actions |>
@@ -149,11 +145,11 @@ res$actions |>
   pivot_wider(names_from = reason_code, values_from = n, values_fill = 0)
 ```
 
-## Evaluate the quality
+## Evaluate the correction
 
 ### Density plots
 
-The density of M in study cells per batch, before and after correction. After correction, batches b2 and b3 lie on the anchor b1, their peaks at the anchor's width. Each node's quantile map is pulled toward the batch-wide map (`shrink_k = 1000`, so small nodes borrow most). The pull is toward the batch-wide map evaluated at the node's own values (`shrink_target = "value"`), so a stretch or compression shared by all nodes, as in b2 and b3, is kept. A smaller `shrink_k` trusts each node's own map more.
+The plot shows the density of M in study cells per batch, before and after correction. After correction, batches b2 and b3 lie on the anchor b1, with peaks at the anchor's width.
 
 ```{r density}
 colours <- c(b1 = "black", b2 = "#E69F00", b3 = "#0072B2")
@@ -177,7 +173,7 @@ ggplot(density_data, aes(M, colour = batch)) +
 
 ### Quantile-map plots
 
-The quantile maps are the second step of the correction. For each second-pass node, a batch's quantiles of M after the pass-1 shift (x axis) are mapped onto the anchor's (y axis). A map on the diagonal changes nothing; a map steeper than the diagonal stretches, as for the compressed batch b2, and a flatter one compresses, as for the stretched batch b3. The anchor's own map is the diagonal.
+Each panel maps a batch's quantiles of M after the pass-1 shift (x axis) onto the anchor's (y axis), per node. A steeper line stretches (b2). A flatter line compresses (b3). The anchor's line is the diagonal.
 
 ```{r quantile-maps}
 # One row per quantile of each (batch, node) table; the keys read "batch<CR>node".
@@ -209,7 +205,7 @@ ggplot(quantile_data, aes(batch_q, anchor_q, colour = batch)) +
 
 ### Error against the truth
 
-In real data the truth is unknown, and the held-out bridge wells take its place (see the [comparison article](compare.html)). Here each study cell's value without the batch effect is known. The table gives the mean absolute error of M per batch.
+Real data have no known truth, so held-out bridge wells take its place (see the [comparison article](compare.html)). The table gives the mean absolute error of M per batch.
 
 ```{r error}
 study |>
@@ -223,7 +219,7 @@ study |>
 
 ### Earth mover's distance between batches
 
-The earth mover's distance (EMD) between two batches' distributions of a marker is 0 when they match. For the study cells of each batch against the anchor:
+The earth mover's distance (EMD) between two batches' distributions of a marker is 0 when they match. The table compares the study cells of each batch with the anchor's.
 
 ```{r emd}
 anchor_study <- study |>
@@ -244,7 +240,7 @@ study |>
 
 ## Save the model
 
-Save the frozen model with `saveRDS()`. `bn_apply()` and `bn_extend()` check the model's digest on use and refuse a model whose contents changed after fitting.
+Save the frozen model with `saveRDS()`. `bn_apply()` and `bn_extend()` check the digest on use and refuse a model changed after fitting.
 
 ```{r save}
 path <- tempfile(fileext = ".rds")
@@ -252,61 +248,7 @@ saveRDS(model, path)
 identical(readRDS(path), model)
 ```
 
-## Migrating from 1.x
-
-2.0.0 changes the exported API. Defaults and fitted values are unchanged from 1.2.1. A 1.x model has no stored column names, so refit it with `bn_fit()`.
-
-The cell data frame now carries the sample information. The separate `samples` table, the `population` vector and `sample_ids` are gone. Put `batch`, `reference_id` and, if used, the aliquot and population labels on each cell, and name the columns with `sample_col`, `batch_col`, `reference_col`, `aliquot_col` and `population_col`.
-
-```{r migrate-old, eval = FALSE}
-# bridgenorm 1.x
-model <- bn_fit(
-  x = cells[, c("sample_id", "Lin", "M")],
-  samples = samples,
-  population = rep("T", nrow(cells)),
-  markers = c("Lin", "M"),
-  transform = list(name = "asinh", cofactor = 5),
-  anchor = "b1",
-  grid = c(2, 1),
-  mapping_markers = "Lin",
-  seed = 1,
-  train_cells = 300,
-  rlen = 50
-)
-res <- bn_apply(model, cells[, c("sample_id", "Lin", "M")], samples, rep("T", nrow(cells)))
-bn_save(model, path)
-```
-
-```{r migrate-new, eval = FALSE}
-# bridgenorm 2.0.0
-model <- bn_fit(
-  cells,
-  markers = c("Lin", "M"),
-  anchor = "b1",
-  transform = list(name = "asinh", cofactor = 5),
-  cluster_markers = "Lin",
-  grid = c(2, 1),
-  seed = 1,
-  aliquot_col = "aliquot",
-  control = bn_control(train_cells = 300, rlen = 50)
-)
-res <- bn_apply(model, cells)
-saveRDS(model, path)
-```
-
-| 1.x | 2.0.0 |
-|:----|:------|
-| `bn_fit(x, samples, population, ...)` | `bn_fit(x, ...)` with `batch`, `reference_id`, `aliquot` and population columns in `x` |
-| `mapping_markers` | `cluster_markers` |
-| `min_cells`, `unbridged`, `train_cells`, `rlen`, `fallback`, `quantile_probs`, `shrink_k`, `shrink_target` | `control = bn_control(...)` |
-| `bn_fit_paired()` | `bn_fit(method = "paired")` |
-| `bn_apply(model, x, samples, population, transform)` | `bn_apply(model, x, unsupported = "abstain")`; columns and transform come from the model |
-| `bn_bridges()`, `bn_reference_noise()` | `bn_check()`, which returns `$bridges` and `$noise` |
-| `bn_save()`, `bn_load()` | `saveRDS()`, `readRDS()`; `bn_apply()` checks the digest |
-| `shrink_reweight`, `quantile_maps` | removed |
-
 ## Next
 
-- [Use case 2: Normalize toward a goal distribution](goal-distribution.html): correct every batch toward the mean of a set of batches, for example one study, instead of one anchor batch.
+- [Use case 2: Normalize toward a goal distribution](goal-distribution.html): correct every batch toward the mean of a set of batches, such as one study, instead of one anchor batch.
 - [Use case 3: Correct later batches with a frozen model](frozen-model.html): longitudinal studies where batches arrive over time.
-- `shrink_k = "eb"` in `bn_control()` replaces the single pseudo-count with one per marker, estimated by empirical Bayes, never below 300. It is kept for study; in benchmarks it did not beat the scalar default.

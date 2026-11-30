@@ -14,7 +14,7 @@ fit_nodes_sim <- function(s, ...) {
       method = "paired",
       eb_settings = NULL,
       grid = c(2, 1),
-      mapping_markers = "Lin",
+      cluster_markers = "Lin",
       train_cells = 200,
       rlen = 50,
       seed = 473,
@@ -27,7 +27,7 @@ fit_nodes_sim <- function(s, ...) {
 }
 
 integrate_nodes_sim <- function(model, s) {
-  bn_apply_v1(
+  apply_cells(
     model,
     s$x[, c("sample_id", "Lin", "M")],
     s$samples,
@@ -58,7 +58,7 @@ test_that("paired node model recovers planted per-cluster shifts", {
 
 test_that("the global Lin+ model cannot recover cluster-specific shifts (control)", {
   s <- nodes_sim()
-  global <- bn_fit_paired_v1(
+  global <- fit_paired_cells(
     s$x[, c("sample_id", "Lin", "M")],
     s$samples,
     population = rep("T", nrow(s$x)),
@@ -68,7 +68,7 @@ test_that("the global Lin+ model cannot recover cluster-specific shifts (control
     min_cells = 20,
     unbridged = "stop"
   )
-  res <- bn_apply_v1(
+  res <- apply_cells(
     global,
     s$x[, c("sample_id", "Lin", "M")],
     s$samples,
@@ -141,7 +141,7 @@ test_that("one seed gives the same map; the seed is required", {
     method = "paired",
     eb_settings = NULL,
     grid = c(2, 1),
-    mapping_markers = "Lin",
+    cluster_markers = "Lin",
     train_cells = 200,
     rlen = 50,
     assignment = "nearest",
@@ -166,13 +166,13 @@ test_that("a node model survives saveRDS and readRDS", {
   expect_error(.bn_validate_any(tampered), "Digest mismatch")
 })
 
-# Review fixes for 0.5.1 --------------------------------------------------------
+# Input guards --------------------------------------------------------
 
-test_that("mapping markers outside the corrected markers are refused", {
+test_that("cluster markers outside the corrected markers are refused", {
   skip_if_not_installed("kohonen")
   s <- nodes_sim()
   expect_error(
-    fit_nodes_sim(s, markers = "M", mapping_markers = "Lin"),
+    fit_nodes_sim(s, markers = "M", cluster_markers = "Lin"),
     "cluster_markers"
   )
 })
@@ -200,7 +200,7 @@ test_that("a node row reads 'apply' only when every cell in it got the global ef
   batch <- batch[keep]
   # min_cells 25: each b3 node has 20 cells per sample (15 P + 5 Q), so no node effect; global P has 30.
   model <- fit_nodes_sim(s, population = pop, min_cells = 25)
-  res <- bn_apply_v1(
+  res <- apply_cells(
     model,
     s$x[, c("sample_id", "Lin", "M")],
     s$samples,
@@ -221,7 +221,7 @@ test_that("a node row reads 'apply' only when every cell in it got the global ef
   )
   expect_equal(sum(raw[batch == "b3" & pop == "P"]), 0)
   expect_error(
-    bn_apply_v1(
+    apply_cells(
       model,
       s$x[, c("sample_id", "Lin", "M")],
       s$samples,

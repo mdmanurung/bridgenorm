@@ -5,15 +5,15 @@
 #          staggered (global and calibrated batch effect), and, with the calibrated batch effect, instrument drift
 #          (every sample drifts with batch index), blocked (t1 in b01-b05, t2 in b06-b10, t3 in b11-b15), bridge drift
 #          (the bridge donor alone drifts), and blocked with bridge drift. Each score is given without and with a
-#          batch random effect. Simulation seeds 1-10 crossed with SOM seeds 473-475; a legacy run (SOM seed = simulation
-#          seed, seeds 1-5) of the staggered design reproduces the first public version of longitudinal.csv.
+#          batch random effect. Simulation seeds 1-10 crossed with SOM seeds 473-475; a second set of staggered runs with
+#          SOM seed = simulation seed (seeds 1-5).
 # Run:     Rscript tools/sim-longitudinal.R run <task> <tmp_dir>   one task (1-190), e.g. as a job array
 #          Rscript tools/sim-longitudinal.R combine <tmp_dir> [out_dir]   merge into out_dir/longitudinal.csv
 #          (package root; out_dir default vignettes/compare-data; needs bridgenorm, kohonen, CytoNorm, flowCore, lme4)
 # Inputs:  tools/sim-compare.R (design constants, calibration, batch-effect model)
 # Outputs (out_dir/):
 #   longitudinal.csv  batch_effect, design, seed (simulation), som_seed (SOM and CytoNorm FlowSOM), seeding (crossed or
-#                     legacy), method, heldout_emd, ratio_t2, ratio_t3 (estimated / true time effect, mean paired
+#                     same), method, heldout_emd, ratio_t2, ratio_t3 (estimated / true time effect, mean paired
 #                     change), null_drift (median |mean t3 - t1 change| over no-change markers), noise_sd (median SD
 #                     across subjects of the t3 - t1 change, no-change markers), t_t2, t_t3 (paired t of the time effect);
 #                     then the same effect scores from a mixed model of the per-sample medians, without ("_nobatch":
@@ -29,7 +29,7 @@ suppressPackageStartupMessages({
 # Parameters -------------------------------------------------------------------
 LG_SIM_SEEDS <- 1:10 # simulation seeds (crossed design)
 LG_SOM_SEEDS <- 473:475 # SOM seeds (bridgenorm grid, CytoNorm FlowSOM), crossed with the simulation seeds
-LEGACY_SEEDS <- 1:5 # staggered rows of the first public version: SOM seed = simulation seed
+SAME_SEEDS <- 1:5 # staggered runs with SOM seed = simulation seed
 N_COHORTS <- 13 # cohorts enter in batches 1-13; t3 of the last lands in batch 15
 COHORT_SIZE <- 4
 TIME_EFFECT <- c(t1 = 0, t2 = 0.2, t3 = 0.4)
@@ -69,13 +69,13 @@ for (e in parse("tools/sim-compare.R")) {
 tasks <- rbind(
   data.frame(
     expand.grid(
-      seed = LEGACY_SEEDS,
+      seed = SAME_SEEDS,
       batch_effect = c("global", "calibrated"),
       design = "staggered",
       stringsAsFactors = FALSE
     ),
     som_seed = NA,
-    seeding = "legacy"
+    seeding = "same"
   ),
   data.frame(
     expand.grid(
@@ -98,8 +98,8 @@ tasks <- rbind(
     seeding = "crossed"
   )
 )
-tasks$som_seed[tasks$seeding == "legacy"] <- tasks$seed[
-  tasks$seeding == "legacy"
+tasks$som_seed[tasks$seeding == "same"] <- tasks$seed[
+  tasks$seeding == "same"
 ]
 args <- commandArgs(trailingOnly = TRUE)
 
@@ -113,8 +113,8 @@ if (args[[1]] == "run") {
 
   # Simulation -------------------------------------------------------------------
   # Batch effects exactly as simulate() in tools/sim-compare.R. Each subject keeps one population mix and marker
-  # offset across visits, plus WITHIN_SD noise per visit. Drift is added without drawing random numbers, so the
-  # staggered rows keep the random stream of the first public version.
+  # offset across visits, plus WITHIN_SD noise per visit. Drift is added without drawing random numbers, so the random
+  # stream does not change.
 
   set.seed(tk$seed)
   n_pop <- length(POPS)
@@ -295,8 +295,8 @@ if (args[[1]] == "run") {
     )
   }
   out$bridgenorm <- correct(node_fit())
-  # bridgenorm_v100: the 1.0.0 defaults (shrink_target "quantile", shrink_k 300), to show the 1.1.0 change.
-  out$bridgenorm_v100 <- correct(node_fit(bn_control(
+  # bridgenorm_k300_quantile: shrink_k 300 with shrink_target "quantile", the comparison arm for the defaults.
+  out$bridgenorm_k300_quantile <- correct(node_fit(bn_control(
     shrink_k = 300,
     shrink_target = "quantile"
   )))

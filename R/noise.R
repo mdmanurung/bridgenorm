@@ -1,4 +1,4 @@
-# Reference-noise report per batch (roadmap R7). Report only: no estimate depends on it.
+# Reference-noise report per batch. Report only: no estimate depends on it.
 # The noise report of bn_check() on the internal input form.
 .bn_reference_noise <- function(
   x,

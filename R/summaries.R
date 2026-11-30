@@ -1,8 +1,6 @@
 # Reference summaries and paired effects for new batches.
 #
-# Ported from SpectraWeaveR R/corrector_paired_shift.R (.sw_ps_summaries,
-# .sw_ps_donor_level, .sw_ps_effects). Cells are measurements, not replicates:
-# the replicate unit is the reference aliquot.
+# Cells are measurements, not replicates: the replicate unit is the reference aliquot.
 
 # Columns every effects table must have.
 .bn_effect_cols <- c(

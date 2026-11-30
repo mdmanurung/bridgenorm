@@ -1,6 +1,4 @@
 # Apply a frozen model: bn_apply().
-#
-# Ported from SpectraWeaveR R/corrector.R (sw_corrector_integrate, .sw_apply_effects).
 
 # bn_apply() on the internal input form, without the user-facing message; the fit passes and component
 # models call this.

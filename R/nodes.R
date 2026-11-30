@@ -1,7 +1,7 @@
 # Node-level correction (internal): .bn_fit_nodes(), the pass-1 and pass-2 model of bn_fit(), and its apply path.
 #
 
-.bn_node_schema_version <- "bn_node_model/2"
+.bn_node_schema_version <- "bn_node_model/1"
 
 #' Fit a node-level batch-correction model
 #'
@@ -15,12 +15,12 @@
 #' Steps, all on reference cells only:
 #' \enumerate{
 #'   \item A global model is fitted with the given \code{population} labels:
-#'     paired shift always (for mapping), plus the chosen \code{method} (for
+#'     paired shift always (for the map), plus the chosen \code{method} (for
 #'     the fallback).
-#'   \item Mapping markers are pre-shifted by the global paired shift, so the
+#'   \item Cluster markers are pre-shifted by the global paired shift, so the
 #'     map learns cell states rather than batches.
 #'   \item Up to \code{train_cells} cells per reference sample, drawn with
-#'     \code{seed}, train a \code{kohonen::som()} on the standardised mapping
+#'     \code{seed}, train a \code{kohonen::som()} on the standardised cluster
 #'     markers (\code{grid}, \code{rlen}).
 #'   \item Every reference cell is assigned to its nearest node, and the chosen
 #'     \code{method} is fitted with the node labels as populations.
@@ -49,7 +49,7 @@
 #' @param method Only \code{"paired"}.
 #' @param eb_settings Only \code{NULL}.
 #' @param grid SOM grid as \code{c(xdim, ydim)}.
-#' @param mapping_markers Markers that define cell state for the map; each
+#' @param cluster_markers Markers that define cell state for the map; each
 #'   must be one of \code{markers}, so it is pre-shifted.
 #' @param train_cells Maximum training cells per reference sample.
 #' @param rlen Number of SOM training passes (\code{kohonen::som}).
@@ -59,7 +59,7 @@
 #' @return A \code{bn_node_model}: a list with \code{schema_version},
 #'   \code{method}, \code{settings}, \code{markers}, \code{transform},
 #'   \code{anchor}, \code{map} (\code{centre}, \code{scale}, \code{nodes},
-#'   \code{labels}, \code{mapping_markers}), \code{global_paired},
+#'   \code{labels}, \code{cluster_markers}), \code{global_paired},
 #'   \code{global} and \code{local} (frozen \code{bn_model}s),
 #'   \code{software}, \code{created} and \code{digest}.
 #' @noRd
@@ -75,7 +75,7 @@
   method,
   eb_settings,
   grid,
-  mapping_markers,
+  cluster_markers,
   train_cells,
   rlen,
   seed,
@@ -97,7 +97,7 @@
     method = missing(method),
     eb_settings = missing(eb_settings),
     grid = missing(grid),
-    mapping_markers = missing(mapping_markers),
+    cluster_markers = missing(cluster_markers),
     train_cells = missing(train_cells),
     rlen = missing(rlen),
     seed = missing(seed),
@@ -160,7 +160,7 @@
   ) {
     stop("'seed' must be one whole number.", call. = FALSE)
   }
-  absent <- setdiff(mapping_markers, colnames(x))
+  absent <- setdiff(cluster_markers, colnames(x))
   if (length(absent) > 0) {
     stop(
       "Cluster marker(s) not in 'x': ",
@@ -169,8 +169,8 @@
       call. = FALSE
     )
   }
-  # The pre-shift corrects `markers` only, so a mapping marker outside them would be mapped raw.
-  uncorrected <- setdiff(mapping_markers, markers)
+  # The pre-shift corrects `markers` only, so a cluster marker outside them would be mapped raw.
+  uncorrected <- setdiff(cluster_markers, markers)
   if (length(uncorrected) > 0) {
     stop(
       "Every one of 'cluster_markers' must be in 'markers', so the map sees pre-shifted values; not in 'markers': ",
@@ -211,7 +211,7 @@
     x_ref,
     samples,
     pop_ref,
-    mapping_markers,
+    cluster_markers,
     transform,
     ids_ref
   )$x
@@ -249,7 +249,7 @@
   scaled <- scale(mapped_ref[train_rows, , drop = FALSE])
   if (!all(is.finite(scaled))) {
     stop(
-      "A mapping marker has zero variance in the training cells.",
+      "A cluster marker has zero variance in the training cells.",
       call. = FALSE
     )
   }
@@ -264,7 +264,7 @@
     scale = attr(scaled, "scaled:scale"),
     nodes = som$codes[[1]],
     labels = paste0("SOM", seq_len(nrow(som$codes[[1]]))),
-    mapping_markers = mapping_markers
+    cluster_markers = cluster_markers
   )
 
   # Node fits: every reference cell labelled by its nearest node.
@@ -305,20 +305,20 @@
     ),
     class = c("bn_node_model", "bn_model")
   )
-  # Stored only when given, so fits without a goal keep their 1.0.0 layout and digest.
+  # Stored only when given, so fits without a goal have no goal field.
   model$settings$goal_batches <- goal_batches
   model$digest <- .bn_digest(model)
   model
 }
 
-# Mapping markers after the global paired shift; cells the global model abstains on stay raw.
+# Cluster markers after the global paired shift; cells the global model abstains on stay raw.
 # Returns the mapped matrix (x) and the global paired model as bn_apply() returned it (model).
 .bn_node_mapping_data <- function(
   global_paired,
   x,
   samples,
   population,
-  mapping_markers,
+  cluster_markers,
   transform,
   sample_ids
 ) {
@@ -332,9 +332,9 @@
     sample_ids = sample_ids
   )
   out <- if (is.matrix(res$x)) {
-    res$x[, mapping_markers, drop = FALSE]
+    res$x[, cluster_markers, drop = FALSE]
   } else {
-    as.matrix(as.data.frame(res$x)[mapping_markers])
+    as.matrix(as.data.frame(res$x)[cluster_markers])
   }
   storage.mode(out) <- "double"
   # The global model comes back too: it may carry effects of a batch estimated just now.
@@ -406,7 +406,7 @@
     x,
     samples,
     population,
-    model$map$mapping_markers,
+    model$map$cluster_markers,
     transform,
     ids
   )

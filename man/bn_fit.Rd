@@ -112,10 +112,14 @@ location shift. The value is stored in \code{settings$shrink_target}.}
 batch-wide curve with cell weights that give the batch the target's
 share of reference cells in every second-pass node (the anchor's, or with
 \code{target = "virtual"} the mean over the goal batches). It matters when
-a batch's bridge samples have a different cell-state mix than the target's.}
+a batch's bridge samples have a different cell-state mix than the target's.
+Experimental: in benchmarking it gave a higher held-out batch distance
+than the defaults on both real data sets tested, and
+\code{\link{bn_extend}} does not support it.}
 
 \item{quantile_maps}{\code{TRUE} (default), or \code{FALSE} to keep no
-quantile tables, so every cell takes the pass-2 node shift (an ablation).}
+quantile tables, so every cell takes the pass-2 node shift. For ablations
+only; it is not a recommended setting.}
 }
 \value{
 A \code{bn_node_quantile_model}: a list with

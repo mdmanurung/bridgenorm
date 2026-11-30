@@ -318,20 +318,16 @@ bn_apply <- function(
     "n_cells"
   )]
 
-  # Subtract per cell; cells under an abstain action keep their exact value.
+  # Subtract per cell; cells under an abstain action keep their exact value. Action rows are grouped by (batch,
+  # population) with markers in model order, so one integer group index per cell finds every marker's row
+  # (no per-marker string keys over all cells).
   out <- xm
-  act_key <- paste(
-    actions$batch,
-    actions$population,
-    actions$marker,
-    sep = "\r"
-  )
   shift <- ifelse(actions$action == "apply", actions$estimate, NA_real_)
-  for (m in markers) {
-    i <- match(paste(cells$batch, cells$population, m, sep = "\r"), act_key)
-    s <- shift[i]
+  g <- match(paste(cells$batch, cells$population, sep = "\r"), group_key)
+  for (j in seq_along(markers)) {
+    s <- shift[(g - 1L) * length(markers) + j]
     ok <- !is.na(s)
-    out[ok, m] <- xm[ok, m] - s[ok]
+    out[ok, markers[[j]]] <- xm[ok, markers[[j]]] - s[ok]
   }
   list(xm = out, actions = actions)
 }

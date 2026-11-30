@@ -1,3 +1,28 @@
+# bridgenorm 1.2.0
+
+## New
+
+* `bn_extend()` adds quantile maps for batches measured after the fit. `bn_apply()` gives such batches node
+  shifts only; `bn_extend()` builds their maps from their bridge cells and the anchor's, with the model's own
+  settings, and returns an extended copy with a new digest and `parent_digest`. It takes the model from `bn_fit()`, `bn_load()`
+  or `bn_apply()`. Tables, effects and corrections
+  of the fitted batches do not change. It checks that the anchor cells passed in rebuild the frozen anchor tables.
+  It supports `target = "anchor"` models with quantile maps and `shrink_reweight = FALSE`. In use case 3 the late
+  batches' study-cell error falls from 0.054 and 0.048 (node shifts) to 0.023 and 0.025, matching a refit
+  to three decimals.
+
+## Performance
+
+* `bn_apply()` assigns cells to nodes in chunks of 50,000 and finds each cell's shift through one integer index.
+  On 2 million cells with 10 markers and an 8x8 grid, peak memory fell from 8.4 GB to 3.7 GB and run time from
+  145 s to 91 s; corrected values are identical.
+
+## Documentation
+
+* `shrink_reweight = TRUE` is marked experimental: in benchmarks it raised the held-out batch distance on both
+  real data sets. `quantile_maps = FALSE` is documented as an ablation only.
+* Use case 3 shows `bn_extend()` next to the frozen model and a refit.
+
 # bridgenorm 1.1.0
 
 ## Default changes

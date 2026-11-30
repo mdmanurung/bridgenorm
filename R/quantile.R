@@ -116,8 +116,12 @@
 #'   share of reference cells in every second-pass node (the anchor's, or with
 #'   \code{target = "virtual"} the mean over the goal batches). It matters when
 #'   a batch's bridge samples have a different cell-state mix than the target's.
+#'   Experimental: in benchmarking it gave a higher held-out batch distance
+#'   than the defaults on both real data sets tested, and
+#'   \code{\link{bn_extend}} does not support it.
 #' @param quantile_maps \code{TRUE} (default), or \code{FALSE} to keep no
-#'   quantile tables, so every cell takes the pass-2 node shift (an ablation).
+#'   quantile tables, so every cell takes the pass-2 node shift. For ablations
+#'   only; it is not a recommended setting.
 #' @param sample_ids Optional sample id per row; required for a matrix
 #'   \code{x}.
 #'
@@ -301,17 +305,8 @@ bn_fit <- function(
   # the anchor's get tables; an unbridged or partly bridged batch keeps the pass-2 shift (heb 0.7.2).
   # Donors count only through aliquots with at least min_cells cells, the gate the shift passes use.
   ref_cells <- d$cells[ref_rows, ]
-  aliquot_key <- paste(ref_cells$batch, ref_cells$aliquot, sep = "\r")
-  big <- aliquot_key %in% names(which(table(aliquot_key) >= min_cells))
-  donors <- lapply(
-    split(
-      ref_cells$reference_id[big],
-      factor(ref_cells$batch[big], levels = unique(ref_cells$batch))
-    ),
-    \(r) {
-      sort(unique(r), method = "radix")
-    }
-  )
+  big <- .bn_big_aliquot(ref_cells, min_cells)
+  donors <- .bn_batch_donors(ref_cells, big)
   same_donors <- names(donors)[vapply(
     donors,
     identical,
@@ -356,17 +351,7 @@ bn_fit <- function(
       )
     }
   }
-  q_table <- function(i) {
-    q <- apply(
-      x1m[i, , drop = FALSE],
-      2,
-      stats::quantile,
-      probs = quantile_probs,
-      names = FALSE,
-      type = 7
-    )
-    matrix(q, nrow = length(quantile_probs), dimnames = list(NULL, markers))
-  }
+  q_table <- \(i) .bn_q_table(x1m[i, , drop = FALSE], quantile_probs)
   quantiles <- lapply(groups, q_table)
 
   # Target curves per node and batch-wide: the anchor's, or with target = "virtual" the equal-weight mean of the
@@ -437,34 +422,29 @@ bn_fit <- function(
         i <- which(ref_batch == b)
         w <- share_target[as.character(nodes[i])] /
           share[b, as.character(nodes[i])]
-        .bn_weighted_table(x1m[i, , drop = FALSE], w, quantile_probs, batch_q[[b]])
+        .bn_weighted_table(
+          x1m[i, , drop = FALSE],
+          w,
+          quantile_probs,
+          batch_q[[b]]
+        )
       })
       # The target's batch-wide curve from the same reweighted curves, so both sides share one cell-state mix.
-      target_batch_q <- Reduce(`+`, batch_curve[target_share_of]) / length(target_share_of)
+      target_batch_q <- Reduce(`+`, batch_curve[target_share_of]) /
+        length(target_share_of)
     }
     shrunk <- quantiles
     for (g in todo) {
       b <- sub("\r.*", "", g)
-      qa <- target_q[[target_key(g)]]
-      # One weight per marker column; with a number shrink_k every column has the same weight.
-      w <- matrix(
-        n_cells[[g]] / (n_cells[[g]] + k_marker),
-        nrow(qa),
-        length(markers),
-        byrow = TRUE
+      shrunk[[g]] <- .bn_shrink_table(
+        quantiles[[g]],
+        n_cells[[g]],
+        k_marker,
+        target_q[[target_key(g)]],
+        shrink_target,
+        target_batch_q,
+        batch_curve[[b]]
       )
-      q <- if (shrink_target == "value") {
-        w *
-          quantiles[[g]] +
-          (1 - w) * .bn_value_target(qa, target_batch_q, batch_curve[[b]])
-      } else {
-        qa +
-          w * (quantiles[[g]] - qa) +
-          (1 - w) * (batch_curve[[b]] - target_batch_q)
-      }
-      # Sort each column (rearrangement): the mix of three monotone curves can cross itself, and a
-      # non-monotone table would swap the order of cells (heb 0.7.1).
-      shrunk[[g]] <- apply(q, 2, sort)
     }
     quantiles <- shrunk
   }
@@ -510,6 +490,55 @@ bn_fit <- function(
   }
   model$digest <- .bn_digest(model)
   model
+}
+
+# Quantile table (probs x markers) of the rows of xm; type 7, as every bridgenorm table.
+.bn_q_table <- function(xm, probs) {
+  q <- apply(xm, 2, stats::quantile, probs = probs, names = FALSE, type = 7)
+  matrix(q, nrow = length(probs), dimnames = list(NULL, colnames(xm)))
+}
+
+# Reference cells in aliquots with at least min_cells cells: the gate the shift passes use.
+.bn_big_aliquot <- function(ref_cells, min_cells) {
+  aliquot_key <- paste(ref_cells$batch, ref_cells$aliquot, sep = "\r")
+  aliquot_key %in% names(which(table(aliquot_key) >= min_cells))
+}
+
+# Sorted reference donors per batch, counting only cells flagged in `big`.
+.bn_batch_donors <- function(ref_cells, big) {
+  lapply(
+    split(
+      ref_cells$reference_id[big],
+      factor(ref_cells$batch[big], levels = unique(ref_cells$batch))
+    ),
+    \(r) {
+      sort(unique(r), method = "radix")
+    }
+  )
+}
+
+# Shrink one (batch, node) table q with n cells toward its target (TR3k): weight n / (n + k) per marker on the
+# node's own table, the rest on the batch-wide curve (value-matched or same-quantile, shrink_target). qa is the
+# target's table in that node; curve_target and curve_batch are the batch-wide tables.
+.bn_shrink_table <- function(
+  q,
+  n,
+  k_marker,
+  qa,
+  shrink_target,
+  curve_target,
+  curve_batch
+) {
+  # One weight per marker column; with a number shrink_k every column has the same weight.
+  w <- matrix(n / (n + k_marker), nrow(qa), ncol(qa), byrow = TRUE)
+  out <- if (shrink_target == "value") {
+    w * q + (1 - w) * .bn_value_target(qa, curve_target, curve_batch)
+  } else {
+    qa + w * (q - qa) + (1 - w) * (curve_batch - curve_target)
+  }
+  # Sort each column (rearrangement): the mix of three monotone curves can cross itself, and a non-monotone
+  # table would swap the order of cells (heb 0.7.1).
+  apply(out, 2, sort)
 }
 
 # Quantile table of the rows of xm with cell weights w (weighted empirical quantile function, linear between the

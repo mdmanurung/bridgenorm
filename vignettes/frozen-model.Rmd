@@ -15,7 +15,7 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height
 
 Longitudinal clinical studies run for months or years. Samples are measured as subjects come in, and an interim analysis often starts before the last batch is measured. If every new batch changed the correction of earlier ones, every interim result would have to be redone. A bridgenorm model is frozen: `bn_apply()` corrects a new batch from its own bridge wells, against the anchor summaries stored in the model, and leaves the earlier batches exactly as they were.
 
-The price is that a late batch gets node shifts only, not quantile maps: the maps need the batch's bridge cells at fit time. For the final analysis, refit on all batches.
+`bn_apply()` gives a late batch node shifts only, not quantile maps, because the maps need the batch's bridge cells. `bn_extend()` adds those maps from the late batch's bridge cells and the anchor's, and still leaves the earlier batches exactly as they were.
 
 ## Prepare the bridgenorm normalization step
 
@@ -112,9 +112,21 @@ identical(later$x$M[early], interim$x$M)
 c(parent = later$model$parent_digest, digest = later$model$digest)
 ```
 
+### Add quantile maps for the later batches
+
+`bn_extend()` takes the bridge cells of the anchor and of the new batches. It checks that the anchor cells rebuild the frozen anchor tables, then builds quantile maps for b4 and b5 with the model's own settings.
+
+```{r extend}
+extended <- bn_extend(model, cells[, c("sample_id", "Lin", "M")], samples, rep("T", nrow(cells)))
+extended$settings$extended_batches
+ext <- bn_apply(extended, cells[, c("sample_id", "Lin", "M")], samples, rep("T", nrow(cells)))
+unique(ext$actions[ext$actions$batch %in% c("b4", "b5") & ext$actions$pass == 2, c("batch", "reason_code")])
+identical(ext$x$M[early], interim$x$M)
+```
+
 ## Evaluate the quality
 
-The error of the study cells against their values without the batch effect, per batch, for the frozen model and for a refit on all five batches. The frozen model corrects b4 and b5 with node shifts only, so it can leave more of a batch effect that changes the shape of a distribution than the refit, which builds quantile maps for them too.
+The error of the study cells against their values without the batch effect, per batch: the frozen model (node shifts for b4 and b5), the extended model (quantile maps for b4 and b5 against the frozen anchor) and a refit on all five batches.
 
 ```{r compare}
 refit <- bn_apply(fit(rep(TRUE, nrow(cells))), cells[, c("sample_id", "Lin", "M")], samples,
@@ -123,14 +135,15 @@ error <- function(v) tapply(abs(v[study] - cells$truth[study]), cells$batch[stud
 round(rbind(
   uncorrected = error(cells$M),
   frozen = error(later$x$M),
+  extended = error(ext$x$M),
   refit = error(refit$x$M)
 ), 3)
 ```
 
 ```{r density}
 colours <- c(b1 = "black", b4 = "#E69F00", b5 = "#0072B2")
-op <- par(mfrow = c(1, 3), mar = c(4, 4, 2, 1))
-panels <- list(uncorrected = cells$M, frozen = later$x$M, refit = refit$x$M)
+op <- par(mfrow = c(1, 4), mar = c(4, 4, 2, 1))
+panels <- list(uncorrected = cells$M, frozen = later$x$M, extended = ext$x$M, refit = refit$x$M)
 for (panel in names(panels)) {
   plot(NULL, xlim = c(-0.5, 3.5), ylim = c(0, 1.6), xlab = "M", ylab = "Density", main = panel)
   for (b in names(colours)) lines(density(panels[[panel]][study & cells$batch == b]), col = colours[[b]])
@@ -142,6 +155,7 @@ par(op)
 ## Recommendations for longitudinal studies
 
 - Keep the fitted model and apply it to later batches for interim analyses; earlier corrections do not move.
-- Refit on all batches for the final analysis, so late batches get quantile maps too.
+- When a batch arrives, run `bn_extend()` to give it quantile maps without moving earlier corrections.
+- Refit on all batches for the final analysis if earlier corrections may change.
 - Use one bridge lot throughout. If the bridge material drifts over time, the drift is read as batch effect and its opposite appears as a change over time in every study sample.
 - Spread each subject's visits over batches, and keep a batch term in downstream models.

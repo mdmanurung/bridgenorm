@@ -329,28 +329,7 @@ bn_fit <- function(
       call. = FALSE
     )
   }
-  # Pooled tables weight donors by their cell counts; unequal shares between a batch and the anchor bias the
-  # map (documented limit).
-  if (length(donors[[anchor]]) > 1) {
-    share <- prop.table(
-      table(ref_cells$batch[big], ref_cells$reference_id[big]),
-      1
-    )
-    off <- same_donors[vapply(
-      same_donors,
-      \(b) max(abs(share[b, ] - share[anchor, ])) > 0.1,
-      logical(1)
-    )]
-    if (length(off) > 0) {
-      warning(
-        sprintf(
-          "Bridge donors' cell shares differ from the anchor's by more than 10 percentage points in batch(es) %s. Quantile maps pool donors, so unequal shares bias the correction.",
-          paste(off, collapse = ", ")
-        ),
-        call. = FALSE
-      )
-    }
-  }
+  .bn_warn_donor_share(ref_cells, big, donors, same_donors, anchor)
   q_table <- \(i) .bn_q_table(x1m[i, , drop = FALSE], quantile_probs)
   quantiles <- lapply(groups, q_table)
 
@@ -496,6 +475,34 @@ bn_fit <- function(
 .bn_q_table <- function(xm, probs) {
   q <- apply(xm, 2, stats::quantile, probs = probs, names = FALSE, type = 7)
   matrix(q, nrow = length(probs), dimnames = list(NULL, colnames(xm)))
+}
+
+
+# Pooled tables weight donors by their cell counts; unequal shares between a batch and the anchor bias the
+# map (documented limit). Warn for batches whose donor shares differ from the anchor's by > 10 points.
+.bn_warn_donor_share <- function(ref_cells, big, donors, batches, anchor) {
+  if (length(donors[[anchor]]) < 2) {
+    return(invisible(character(0)))
+  }
+  share <- prop.table(
+    table(ref_cells$batch[big], ref_cells$reference_id[big]),
+    1
+  )
+  off <- batches[vapply(
+    batches,
+    \(b) max(abs(share[b, ] - share[anchor, ])) > 0.1,
+    logical(1)
+  )]
+  if (length(off) > 0) {
+    warning(
+      sprintf(
+        "Bridge donors' cell shares differ from the anchor's by more than 10 percentage points in batch(es) %s. Quantile maps pool donors, so unequal shares bias the correction.",
+        paste(off, collapse = ", ")
+      ),
+      call. = FALSE
+    )
+  }
+  invisible(off)
 }
 
 # Reference cells in aliquots with at least min_cells cells: the gate the shift passes use.

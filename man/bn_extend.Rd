@@ -7,7 +7,8 @@
 bn_extend(model, x, samples, population, sample_ids = NULL)
 }
 \arguments{
-\item{model}{A model from \code{\link{bn_fit}}.}
+\item{model}{A model from \code{\link{bn_fit}}, \code{\link{bn_load}} or
+\code{bn_apply()$model}.}
 
 \item{x, samples, population, sample_ids}{As for \code{\link{bn_fit}}; only
 reference rows are used.}
@@ -33,9 +34,15 @@ The model can come from \code{\link{bn_fit}}, \code{\link{bn_load}} or
 \code{x} must hold the bridge cells of the anchor batch as used in the fit,
 and of each new batch. Study cells in \code{x} are ignored. The anchor's
 quantile tables are rebuilt from \code{x} and must equal the frozen ones,
-so a different anchor file is caught. A new batch gets tables only if its
+so a different anchor file is caught. Only the anchor's node tables are
+compared: extra or changed anchor cells in nodes below \code{min_cells}
+are not caught, yet they change the anchor's batch-wide curve that new
+tables are shrunk toward. A new batch gets tables only if its
 reference donors (aliquots with at least \code{min_cells} cells) equal the
-anchor's; otherwise it keeps node shifts and a warning names it.
+anchor's; otherwise it keeps node shifts and a warning names it. If no
+new batch qualifies, \code{bn_extend()} stops. As in the fit, a warning
+names batches whose donor cell shares differ from the anchor's by more
+than 10 percentage points.
 
 Supported models: \code{target = "anchor"}, quantile maps on, and
 \code{shrink_reweight = FALSE}. Other models stop with an error; refit on

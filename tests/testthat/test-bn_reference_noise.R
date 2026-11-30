@@ -1,8 +1,8 @@
-# bn_reference_noise() (roadmap R7): report-only noise per batch, against hand computations.
+# bn_reference_noise_v1() (roadmap R7): report-only noise per batch, against hand computations.
 
 noise_sim <- function(s, meta = s$meta) {
   x <- s$x[s$x$sample_id %in% meta$sample_id, ]
-  bn_reference_noise(
+  bn_reference_noise_v1(
     x,
     meta,
     population = rep("T", nrow(x)),

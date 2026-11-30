@@ -56,7 +56,7 @@
   absent <- setdiff(goal_batches, as.character(samples$batch))
   if (length(absent) > 0) {
     stop(
-      "'goal_batches' not in 'samples': ",
+      "'goal_batches' not among the batches in 'x': ",
       paste(absent, collapse = ", "),
       ".",
       call. = FALSE
@@ -144,6 +144,14 @@
   }
 }
 
+# How messages name the per-sample columns; the user's own column names are in model$columns.
+.bn_column_label <- c(
+  sample_id = "sample id",
+  batch = "batch",
+  reference_id = "reference id",
+  aliquot = "aliquot"
+)
+
 # Check the sample table: one row per sample, the columns the model reads.
 .bn_check_samples <- function(samples) {
   need <- c("sample_id", "batch", "reference_id")
@@ -162,7 +170,7 @@
     )
   }
   if (anyNA(samples$batch)) {
-    stop("'samples' has a missing batch.", call. = FALSE)
+    stop("A sample has a missing batch.", call. = FALSE)
   }
   # An empty or blank id would silently turn its samples into one shared reference donor or aliquot.
   for (col in intersect(
@@ -174,8 +182,8 @@
     if (any(blank)) {
       stop(
         sprintf(
-          "'samples$%s' is empty or blank for sample(s): %s. Use NA for samples that are not references.",
-          col,
+          "The %s column is empty or blank for sample(s): %s. Use NA for cells that are not references.",
+          .bn_column_label[[col]],
           paste(utils::head(ids[blank], 10), collapse = ", ")
         ),
         call. = FALSE
@@ -183,7 +191,10 @@
     }
     if (any(grepl("\r", v, fixed = TRUE))) {
       stop(
-        sprintf("'samples$%s' contains a carriage return.", col),
+        sprintf(
+          "The %s column contains a carriage return.",
+          .bn_column_label[[col]]
+        ),
         call. = FALSE
       )
     }
@@ -246,12 +257,12 @@
     !is.atomic(population) || length(population) != nrow(x) || anyNA(population)
   ) {
     stop(
-      "'population' must be one non-missing label per row of 'x'.",
+      "The population column must have one non-missing label per cell.",
       call. = FALSE
     )
   }
   if (any(grepl("\r", population, fixed = TRUE))) {
-    stop("'population' contains a carriage return.", call. = FALSE)
+    stop("The population column contains a carriage return.", call. = FALSE)
   }
 
   samples <- .bn_check_samples(samples)
@@ -279,10 +290,10 @@
     )
   }
   aliquot_source <- if (has_aliquot) {
-    "samples aliquot column"
+    "aliquot column"
   } else {
     paste0(
-      "defaulted to reference_id: 'samples' has no aliquot column, so all ",
+      "defaulted to the reference id: the data have no aliquot column, so all ",
       "cells of one reference in one batch form one summary"
     )
   }
@@ -298,37 +309,15 @@
   )
   list(xm = xm, cells = cells, aliquot_source = aliquot_source)
 }
-
-#' Which batches share a reference with the anchor batch
-#'
-#' A batch is bridged when at least one of its reference samples has a
-#' \code{reference_id} that is also measured in the anchor batch. Connection
-#' through other batches does not count. This is the rule
-#' \code{\link{bn_fit}} uses for \code{unbridged}.
-#'
-#' @param samples Data frame with columns \code{sample_id}, \code{batch} and
-#'   \code{reference_id} (\code{NA} for samples that are not references).
-#' @param anchor The anchor batch. **Required.**
-#' @return A tibble with one row per non-anchor batch: \code{batch},
-#'   \code{n_shared_with_anchor}, \code{shared_ids} (comma-separated) and
-#'   \code{bridged}.
-#'
-#' @examples
-#' samples <- data.frame(
-#'   sample_id = paste0("s", 1:4), batch = c("b1", "b2", "b3", "b3"),
-#'   reference_id = c("R1", "R1", "R2", NA)
-#' )
-#' bn_bridges(samples, anchor = "b1")
-#'
-#' @export
-bn_bridges <- function(samples, anchor) {
+# The bridges report of bn_check(): one row per non-anchor batch.
+.bn_bridges <- function(samples, anchor) {
   .bn_stop_missing(c(samples = missing(samples), anchor = missing(anchor)))
   samples <- .bn_check_samples(samples)
   batch <- as.character(samples$batch)
   ref <- as.character(samples$reference_id)
   if (!anchor %in% batch) {
     stop(
-      sprintf("Anchor batch '%s' is not in 'samples'.", anchor),
+      sprintf("Anchor batch '%s' is not in 'x'.", anchor),
       call. = FALSE
     )
   }

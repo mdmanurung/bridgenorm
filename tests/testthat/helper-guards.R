@@ -1,4 +1,4 @@
-# Simulation shared by the 1.0.0 guard tests and the saved-model fixture (tests/testthat/fixtures).
+# Simulation shared by the guard tests.
 # Two cell states (A, B) on a state marker S and a corrected marker M, three batches, two bridge wells per batch.
 guard_sim <- function(
   ref_ids = c("donor", "donor"),
@@ -64,7 +64,7 @@ guard_sim <- function(
 }
 
 guard_fit <- function(d, min_cells = 50, ...) {
-  bn_fit(
+  bn_fit_v1(
     d$x,
     d$samples,
     rep("T", nrow(d$x)),

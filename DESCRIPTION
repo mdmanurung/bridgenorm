@@ -1,6 +1,6 @@
 Package: bridgenorm
 Title: Cytometry Batch Correction from Bridge Samples
-Version: 1.2.1
+Version: 2.0.0
 Date: 2026-11-30
 Authors@R:
     person("M. D.", "Manurung", email = "m.d.manurung@lumc.nl", role = c("aut", "cre"))
@@ -30,9 +30,12 @@ Imports:
     tools,
     utils
 Suggests:
+    ggplot2,
     knitr,
+    purrr,
     rmarkdown,
-    testthat (>= 3.0.0)
+    testthat (>= 3.0.0),
+    tidyr
 VignetteBuilder: knitr
 Config/testthat/edition: 3
 Config/roxygen2/version: 8.1.0

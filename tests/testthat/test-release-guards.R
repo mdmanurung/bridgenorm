@@ -4,7 +4,7 @@
 test_that("a marker with one value in a node keeps the node shift instead of stopping", {
   d <- guard_sim(zero_b = TRUE)
   model <- guard_fit(d)
-  res <- bn_apply(model, d$x, d$samples, rep("T", nrow(d$x)))
+  res <- bn_apply_v1(model, d$x, d$samples, rep("T", nrow(d$x)))
   expect_true(all(is.finite(res$x$M)))
   tied <- res$actions[res$actions$reason_code == "node_quantile_tied", ]
   expect_gt(nrow(tied), 0)
@@ -13,10 +13,10 @@ test_that("a marker with one value in a node keeps the node shift instead of sto
 
 test_that("a blank reference_id stops with the sample names", {
   d <- guard_sim(study_ref = "")
-  expect_error(guard_fit(d), "reference_id.*blank.*s1_b1")
+  expect_error(guard_fit(d), "reference id column is empty or blank.*s1_b1")
   d$samples$aliquot <- NULL
-  expect_error(guard_fit(d), "reference_id.*blank")
-  expect_error(bn_bridges(d$samples, anchor = "b1"), "blank")
+  expect_error(guard_fit(d), "reference id.*blank")
+  expect_error(.bn_bridges(d$samples, anchor = "b1"), "blank")
 })
 
 test_that("a carriage return in an id stops", {
@@ -43,7 +43,7 @@ test_that("a batch whose aliquots all fall below min_cells gets no quantile tabl
   expect_false(any(startsWith(names(model$quantiles), "b3\r")))
 })
 
-test_that("bn_apply() names batches it left raw", {
+test_that("bn_apply_v1() names batches it left raw", {
   d <- guard_sim()
   model <- guard_fit(d)
   extra <- d$x[d$x$sample_id == "s1_b3", ]
@@ -58,7 +58,7 @@ test_that("bn_apply() names batches it left raw", {
     )
   )
   expect_message(
-    bn_apply(
+    bn_apply_v1(
       model,
       rbind(d$x, extra),
       samples,
@@ -66,15 +66,15 @@ test_that("bn_apply() names batches it left raw", {
     ),
     "no correction applied to batch\\(es\\) b4"
   )
-  expect_no_message(bn_apply(model, d$x, d$samples, rep("T", nrow(d$x))))
+  expect_no_message(bn_apply_v1(model, d$x, d$samples, rep("T", nrow(d$x))))
 })
 
-# 1.0.0 model contract ------------------------------------------------------------
+# 2.0.0 model contract ------------------------------------------------------------
 
 test_that("every model shares the bn_model parent class and a fixed field list", {
   d <- guard_sim()
   q <- guard_fit(d)
-  p <- bn_fit_paired(
+  p <- bn_fit_paired_v1(
     d$x,
     d$samples,
     rep("T", nrow(d$x)),
@@ -90,6 +90,7 @@ test_that("every model shares the bn_model parent class and a fixed field list",
     c(
       "schema_version",
       "settings",
+      "target_curve",
       "markers",
       "transform",
       "anchor",
@@ -99,7 +100,8 @@ test_that("every model shares the bn_model parent class and a fixed field list",
       "software",
       "created",
       "parent_digest",
-      "digest"
+      "digest",
+      "columns"
     )
   )
   expect_identical(
@@ -140,11 +142,12 @@ test_that("every model shares the bn_model parent class and a fixed field list",
       "software",
       "created",
       "parent_digest",
-      "digest"
+      "digest",
+      "columns"
     )
   )
-  expect_identical(q$schema_version, "bn_node_quantile_model/2")
-  expect_identical(p$schema_version, "bn_paired_model/2")
+  expect_identical(q$schema_version, "bn_node_quantile_model/3")
+  expect_identical(p$schema_version, "bn_paired_model/3")
 })
 
 test_that("two fits on the same data give the same digest", {
@@ -174,7 +177,7 @@ test_that("the fit does not depend on the collation locale", {
 test_that("seed must be a whole number", {
   d <- guard_sim()
   expect_error(
-    bn_fit(
+    bn_fit_v1(
       d$x,
       d$samples,
       rep("T", nrow(d$x)),
@@ -186,17 +189,6 @@ test_that("seed must be a whole number", {
       seed = 1.7
     ),
     "whole number"
-  )
-})
-
-test_that("a model saved by 1.0.0 still loads, validates and applies", {
-  model <- bn_load(test_path("fixtures", "model-1.0.0.rds"))
-  d <- guard_sim()
-  res <- bn_apply(model, d$x, d$samples, rep("T", nrow(d$x)))
-  expect_equal(
-    res$x$M,
-    readRDS(test_path("fixtures", "model-1.0.0-M.rds")),
-    tolerance = 1e-12
   )
 })
 

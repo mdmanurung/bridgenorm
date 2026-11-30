@@ -57,7 +57,7 @@
   <path d="M570,160 L570,195" stroke="#444" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
   <rect x="470" y="200" width="200" height="58" rx="8" fill="#ffffff" stroke="#444" stroke-width="1.5" stroke-dasharray="5,3"/>
   <text x="570" y="223" text-anchor="middle" font-weight="bold" fill="#333">frozen model</text>
-  <text x="570" y="241" text-anchor="middle" font-size="11" fill="#555">digest; bn_save() / bn_load()</text>
+  <text x="570" y="241" text-anchor="middle" font-size="11" fill="#555">digest; saveRDS() / readRDS()</text>
 
   <!-- Apply -->
   <text x="705" y="28" font-weight="bold" font-size="14" fill="#222">3  Apply to every cell</text>

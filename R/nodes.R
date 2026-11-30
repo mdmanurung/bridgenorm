@@ -46,7 +46,7 @@
 #' Needs the \pkg{kohonen} package.
 #'
 #' @inheritParams bn_fit
-#' @param method Only \code{"paired"} (\code{\link{bn_fit_paired}}).
+#' @param method Only \code{"paired"}.
 #' @param eb_settings Only \code{NULL}.
 #' @param grid SOM grid as \code{c(xdim, ydim)}.
 #' @param mapping_markers Markers that define cell state for the map; each
@@ -163,7 +163,7 @@
   absent <- setdiff(mapping_markers, colnames(x))
   if (length(absent) > 0) {
     stop(
-      "Mapping marker(s) not in 'x': ",
+      "Cluster marker(s) not in 'x': ",
       paste(absent, collapse = ", "),
       ".",
       call. = FALSE
@@ -173,7 +173,7 @@
   uncorrected <- setdiff(mapping_markers, markers)
   if (length(uncorrected) > 0) {
     stop(
-      "Every one of 'mapping_markers' must be in 'markers', so the map sees pre-shifted values; not in 'markers': ",
+      "Every one of 'cluster_markers' must be in 'markers', so the map sees pre-shifted values; not in 'markers': ",
       paste(uncorrected, collapse = ", "),
       ".",
       call. = FALSE
@@ -379,7 +379,7 @@
   }
   if (!identical(model$digest, .bn_digest(model))) {
     stop(
-      "Digest mismatch: the model changed after it was frozen. Refit, or load the original file.",
+      "Digest mismatch: the model changed after it was frozen. Refit, or read the original file.",
       call. = FALSE
     )
   }

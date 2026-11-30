@@ -1,4 +1,4 @@
-# Purpose: Peak memory and run time of bn_apply() on simulated cells, for the NEWS 1.2.0 numbers.
+# Purpose: Peak memory and run time of bn_apply() on simulated cells, for the NEWS 1.2.0 numbers (2.0.0 API).
 #          4 batches with one bridge sample each (5,000 cells) and one study sample each (n_cells / 4), 10 markers,
 #          four cell states, an 8x8 grid on all markers.
 # Run:     /usr/bin/time -v Rscript tools/bench-memory.R <installed|dev> <n_cells>
@@ -33,26 +33,29 @@ make <- function(ids, n_each) {
         dimnames = list(NULL, paste0("M", 1:10))
       )
       m <- m + match(b, batches) * 0.1
-      data.frame(sample_id = id, m)
+      data.frame(
+        sample_id = id,
+        batch = b,
+        reference_id = samples$reference_id[samples$sample_id == id],
+        m
+      )
     })
   )
 }
 ref <- make(paste0("r", 1:4), 5000)
 model <- bn_fit(
   ref,
-  samples,
-  rep("T", nrow(ref)),
   markers = paste0("M", 1:10),
-  transform = list(name = "asinh", cofactor = 5),
   anchor = "b1",
+  transform = list(name = "asinh", cofactor = 5),
+  cluster_markers = paste0("M", 1:10),
   grid = c(8, 8),
-  mapping_markers = paste0("M", 1:10),
   seed = 1
 )
 x <- make(paste0("s", 1:4), n %/% 4)
 gc(reset = TRUE)
 t0 <- Sys.time()
-res <- suppressMessages(bn_apply(model, x, samples, rep("T", nrow(x))))
+res <- suppressMessages(bn_apply(model, x))
 el <- as.numeric(difftime(Sys.time(), t0, units = "secs"))
 g <- gc()
 cat(sprintf(

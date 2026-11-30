@@ -1,66 +1,6 @@
 # Extend a frozen model with quantile maps for batches measured after the fit: bn_extend().
-
-#' Add quantile maps for late batches to a frozen model
-#'
-#' A batch that arrives after \code{\link{bn_fit}} gets node shifts only from
-#' \code{\link{bn_apply}}: its quantile maps need its bridge cells.
-#' \code{bn_extend()} builds those maps from the new batch's bridge cells and
-#' the anchor's, with the model's own settings, and returns an extended copy
-#' of the model. Tables, effects and corrections of the batches in the
-#' original fit do not change.
-#'
-#' The model can come from \code{\link{bn_fit}}, \code{\link{bn_load}} or
-#' \code{bn_apply()$model} after new batches were applied.
-#'
-#' \code{x} must hold the bridge cells of the anchor batch as used in the fit,
-#' and of each new batch. Study cells in \code{x} are ignored. The anchor's
-#' quantile tables are rebuilt from \code{x} and must equal the frozen ones,
-#' so a different anchor file is caught. Only the anchor's node tables are
-#' compared: extra or changed anchor cells in nodes below \code{min_cells}
-#' are not caught, yet they change the anchor's batch-wide curve that new
-#' tables are shrunk toward. A new batch gets tables only if its
-#' reference donors (aliquots with at least \code{min_cells} cells) equal the
-#' anchor's; otherwise it keeps node shifts and a warning names it. If no
-#' new batch qualifies, \code{bn_extend()} stops. As in the fit, a warning
-#' names batches whose donor cell shares differ from the anchor's by more
-#' than 10 percentage points.
-#'
-#' Supported models: \code{target = "anchor"}, quantile maps on, and
-#' \code{shrink_reweight = FALSE}. Other models stop with an error; refit on
-#' all batches instead.
-#'
-#' @param model A model from \code{\link{bn_fit}}, \code{\link{bn_load}} or
-#'   \code{bn_apply()$model}.
-#' @param x,samples,population,sample_ids As for \code{\link{bn_fit}}; only
-#'   reference rows are used.
-#'
-#' @return The extended \code{bn_node_quantile_model}, with a new digest,
-#'   \code{parent_digest} set to the input's digest, and
-#'   \code{settings$extended_batches} listing every batch added by
-#'   \code{bn_extend()}. Apply it with \code{\link{bn_apply}}.
-#' @example inst/examples/bn-toy.R
-#' @examples
-#' model <- bn_fit(
-#'   x, samples, population = rep("T", nrow(x)), markers = c("Lin", "M"),
-#'   transform = list(name = "asinh", cofactor = 5), anchor = "b1",
-#'   grid = c(2, 1), mapping_markers = "Lin", seed = 1, rlen = 20
-#' )
-#' # Batch b3 arrives later: here a copy of b2 with M shifted by 0.3 more.
-#' samples_b3 <- samples[samples$batch == "b2", ]
-#' x_b3 <- x[x$sample_id %in% samples_b3$sample_id, ]
-#' x_b3$sample_id <- sub("b2", "b3", x_b3$sample_id)
-#' x_b3$M <- x_b3$M + 0.3
-#' samples_b3$sample_id <- sub("b2", "b3", samples_b3$sample_id)
-#' samples_b3$batch <- "b3"
-#' x_all <- rbind(x, x_b3)
-#' samples_all <- rbind(samples, samples_b3)
-#' extended <- bn_extend(model, x_all, samples_all, rep("T", nrow(x_all)))
-#' extended$settings$extended_batches
-#' res <- bn_apply(extended, x_all, samples_all, rep("T", nrow(x_all)))
-#' table(res$actions$batch, res$actions$reason_code)
-#' @seealso \code{\link{bn_fit}}, \code{\link{bn_apply}}
-#' @export
-bn_extend <- function(model, x, samples, population, sample_ids = NULL) {
+# bn_extend() on the internal input form.
+.bn_extend <- function(model, x, samples, population, sample_ids = NULL) {
   .bn_stop_missing(c(
     model = missing(model),
     x = missing(x),
@@ -68,7 +8,10 @@ bn_extend <- function(model, x, samples, population, sample_ids = NULL) {
     population = missing(population)
   ))
   if (!inherits(model, "bn_node_quantile_model")) {
-    stop("bn_extend() takes a model from bn_fit().", call. = FALSE)
+    stop(
+      "bn_extend() takes a model from bn_fit(method = \"node_quantile\").",
+      call. = FALSE
+    )
   }
   .bn_validate_node_quantile(model)
   st <- model$settings
@@ -78,23 +21,12 @@ bn_extend <- function(model, x, samples, population, sample_ids = NULL) {
       call. = FALSE
     )
   }
-  if (isFALSE(st$quantile_maps) || isTRUE(st$shrink_reweight)) {
-    stop(
-      "bn_extend() supports models with quantile maps and shrink_reweight = FALSE only; refit on all batches.",
-      call. = FALSE
-    )
-  }
   samples <- .bn_check_samples(samples)
   markers <- model$markers
   anchor <- model$anchor
   probs <- st$quantile_probs
   min_cells <- st$min_cells
-  # Models from 1.0.0 have no settings$shrink_target and used "quantile".
-  shrink_target <- if (is.null(st$shrink_target)) {
-    "quantile"
-  } else {
-    st$shrink_target
-  }
+  shrink_target <- st$shrink_target
 
   # Reference rows only, as in the fit.
   d <- .bn_cells(x, samples, population, markers, sample_ids)
@@ -157,7 +89,11 @@ bn_extend <- function(model, x, samples, population, sample_ids = NULL) {
   anchor_now <- names(groups)[
     startsWith(names(groups), paste0(anchor, "\r")) & n_cells >= min_cells
   ]
+  batch_q <- lapply(split(seq_along(ref_cells$batch), ref_cells$batch), \(i) {
+    .bn_q_table(x1m[i, , drop = FALSE], probs)
+  })
   same_anchor <- setequal(anchor_frozen, anchor_now) &&
+    isTRUE(all.equal(batch_q[[anchor]], model$target_curve)) &&
     all(vapply(
       anchor_frozen,
       \(g) {
@@ -211,9 +147,6 @@ bn_extend <- function(model, x, samples, population, sample_ids = NULL) {
   ]
 
   # Shrink each new table toward the anchor with the fit's per-marker k and shrink target.
-  batch_q <- lapply(split(seq_along(ref_cells$batch), ref_cells$batch), \(i) {
-    .bn_q_table(x1m[i, , drop = FALSE], probs)
-  })
   k_marker <- st$shrink_k_marker
   new_tables <- lapply(stats::setNames(todo, todo), \(g) {
     q <- .bn_q_table(x1m[groups[[g]], , drop = FALSE], probs)

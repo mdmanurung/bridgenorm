@@ -1,4 +1,4 @@
-# bn_fit(): two-pass node correction with per-node quantile maps.
+# bn_fit_v1(): two-pass node correction with per-node quantile maps.
 
 # Toy data: anchor b1 and batch b2, two reference donors per batch plus one study sample in b2.
 # Two clusters on the mapping marker Lin (A near 1, B near 4). In b2, marker M is a known monotone
@@ -63,11 +63,11 @@ fit_quantile_sim <- function(s, ...) {
     ),
     list(...)
   )
-  do.call(bn_fit, args)
+  do.call(bn_fit_v1, args)
 }
 
 integrate_sim <- function(model, s) {
-  bn_apply(
+  bn_apply_v1(
     model,
     s$x[, c("sample_id", "Lin", "M")],
     s$samples,
@@ -133,10 +133,10 @@ test_that("a (batch, node) below min_cells pooled reference cells keeps the pass
     shrink_k = 0
   )
   expect_warning(
-    model <- do.call(bn_fit, args),
+    model <- do.call(bn_fit_v1, args),
     "No quantile maps for batch\\(es\\) b3"
   )
-  res <- bn_apply(
+  res <- bn_apply_v1(
     model,
     s$x[, c("sample_id", "Lin", "M")],
     s$samples,
@@ -155,12 +155,12 @@ test_that("save and load keep the digest, and a changed quantile table fails", {
   s <- quantile_sim()
   model <- fit_quantile_sim(s)
   path <- tempfile(fileext = ".rds")
-  bn_save(model, path)
-  expect_identical(bn_load(path), model)
+  saveRDS(model, path)
+  expect_identical(readRDS(path), model)
   bad <- model
   bad$quantiles[[1]][1, 1] <- bad$quantiles[[1]][1, 1] + 1
   saveRDS(bad, path)
-  expect_error(bn_load(path), "Digest mismatch")
+  expect_error(.bn_validate_any(readRDS(path)), "Digest mismatch")
 })
 
 test_that("data-specific settings are required and invalid settings are refused", {
@@ -194,7 +194,7 @@ test_that("the defaults are the benchmarked settings", {
     shrink_k = 1000,
     shrink_target = "value"
   )
-  defaults <- bn_fit(
+  defaults <- bn_fit_v1(
     x = s$x[, c("sample_id", "Lin", "M")],
     samples = s$samples,
     population = rep("T", nrow(s$x)),
@@ -223,7 +223,7 @@ expect_shrunk_tables <- function(s, raw, shrunk, k) {
     c("sample_id", "Lin", "M")
   ]
   integ <- function(m, cells) {
-    bn_apply(
+    bn_apply_v1(
       m,
       cells,
       s$samples,
@@ -285,7 +285,7 @@ test_that("shrink_k = 0 leaves every quantile table as fitted", {
     !is.na(s$samples$reference_id[match(s$x$sample_id, s$samples$sample_id)]),
     c("sample_id", "Lin", "M")
   ]
-  x1 <- bn_apply(
+  x1 <- bn_apply_v1(
     model$pass1,
     ref,
     s$samples,
@@ -293,7 +293,7 @@ test_that("shrink_k = 0 leaves every quantile table as fitted", {
     transform = list(name = "asinh", cofactor = 5),
     unsupported = "abstain"
   )$x
-  nodes <- bn_apply(
+  nodes <- bn_apply_v1(
     model$pass2,
     x1,
     s$samples,
@@ -342,7 +342,7 @@ test_that("only batches with exactly the anchor's reference donors get quantile 
   expect_equal(res$x$M[s3], s$x$M[s3], tolerance = 1e-12)
   # Partly bridged b4 takes pass 1 then the pass-2 node shift, with no quantile map.
   r1 <- integrate_sim(model$pass1, s)
-  r2 <- bn_apply(
+  r2 <- bn_apply_v1(
     model$pass2,
     r1$x,
     s$samples,
@@ -366,7 +366,7 @@ test_that("shrink_k = \"eb\" estimates one pseudo-count per marker, floored at 3
     c("sample_id", "Lin", "M")
   ]
   integ <- function(m, cells) {
-    bn_apply(m, cells, s$samples, rep("T", nrow(cells)))
+    bn_apply_v1(m, cells, s$samples, rep("T", nrow(cells)))
   }
   x1 <- integ(raw$pass1, ref)$x
   nodes <- integ(raw$pass2, x1)$nodes
@@ -417,7 +417,7 @@ test_that("target = \"virtual\" maps every batch, the anchor too, to the per-nod
     c("sample_id", "Lin", "M")
   ]
   integ <- function(m, cells) {
-    bn_apply(m, cells, s$samples, rep("T", nrow(cells)))
+    bn_apply_v1(m, cells, s$samples, rep("T", nrow(cells)))
   }
   x1 <- integ(raw$pass1, ref)$x
   nodes <- integ(raw$pass2, x1)$nodes

@@ -69,8 +69,10 @@ well) of each reference sample. Without it all cells of one reference in
 one batch form one summary.}
 
 \item{population_col}{\code{NULL} (one population), or the column with
-population labels frozen before correction. Paired effects are fitted per
-population.}
+population labels frozen before correction. With \code{"paired"},
+effects are fitted per population. With \code{"node_quantile"}, effects
+are fitted per SOM node; population labels set the batch-wide shift that
+a node without its own effect falls back to.}
 
 \item{control}{Tuning settings from \code{\link{bn_control}}.}
 }
@@ -132,8 +134,10 @@ the SD of the paired differences over references divided by the square
 root of their number. It takes no map, so \code{cluster_markers},
 \code{grid} and \code{seed} must be left out.
 
-A batch is bridged when one of its reference samples has a reference id
-that is also measured in the anchor batch (see \code{\link{bn_check}}).
+A batch is bridged when one of its reference samples with at least
+\code{min_cells} cells has a reference id that is also measured in the
+anchor batch (see \code{\link{bn_check}}, which does not apply
+\code{min_cells}).
 }
 \examples{
 # Two batches, each with two bridge wells (aliquots) of one reference donor and one study

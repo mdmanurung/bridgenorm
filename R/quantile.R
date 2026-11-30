@@ -207,14 +207,12 @@
       names(target_q) <- paste(.bn_virtual, names(by_node), sep = "\r")
     }
     target_batch_q <- Reduce(`+`, batch_q[goal_used]) / length(goal_used)
-    target_share_of <- goal_used
     target_key <- \(g) paste(.bn_virtual, node_of(g), sep = "\r")
     # Nodes without a goal table take the pass-2 node shift.
     todo <- covered[node_of(covered) %in% names(by_node)]
   } else {
     target_q <- quantiles
     target_batch_q <- batch_q[[anchor]]
-    target_share_of <- anchor
     target_key <- \(g) paste(anchor, node_of(g), sep = "\r")
     todo <- covered[sub("\r.*", "", covered) != anchor]
   }
@@ -414,7 +412,7 @@
   }
   if (!identical(model$digest, .bn_digest(model))) {
     stop(
-      "Digest mismatch: the model changed after it was frozen. Refit, or load the original file.",
+      "Digest mismatch: the model changed after it was frozen. Refit, or read the original file.",
       call. = FALSE
     )
   }

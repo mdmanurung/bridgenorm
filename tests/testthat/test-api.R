@@ -129,7 +129,7 @@ test_that("a model without column names or with a broken digest is refused", {
   old <- model
   old$columns <- NULL
   old$digest <- .bn_digest(old)
-  expect_error(bn_apply(old, cells), "bridgenorm < 2.0.0")
+  expect_error(bn_apply(old, cells), "no column names")
   bad <- model
   bad$quantiles[[1]][1, 1] <- bad$quantiles[[1]][1, 1] + 1
   expect_error(bn_apply(bad, cells), "Digest mismatch")
@@ -158,4 +158,32 @@ test_that("bn_extend() refuses anchor cells that change the batch-wide curve onl
   tampered$target_curve[1, 1] <- tampered$target_curve[1, 1] + 1
   tampered$digest <- .bn_digest(tampered)
   expect_error(bn_extend(tampered, cells), "frozen anchor tables")
+})
+
+test_that("bn_apply() takes new data without aliquot or reference columns", {
+  cells <- toy_cells()
+  model <- toy_fit(cells)
+  study <- cells[is.na(cells$reference_id), ]
+  full <- bn_apply(model, study)$x$M
+  bare <- dplyr::select(study, -aliquot, -reference_id)
+  expect_identical(bn_apply(model, bare)$x$M, full)
+  expect_error(
+    bn_apply(model, dplyr::select(study, -batch)),
+    "not in 'x': batch.*model\\$columns"
+  )
+})
+
+test_that("method = \"paired\" refuses node-only settings", {
+  cells <- toy_cells()
+  expect_error(
+    bn_fit(
+      cells,
+      markers = "M",
+      anchor = "b1",
+      transform = TF,
+      method = "paired",
+      control = bn_control(shrink_k = 0)
+    ),
+    "uses only min_cells and unbridged.*shrink_k"
+  )
 })

@@ -30,20 +30,36 @@
 }
 
 # Split the cell table into the internal form: per-sample table, population labels and sample ids per row.
-.bn_input <- function(x, cols, markers = character(0)) {
+# fitted = TRUE (bn_apply(), bn_extend()): the columns come from the model, and new data may lack the aliquot
+# column (then one summary per reference and batch) or the reference column (then every cell is a study cell).
+.bn_input <- function(x, cols, markers = character(0), fitted = FALSE) {
   if (!is.data.frame(x)) {
     stop(
       "'x' must be a data frame with one row per cell.",
       call. = FALSE
     )
   }
+  if (fitted) {
+    if (!is.null(cols$aliquot) && !cols$aliquot %in% names(x)) {
+      cols$aliquot <- NULL
+    }
+    if (!cols$reference %in% names(x)) {
+      x[[cols$reference]] <- NA_character_
+    }
+  }
   meta <- unlist(cols, use.names = FALSE)
   absent <- setdiff(meta, names(x))
   if (length(absent) > 0) {
+    hint <- if (fitted) {
+      " The model was fitted with these columns (model$columns)."
+    } else {
+      " Name the columns with the *_col arguments."
+    }
     stop(
       "Column(s) not in 'x': ",
       paste(absent, collapse = ", "),
-      ". Name the columns with the *_col arguments.",
+      ".",
+      hint,
       call. = FALSE
     )
   }
@@ -212,8 +228,10 @@ bn_control <- function(
 #' root of their number. It takes no map, so \code{cluster_markers},
 #' \code{grid} and \code{seed} must be left out.
 #'
-#' A batch is bridged when one of its reference samples has a reference id
-#' that is also measured in the anchor batch (see \code{\link{bn_check}}).
+#' A batch is bridged when one of its reference samples with at least
+#' \code{min_cells} cells has a reference id that is also measured in the
+#' anchor batch (see \code{\link{bn_check}}, which does not apply
+#' \code{min_cells}).
 #'
 #' @param x Data frame, one row per cell, marker values already transformed.
 #'   Besides the markers it holds, per cell, the sample id, the batch and the
@@ -248,8 +266,10 @@ bn_control <- function(
 #'   well) of each reference sample. Without it all cells of one reference in
 #'   one batch form one summary.
 #' @param population_col \code{NULL} (one population), or the column with
-#'   population labels frozen before correction. Paired effects are fitted per
-#'   population.
+#'   population labels frozen before correction. With \code{"paired"},
+#'   effects are fitted per population. With \code{"node_quantile"}, effects
+#'   are fitted per SOM node; population labels set the batch-wide shift that
+#'   a node without its own effect falls back to.
 #' @param control Tuning settings from \code{\link{bn_control}}.
 #'
 #' @return A frozen model: a \code{bn_node_quantile_model} or, with
@@ -332,6 +352,31 @@ bn_fit <- function(
         call. = FALSE
       )
     }
+    # Only min_cells and unbridged apply to the paired fit; refuse other settings instead of ignoring them.
+    node_only <- c(
+      "train_cells",
+      "rlen",
+      "fallback",
+      "quantile_probs",
+      "shrink_k",
+      "shrink_target"
+    )
+    changed <- node_only[
+      !vapply(
+        node_only,
+        \(k) identical(control[[k]], bn_control()[[k]]),
+        logical(1)
+      )
+    ]
+    if (length(changed) > 0) {
+      stop(
+        sprintf(
+          "method = \"paired\" uses only min_cells and unbridged from control; leave out %s.",
+          paste(changed, collapse = ", ")
+        ),
+        call. = FALSE
+      )
+    }
     model <- .bn_fit_paired(
       x,
       inp$samples,
@@ -389,11 +434,13 @@ bn_fit <- function(
 
 #' Correct cells with a frozen bridgenorm model
 #'
-#' Corrects \code{x} with the frozen effects and reports one action per
-#' (batch, population, marker). Earlier effects never change, so values
+#' Corrects \code{x} with the frozen effects and reports each action in
+#' \code{actions}. Earlier effects never change, so values
 #' corrected before stay the same when new batches arrive. \code{x} must be
 #' on the model's scale (\code{model$transform}) and have the columns named
-#' in \code{model$columns}.
+#' in \code{model$columns}. New data may lack the aliquot column (then all
+#' cells of one reference in one batch form one summary) and the reference
+#' column (then every cell is a study cell).
 #'
 #' Arrival cases:
 #' \describe{
@@ -418,9 +465,11 @@ bn_fit <- function(
 #'   reports them; \code{"error"} stops when any action is an abstention.
 #'
 #' @return A \code{bn_result}: a list with \code{x} (\code{x} with corrected
-#'   marker columns; same rows, order and columns), \code{actions} (one row per
-#'   batch, population and marker: \code{action}, \code{reason_code},
-#'   \code{reason}, estimate and support columns, \code{n_cells}),
+#'   marker columns; same rows, order and columns), \code{actions} (for a
+#'   paired model one row per batch, population and marker; for a
+#'   node-quantile model one row per pass, batch, node and marker; each with
+#'   \code{action}, \code{reason_code}, \code{reason} and \code{n_cells}),
+#'   \code{nodes} (node-quantile models: each cell's pass-2 node),
 #'   \code{model} (the input model, or a copy extended with new-batch
 #'   effects, with a new digest and \code{parent_digest}), \code{excluded}
 #'   and \code{aliquot_source}.
@@ -448,7 +497,7 @@ bn_fit <- function(
 bn_apply <- function(model, x, unsupported = "abstain") {
   .bn_stop_missing(c(model = missing(model), x = missing(x)))
   .bn_check_model(model)
-  inp <- .bn_input(x, model$columns, model$markers)
+  inp <- .bn_input(x, model$columns, model$markers, fitted = TRUE)
   res <- .bn_apply(
     model,
     x,
@@ -531,7 +580,7 @@ bn_apply <- function(model, x, unsupported = "abstain") {
 bn_extend <- function(model, x) {
   .bn_stop_missing(c(model = missing(model), x = missing(x)))
   .bn_check_model(model)
-  inp <- .bn_input(x, model$columns, model$markers)
+  inp <- .bn_input(x, model$columns, model$markers, fitted = TRUE)
   .bn_extend(model, x, inp$samples, inp$population, sample_ids = inp$sample_ids)
 }
 
@@ -544,7 +593,9 @@ bn_extend <- function(model, x) {
 #' \code{n_shared_with_anchor}, \code{shared_ids} (comma-separated) and
 #' \code{bridged}. A batch is bridged when one of its reference samples has a
 #' reference id that is also measured in the anchor batch; connection through
-#' other batches does not count. This is the rule \code{\link{bn_fit}} uses.
+#' other batches does not count. \code{\link{bn_fit}} uses the same rule but
+#' counts only reference samples with at least \code{min_cells} cells, so a
+#' batch bridged here can still be unbridged in the fit.
 #'
 #' \code{noise}: one row per batch, population and marker:
 #' \describe{
@@ -637,10 +688,7 @@ print.bn_check <- function(x, ...) {
   }
   .bn_validate_any(model)
   if (is.null(model$columns)) {
-    stop(
-      "This model has no column names; it was made by bridgenorm < 2.0.0. Refit with bn_fit().",
-      call. = FALSE
-    )
+    stop("'model' has no column names; refit with bn_fit().", call. = FALSE)
   }
   invisible(model)
 }

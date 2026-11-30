@@ -84,7 +84,7 @@ test_that("goal_batches is checked", {
   )
   expect_error(
     paired_fit(d, target = "virtual", goal_batches = c("b2", "b9")),
-    "not in 'samples'.*b9"
+    "not among the batches.*b9"
   )
 })
 

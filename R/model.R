@@ -146,7 +146,7 @@
   if (!identical(model$digest, .bn_digest(model))) {
     stop(
       "Digest mismatch: the model changed after it was frozen. ",
-      "Refit, or load the original file.",
+      "Refit, or read the original file.",
       call. = FALSE
     )
   }

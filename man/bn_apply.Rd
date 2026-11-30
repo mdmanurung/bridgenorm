@@ -17,19 +17,23 @@ reports them; \code{"error"} stops when any action is an abstention.}
 }
 \value{
 A \code{bn_result}: a list with \code{x} (\code{x} with corrected
-  marker columns; same rows, order and columns), \code{actions} (one row per
-  batch, population and marker: \code{action}, \code{reason_code},
-  \code{reason}, estimate and support columns, \code{n_cells}),
+  marker columns; same rows, order and columns), \code{actions} (for a
+  paired model one row per batch, population and marker; for a
+  node-quantile model one row per pass, batch, node and marker; each with
+  \code{action}, \code{reason_code}, \code{reason} and \code{n_cells}),
+  \code{nodes} (node-quantile models: each cell's pass-2 node),
   \code{model} (the input model, or a copy extended with new-batch
   effects, with a new digest and \code{parent_digest}), \code{excluded}
   and \code{aliquot_source}.
 }
 \description{
-Corrects \code{x} with the frozen effects and reports one action per
-(batch, population, marker). Earlier effects never change, so values
+Corrects \code{x} with the frozen effects and reports each action in
+\code{actions}. Earlier effects never change, so values
 corrected before stay the same when new batches arrive. \code{x} must be
 on the model's scale (\code{model$transform}) and have the columns named
-in \code{model$columns}.
+in \code{model$columns}. New data may lack the aliquot column (then all
+cells of one reference in one batch form one summary) and the reference
+column (then every cell is a study cell).
 }
 \details{
 Arrival cases:

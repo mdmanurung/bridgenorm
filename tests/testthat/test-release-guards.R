@@ -13,9 +13,9 @@ test_that("a marker with one value in a node keeps the node shift instead of sto
 
 test_that("a blank reference_id stops with the sample names", {
   d <- guard_sim(study_ref = "")
-  expect_error(guard_fit(d), "reference_id.*blank.*s1_b1")
+  expect_error(guard_fit(d), "reference id column is empty or blank.*s1_b1")
   d$samples$aliquot <- NULL
-  expect_error(guard_fit(d), "reference_id.*blank")
+  expect_error(guard_fit(d), "reference id.*blank")
   expect_error(.bn_bridges(d$samples, anchor = "b1"), "blank")
 })
 

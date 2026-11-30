@@ -36,8 +36,10 @@ well) of each reference sample. Without it all cells of one reference in
 one batch form one summary.}
 
 \item{population_col}{\code{NULL} (one population), or the column with
-population labels frozen before correction. Paired effects are fitted per
-population.}
+population labels frozen before correction. With \code{"paired"},
+effects are fitted per population. With \code{"node_quantile"}, effects
+are fitted per SOM node; population labels set the batch-wide shift that
+a node without its own effect falls back to.}
 
 \item{min_cells}{Minimum cells per aliquot in the noise report.}
 }
@@ -54,7 +56,9 @@ never chooses the anchor itself.
 \code{n_shared_with_anchor}, \code{shared_ids} (comma-separated) and
 \code{bridged}. A batch is bridged when one of its reference samples has a
 reference id that is also measured in the anchor batch; connection through
-other batches does not count. This is the rule \code{\link{bn_fit}} uses.
+other batches does not count. \code{\link{bn_fit}} uses the same rule but
+counts only reference samples with at least \code{min_cells} cells, so a
+batch bridged here can still be unbridged in the fit.
 
 \code{noise}: one row per batch, population and marker:
 \describe{

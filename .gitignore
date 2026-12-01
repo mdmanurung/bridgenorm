@@ -18,6 +18,3 @@ _quarto/*
 # Local analysis folders
 experiments/
 plans/
-src/*.o
-src/*.so
-src/*.dll

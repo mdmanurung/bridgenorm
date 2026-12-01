@@ -2,7 +2,7 @@
 
 bridgenorm removes batch effects from cytometry data with bridge samples: reference material from one donor, measured in every batch. It learns each batch's effect from bridge cells only and maps every batch onto an anchor batch. Study cells are corrected but never enter the fit, and the fitted model is frozen, so late batches never change earlier results.
 
-![bridgenorm workflow](man/figures/schematic-workflow.svg)
+![bridgenorm workflow: the same bridge donor in every batch; bn_check() reports the bridges, bn_fit() learns a frozen model from bridge cells only, bn_apply() corrects every cell, bn_evaluate() scores the correction; bn_extend() adds late batches and bn_explore() tries settings on a subsample](man/figures/schematic-workflow.svg)
 
 ## When to use it
 

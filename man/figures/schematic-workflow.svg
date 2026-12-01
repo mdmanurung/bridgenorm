@@ -1,81 +1,111 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 380" width="960" height="380" font-family="Helvetica, Arial, sans-serif" font-size="13">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 440" width="960" height="440" font-family="Helvetica, Arial, sans-serif" font-size="13">
   <title>bridgenorm workflow</title>
-  <desc>Each batch holds bridge samples from the same reference donor or donors, plus study samples. bn_fit() learns node shifts and quantile maps from bridge cells only and returns a frozen model. bn_apply() corrects all cells toward the anchor batch.</desc>
+  <desc>Every batch holds bridge samples from the same reference donor, plus study samples. bn_check() reports the bridges before the fit. bn_fit() learns node shifts and quantile maps from bridge cells only and returns a frozen model. bn_apply() corrects every cell toward the anchor batch. bn_evaluate() scores the correction before and after. bn_extend() adds quantile maps for late batches, and bn_explore() tries settings on a subsample.</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="#444"/>
     </marker>
   </defs>
-  <rect width="960" height="380" fill="#ffffff"/>
+  <rect width="960" height="440" fill="#ffffff"/>
 
-  <!-- Batches -->
-  <text x="20" y="28" font-weight="bold" font-size="14" fill="#222">1  Design: the same bridge donor(s) in every batch</text>
+  <!-- 1 Design -->
+  <text x="20" y="28" font-weight="bold" font-size="14" fill="#222">1  Design</text>
   <g>
-    <rect x="20" y="45" width="120" height="270" rx="8" fill="#fff4e5" stroke="#D55E00" stroke-width="2"/>
-    <text x="80" y="66" text-anchor="middle" font-weight="bold" fill="#D55E00">Batch 1</text>
-    <text x="80" y="82" text-anchor="middle" font-size="11" fill="#D55E00">anchor</text>
-    <rect x="35" y="95" width="90" height="40" rx="5" fill="#7b5ea7"/>
-    <text x="80" y="113" text-anchor="middle" fill="#fff" font-size="11">bridge</text>
-    <text x="80" y="127" text-anchor="middle" fill="#fff" font-size="11">donor(s) R</text>
-    <rect x="35" y="150" width="90" height="34" rx="5" fill="#d9d9d9"/>
-    <rect x="35" y="192" width="90" height="34" rx="5" fill="#d9d9d9"/>
-    <rect x="35" y="234" width="90" height="34" rx="5" fill="#d9d9d9"/>
-    <text x="80" y="290" text-anchor="middle" font-size="11" fill="#555">study samples</text>
+    <rect x="20" y="45" width="90" height="240" rx="8" fill="#fff4e5" stroke="#D55E00" stroke-width="2"/>
+    <text x="65" y="66" text-anchor="middle" font-weight="bold" fill="#D55E00">Batch 1</text>
+    <text x="65" y="81" text-anchor="middle" font-size="11" fill="#D55E00">anchor</text>
+    <rect x="30" y="92" width="70" height="38" rx="5" fill="#7b5ea7"/>
+    <text x="65" y="109" text-anchor="middle" fill="#fff" font-size="11">bridge</text>
+    <text x="65" y="123" text-anchor="middle" fill="#fff" font-size="11">donor R</text>
+    <rect x="30" y="142" width="70" height="30" rx="5" fill="#d9d9d9"/>
+    <rect x="30" y="180" width="70" height="30" rx="5" fill="#d9d9d9"/>
+    <rect x="30" y="218" width="70" height="30" rx="5" fill="#d9d9d9"/>
+    <text x="65" y="270" text-anchor="middle" font-size="11" fill="#555">study</text>
   </g>
   <g>
-    <rect x="155" y="45" width="120" height="270" rx="8" fill="#f5f5f5" stroke="#888" stroke-width="1.5"/>
-    <text x="215" y="66" text-anchor="middle" font-weight="bold" fill="#333">Batch 2</text>
-    <rect x="170" y="95" width="90" height="40" rx="5" fill="#7b5ea7"/>
-    <text x="215" y="113" text-anchor="middle" fill="#fff" font-size="11">bridge</text>
-    <text x="215" y="127" text-anchor="middle" fill="#fff" font-size="11">donor(s) R</text>
-    <rect x="170" y="150" width="90" height="34" rx="5" fill="#d9d9d9"/>
-    <rect x="170" y="192" width="90" height="34" rx="5" fill="#d9d9d9"/>
-    <rect x="170" y="234" width="90" height="34" rx="5" fill="#d9d9d9"/>
-    <text x="215" y="290" text-anchor="middle" font-size="11" fill="#555">study samples</text>
+    <rect x="120" y="45" width="90" height="240" rx="8" fill="#f5f5f5" stroke="#888" stroke-width="1.5"/>
+    <text x="165" y="66" text-anchor="middle" font-weight="bold" fill="#333">Batch 2</text>
+    <rect x="130" y="92" width="70" height="38" rx="5" fill="#7b5ea7"/>
+    <text x="165" y="109" text-anchor="middle" fill="#fff" font-size="11">bridge</text>
+    <text x="165" y="123" text-anchor="middle" fill="#fff" font-size="11">donor R</text>
+    <rect x="130" y="142" width="70" height="30" rx="5" fill="#d9d9d9"/>
+    <rect x="130" y="180" width="70" height="30" rx="5" fill="#d9d9d9"/>
+    <rect x="130" y="218" width="70" height="30" rx="5" fill="#d9d9d9"/>
+    <text x="165" y="270" text-anchor="middle" font-size="11" fill="#555">study</text>
   </g>
   <g>
-    <rect x="290" y="45" width="120" height="270" rx="8" fill="#f5f5f5" stroke="#888" stroke-width="1.5"/>
-    <text x="350" y="66" text-anchor="middle" font-weight="bold" fill="#333">Batch 3</text>
-    <rect x="305" y="95" width="90" height="40" rx="5" fill="#7b5ea7"/>
-    <text x="350" y="113" text-anchor="middle" fill="#fff" font-size="11">bridge</text>
-    <text x="350" y="127" text-anchor="middle" fill="#fff" font-size="11">donor(s) R</text>
-    <rect x="305" y="150" width="90" height="34" rx="5" fill="#d9d9d9"/>
-    <rect x="305" y="192" width="90" height="34" rx="5" fill="#d9d9d9"/>
-    <rect x="305" y="234" width="90" height="34" rx="5" fill="#d9d9d9"/>
-    <text x="350" y="290" text-anchor="middle" font-size="11" fill="#555">study samples</text>
+    <rect x="220" y="45" width="90" height="240" rx="8" fill="#f5f5f5" stroke="#888" stroke-width="1.5"/>
+    <text x="265" y="66" text-anchor="middle" font-weight="bold" fill="#333">Batch 3</text>
+    <rect x="230" y="92" width="70" height="38" rx="5" fill="#7b5ea7"/>
+    <text x="265" y="109" text-anchor="middle" fill="#fff" font-size="11">bridge</text>
+    <text x="265" y="123" text-anchor="middle" fill="#fff" font-size="11">donor R</text>
+    <rect x="230" y="142" width="70" height="30" rx="5" fill="#d9d9d9"/>
+    <rect x="230" y="180" width="70" height="30" rx="5" fill="#d9d9d9"/>
+    <rect x="230" y="218" width="70" height="30" rx="5" fill="#d9d9d9"/>
+    <text x="265" y="270" text-anchor="middle" font-size="11" fill="#555">study</text>
   </g>
-  <text x="215" y="340" text-anchor="middle" font-size="11" fill="#555">bridge differences between batches are taken as batch effect</text>
+  <text x="165" y="306" text-anchor="middle" font-size="11" fill="#555">The same bridge donor in every batch.</text>
+  <text x="165" y="321" text-anchor="middle" font-size="11" fill="#555">Bridge differences are the batch effect.</text>
 
-  <!-- Fit -->
-  <text x="455" y="28" font-weight="bold" font-size="14" fill="#222">2  Fit on bridge cells only</text>
-  <path d="M410,115 L470,115" stroke="#7b5ea7" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
-  <rect x="475" y="72" width="190" height="88" rx="8" fill="#ede7f6" stroke="#7b5ea7" stroke-width="2"/>
-  <text x="570" y="98" text-anchor="middle" font-family="Menlo, Consolas, monospace" font-weight="bold" fill="#4a3a6b">bn_fit()</text>
-  <text x="570" y="118" text-anchor="middle" font-size="11" fill="#333">node shifts + quantile maps,</text>
-  <text x="570" y="133" text-anchor="middle" font-size="11" fill="#333">batch → anchor</text>
-  <text x="570" y="150" text-anchor="middle" font-size="11" fill="#333">study samples never enter</text>
-  <path d="M570,160 L570,195" stroke="#444" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
-  <rect x="470" y="200" width="200" height="58" rx="8" fill="#ffffff" stroke="#444" stroke-width="1.5" stroke-dasharray="5,3"/>
-  <text x="570" y="223" text-anchor="middle" font-weight="bold" fill="#333">frozen model</text>
-  <text x="570" y="241" text-anchor="middle" font-size="11" fill="#555">digest; saveRDS() / readRDS()</text>
+  <!-- 2 Lifecycle -->
+  <text x="340" y="28" font-weight="bold" font-size="14" fill="#222">2  Check, fit, apply, evaluate</text>
+  <path d="M310,111 L338,111" stroke="#7b5ea7" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
 
-  <!-- Apply -->
-  <text x="705" y="28" font-weight="bold" font-size="14" fill="#222">3  Apply to every cell</text>
-  <path d="M670,229 L725,229" stroke="#444" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
-  <path d="M410,250 C 440,330 640,320 730,262" stroke="#999" stroke-width="2" fill="none" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
-  <text x="560" y="340" text-anchor="middle" font-size="11" fill="#777">all cells, study samples included</text>
-  <rect x="730" y="196" width="200" height="70" rx="8" fill="#e3f2fd" stroke="#0072B2" stroke-width="2"/>
-  <text x="830" y="222" text-anchor="middle" font-family="Menlo, Consolas, monospace" font-weight="bold" fill="#0b4f7c">bn_apply()</text>
-  <text x="830" y="242" text-anchor="middle" font-size="11" fill="#333">per cell: node shift, then a</text>
-  <text x="830" y="256" text-anchor="middle" font-size="11" fill="#333">quantile map where fitted</text>
-  <path d="M830,266 L830,295" stroke="#444" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
-  <rect x="740" y="300" width="180" height="40" rx="8" fill="#ffffff" stroke="#0072B2" stroke-width="1.5"/>
-  <text x="830" y="325" text-anchor="middle" font-size="12" fill="#333">corrected data</text>
-  <text x="830" y="70" text-anchor="middle" font-size="11" fill="#555">Anchor cells stay unchanged.</text>
-  <text x="830" y="85" text-anchor="middle" font-size="11" fill="#555">Batches sharing no bridge donor</text>
-  <text x="830" y="100" text-anchor="middle" font-size="11" fill="#555">stay raw and are flagged.</text>
-  <text x="830" y="122" text-anchor="middle" font-size="11" fill="#555">The frozen model applies to new</text>
-  <text x="830" y="137" text-anchor="middle" font-size="11" fill="#555">data without changing earlier</text>
-  <text x="830" y="152" text-anchor="middle" font-size="11" fill="#555">corrections; a new batch gets</text>
-  <text x="830" y="167" text-anchor="middle" font-size="11" fill="#555">node shifts only.</text>
+  <!-- check -->
+  <rect x="342" y="72" width="132" height="80" rx="8" fill="#e6f4ef" stroke="#009E73" stroke-width="2"/>
+  <text x="408" y="96" text-anchor="middle" font-family="Menlo, Consolas, monospace" font-weight="bold" fill="#00654a">bn_check()</text>
+  <text x="408" y="116" text-anchor="middle" font-size="11" fill="#333">bridges, reference</text>
+  <text x="408" y="131" text-anchor="middle" font-size="11" fill="#333">cells and noise;</text>
+  <text x="408" y="146" text-anchor="middle" font-size="11" fill="#333">choose the anchor</text>
+  <path d="M474,112 L490,112" stroke="#444" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+
+  <!-- fit -->
+  <rect x="494" y="72" width="132" height="80" rx="8" fill="#ede7f6" stroke="#7b5ea7" stroke-width="2"/>
+  <text x="560" y="96" text-anchor="middle" font-family="Menlo, Consolas, monospace" font-weight="bold" fill="#4a3a6b">bn_fit()</text>
+  <text x="560" y="116" text-anchor="middle" font-size="11" fill="#333">bridge cells only:</text>
+  <text x="560" y="131" text-anchor="middle" font-size="11" fill="#333">node shifts and</text>
+  <text x="560" y="146" text-anchor="middle" font-size="11" fill="#333">quantile maps</text>
+  <path d="M626,112 L642,112" stroke="#444" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+
+  <!-- apply -->
+  <rect x="646" y="72" width="132" height="80" rx="8" fill="#e5f0f8" stroke="#0072B2" stroke-width="2"/>
+  <text x="712" y="96" text-anchor="middle" font-family="Menlo, Consolas, monospace" font-weight="bold" fill="#00507d">bn_apply()</text>
+  <text x="712" y="116" text-anchor="middle" font-size="11" fill="#333">every cell, study</text>
+  <text x="712" y="131" text-anchor="middle" font-size="11" fill="#333">samples included,</text>
+  <text x="712" y="146" text-anchor="middle" font-size="11" fill="#333">toward the anchor</text>
+  <path d="M778,112 L794,112" stroke="#444" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+
+  <!-- evaluate -->
+  <rect x="798" y="72" width="142" height="80" rx="8" fill="#e6f4ef" stroke="#009E73" stroke-width="2"/>
+  <text x="869" y="96" text-anchor="middle" font-family="Menlo, Consolas, monospace" font-weight="bold" fill="#00654a">bn_evaluate()</text>
+  <text x="869" y="116" text-anchor="middle" font-size="11" fill="#333">held-out bridge EMD,</text>
+  <text x="869" y="131" text-anchor="middle" font-size="11" fill="#333">EMD reduction, MAD,</text>
+  <text x="869" y="146" text-anchor="middle" font-size="11" fill="#333">batch variance</text>
+
+  <!-- frozen model -->
+  <path d="M560,152 L560,188" stroke="#444" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <rect x="494" y="192" width="132" height="54" rx="8" fill="#ffffff" stroke="#444" stroke-width="1.5" stroke-dasharray="5,3"/>
+  <text x="560" y="214" text-anchor="middle" font-weight="bold" fill="#333">frozen model</text>
+  <text x="560" y="232" text-anchor="middle" font-size="11" fill="#555">digest; saveRDS()</text>
+  <path d="M626,219 C690,219 712,190 712,156" stroke="#444" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+
+  <!-- extend -->
+  <rect x="646" y="268" width="132" height="62" rx="8" fill="#ede7f6" stroke="#7b5ea7" stroke-width="1.5"/>
+  <text x="712" y="290" text-anchor="middle" font-family="Menlo, Consolas, monospace" font-weight="bold" fill="#4a3a6b">bn_extend()</text>
+  <text x="712" y="308" text-anchor="middle" font-size="11" fill="#333">late batch: add its</text>
+  <text x="712" y="322" text-anchor="middle" font-size="11" fill="#333">quantile maps</text>
+  <path d="M646,299 C600,299 560,285 560,250" stroke="#444" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <text x="812" y="292" font-size="11" fill="#555">Earlier corrections</text>
+  <text x="812" y="307" font-size="11" fill="#555">never change.</text>
+
+  <!-- explore -->
+  <rect x="342" y="352" width="598" height="46" rx="8" fill="#fafafa" stroke="#888" stroke-width="1.5"/>
+  <text x="358" y="380" font-family="Menlo, Consolas, monospace" font-weight="bold" fill="#333">bn_explore()</text>
+  <text x="470" y="380" font-size="11" fill="#333">Shiny app: try bn_control() settings on a subsample, see the plots, copy the call.</text>
+
+  <!-- Notes -->
+  <text x="20" y="372" font-size="11" fill="#555">Anchor cells stay unchanged.</text>
+  <text x="20" y="388" font-size="11" fill="#555">A batch with no shared bridge</text>
+  <text x="20" y="404" font-size="11" fill="#555">donor stays raw and is flagged.</text>
+  <text x="20" y="428" font-size="11" fill="#555">autoplot() draws check, apply and evaluate results.</text>
 </svg>

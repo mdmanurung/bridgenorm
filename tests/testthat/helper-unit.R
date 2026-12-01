@@ -290,8 +290,7 @@ u_big_fit <- local({
         cluster_markers = c("m1", "m2"),
         grid = c(3, 3),
         seed = 7,
-        aliquot_col = "aliquot",
-        population_col = "population",
+        columns = bn_columns(aliquot = "aliquot", population = "population"),
         control = bn_control(min_cells = 50, train_cells = 400, rlen = 30)
       )
       cache <<- list(model = m, d = d, result = bn_apply(m, d))

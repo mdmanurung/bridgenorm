@@ -102,7 +102,7 @@ fit <- function(...) {
     cluster_markers = "Lin",
     grid = c(2, 1),
     seed = 1,
-    aliquot_col = "aliquot",
+    columns = bn_columns(aliquot = "aliquot"),
     control = bn_control(train_cells = 300, rlen = 50),
     ...
   )

@@ -14,7 +14,7 @@ u_fit_args <- function(...) {
     cluster_markers = "Lin",
     grid = c(2, 1),
     seed = 1,
-    population_col = "population",
+    columns = bn_columns(population = "population"),
     control = bn_control(min_cells = 40, train_cells = 200, rlen = 20)
   )
   for (nm in names(over)) {
@@ -139,13 +139,18 @@ test_that("bn_fit with paired refuses node-only arguments and control settings",
 
 test_that("bn_fit names the columns it cannot find", {
   expect_error(
-    do.call(bn_fit, u_fit_args(batch_col = "plate")),
-    "Column(s) not in 'x': plate. Name the columns with the *_col arguments.",
+    do.call(
+      bn_fit,
+      u_fit_args(
+        columns = bn_columns(batch = "plate", population = "population")
+      )
+    ),
+    "Column(s) not in 'x': plate. Name the columns with bn_columns().",
     fixed = TRUE
   )
   expect_error(
-    do.call(bn_fit, u_fit_args(sample_col = c("a", "b"))),
-    "'sample_col' must be one column name.",
+    bn_columns(sample = c("a", "b")),
+    "bn_columns(): 'sample' must be one column name.",
     fixed = TRUE
   )
   expect_error(
@@ -166,7 +171,10 @@ test_that("bn_fit stores the column names, the markers and the transform in the 
   names(other)[names(other) == "batch"] <- "plate"
   m2 <- suppressWarnings(do.call(
     bn_fit,
-    u_fit_args(x = other, batch_col = "plate")
+    u_fit_args(
+      x = other,
+      columns = bn_columns(batch = "plate", population = "population")
+    )
   ))
   expect_equal(m2$columns$batch, "plate")
   expect_equal(m2$quantiles, m$quantiles)
@@ -324,11 +332,11 @@ test_that("bn_check reports bridges and noise and prints them", {
     d,
     anchor = "b1",
     markers = c("Lin", "M"),
-    population_col = "population",
-    min_cells = 40
+    columns = bn_columns(population = "population"),
+    control = bn_control(min_cells = 40)
   )
   expect_s3_class(chk, "bn_check")
-  expect_named(chk, c("bridges", "noise"))
+  expect_named(chk, c("bridges", "cells", "noise"))
   expect_equal(chk$bridges$batch, c("b2", "b3"))
   expect_equal(chk$bridges$bridged, c(TRUE, TRUE))
   expect_equal(chk$bridges$shared_ids, c("D1, D2", "D1, D2"))
@@ -419,4 +427,69 @@ test_that("a paired fit stops when no reference summary reaches min_cells", {
     "No reference summary has at least min_cells cells.",
     fixed = TRUE
   )
+})
+
+test_that("bn_check lists the reference samples with their cell counts", {
+  d <- u_fit_table()
+  chk <- bn_check(
+    d,
+    anchor = "b1",
+    columns = bn_columns(population = "population"),
+    control = bn_control(min_cells = 100)
+  )
+  # Hand count: per sample, rows of `d` with that sample id; study samples are not listed.
+  per_sample <- table(d$sample_id)
+  ref <- unique(d[
+    !is.na(d$reference_id),
+    c("sample_id", "batch", "reference_id")
+  ])
+  expect_setequal(chk$cells$sample_id, ref$sample_id)
+  expect_identical(
+    chk$cells$n_cells,
+    as.integer(per_sample[chk$cells$sample_id])
+  )
+  expect_identical(chk$cells$meets_min_cells, chk$cells$n_cells >= 100L)
+  expect_named(
+    chk$cells,
+    c(
+      "sample_id",
+      "batch",
+      "reference_id",
+      "aliquot",
+      "n_cells",
+      "meets_min_cells"
+    )
+  )
+  expect_true(all(is.na(chk$cells$aliquot)))
+})
+
+test_that("the old min_cells and *_col arguments stop with a hint", {
+  d <- u_fit_table()
+  expect_error(
+    bn_check(d, anchor = "b1", min_cells = 40),
+    "control = bn_control(min_cells = ...)",
+    fixed = TRUE
+  )
+  expect_error(
+    bn_check(d, anchor = "b1", aliquot_col = "aliquot"),
+    "columns = bn_columns(...)",
+    fixed = TRUE
+  )
+  expect_error(
+    do.call(bn_fit, c(u_fit_args(), list(aliquot_col = "aliquot"))),
+    "columns = bn_columns(...)",
+    fixed = TRUE
+  )
+})
+
+test_that("a model keeps the arguments a refit needs", {
+  m <- u_fit()$model
+  expect_equal(m$refit$method, "node_quantile")
+  expect_equal(m$refit$cluster_markers, "Lin")
+  expect_equal(m$refit$grid, c(2, 1))
+  expect_equal(m$refit$seed, 1)
+  expect_equal(m$refit$target, "anchor")
+  expect_s3_class(m$refit$control, "bn_control")
+  expect_equal(m$refit$control$min_cells, 40)
+  expect_identical(m$digest, .bn_digest(m))
 })

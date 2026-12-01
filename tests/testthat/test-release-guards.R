@@ -101,6 +101,7 @@ test_that("every model shares the bn_model parent class and a fixed field list",
       "created",
       "parent_digest",
       "digest",
+      "refit",
       "columns"
     )
   )
@@ -143,6 +144,7 @@ test_that("every model shares the bn_model parent class and a fixed field list",
       "created",
       "parent_digest",
       "digest",
+      "refit",
       "columns"
     )
   )

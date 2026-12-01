@@ -374,8 +374,8 @@ test_that(".bn_bridges refuses an anchor that is not in the samples", {
   )
 })
 
-test_that(".bn_columns keeps the names and allows no aliquot or population column", {
-  cols <- .bn_columns("sid", "bt", "ref", NULL, NULL)
+test_that("bn_columns() keeps the names and allows no aliquot or population column", {
+  cols <- bn_columns("sid", "bt", "ref", NULL, NULL)
   expect_equal(cols$sample, "sid")
   expect_equal(cols$batch, "bt")
   expect_equal(cols$reference, "ref")
@@ -385,39 +385,39 @@ test_that(".bn_columns keeps the names and allows no aliquot or population colum
     names(cols),
     c("sample", "batch", "reference", "aliquot", "population")
   )
-  expect_equal(.bn_columns("a", "b", "c", "d", "e")$population, "e")
+  expect_equal(bn_columns("a", "b", "c", "d", "e")$population, "e")
 })
 
-test_that(".bn_columns names the argument that is not one column name", {
+test_that("bn_columns() names the argument that is not one column name", {
   expect_error(
-    .bn_columns(NULL, "b", "c", NULL, NULL),
-    "'sample_col' must be one column name.",
+    bn_columns(NULL, "b", "c", NULL, NULL),
+    "bn_columns(): \'sample\' must be one column name.",
     fixed = TRUE
   )
   expect_error(
-    .bn_columns("a", c("b", "c"), "c", NULL, NULL),
-    "'batch_col' must be one column name.",
+    bn_columns("a", c("b", "c"), "c", NULL, NULL),
+    "bn_columns(): \'batch\' must be one column name.",
     fixed = TRUE
   )
   expect_error(
-    .bn_columns("a", "b", NA_character_, NULL, NULL),
-    "'reference_col' must be one column name.",
+    bn_columns("a", "b", NA_character_, NULL, NULL),
+    "bn_columns(): \'reference\' must be one column name.",
     fixed = TRUE
   )
   expect_error(
-    .bn_columns("a", "b", "c", "", NULL),
-    "'aliquot_col' must be one column name.",
+    bn_columns("a", "b", "c", "", NULL),
+    "bn_columns(): \'aliquot\' must be one column name.",
     fixed = TRUE
   )
   expect_error(
-    .bn_columns("a", "b", "c", NULL, 3),
-    "'population_col' must be one column name.",
+    bn_columns("a", "b", "c", NULL, 3),
+    "bn_columns(): \'population\' must be one column name.",
     fixed = TRUE
   )
 })
 
 u_cols <- function() {
-  .bn_columns("sample_id", "batch", "reference_id", "aliquot", "population")
+  bn_columns("sample_id", "batch", "reference_id", "aliquot", "population")
 }
 
 u_table <- function() {
@@ -444,7 +444,7 @@ test_that(".bn_input returns one sample row per sample, the populations and the 
 })
 
 test_that(".bn_input gives one population when there is no population column", {
-  cols <- .bn_columns("sample_id", "batch", "reference_id", NULL, NULL)
+  cols <- bn_columns("sample_id", "batch", "reference_id", NULL, NULL)
   inp <- .bn_input(u_table(), cols, "m")
   expect_equal(inp$population, rep("all", 8))
   expect_false("aliquot" %in% names(inp$samples))
@@ -459,7 +459,7 @@ test_that(".bn_input names the problem in the table", {
   )
   expect_error(
     .bn_input(x[names(x) != "batch"], u_cols(), "m"),
-    "Column(s) not in 'x': batch. Name the columns with the *_col arguments.",
+    "Column(s) not in 'x': batch. Name the columns with bn_columns().",
     fixed = TRUE
   )
   expect_error(

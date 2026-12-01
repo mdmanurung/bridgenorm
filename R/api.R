@@ -2,33 +2,6 @@
 #
 # Internals take the form (x, samples, population, sample_ids); .bn_input() builds it from the cell table.
 
-# Column names a model reads, with their defaults.
-.bn_columns <- function(
-  sample_col,
-  batch_col,
-  reference_col,
-  aliquot_col,
-  population_col
-) {
-  cols <- list(
-    sample = sample_col,
-    batch = batch_col,
-    reference = reference_col,
-    aliquot = aliquot_col,
-    population = population_col
-  )
-  for (nm in names(cols)) {
-    v <- cols[[nm]]
-    if (is.null(v) && nm %in% c("aliquot", "population")) {
-      next
-    }
-    if (!is.character(v) || length(v) != 1 || is.na(v) || !nzchar(v)) {
-      stop(sprintf("'%s_col' must be one column name.", nm), call. = FALSE)
-    }
-  }
-  cols
-}
-
 # Split the cell table into the internal form: per-sample table, population labels and sample ids per row.
 # fitted = TRUE (bn_apply(), bn_extend()): the columns come from the model, and new data may lack the aliquot
 # column (then one summary per reference and batch) or the reference column (then every cell is a study cell).
@@ -53,7 +26,7 @@
     hint <- if (fitted) {
       " The model was fitted with these columns (model$columns)."
     } else {
-      " Name the columns with the *_col arguments."
+      " Name the columns with bn_columns()."
     }
     stop(
       "Column(s) not in 'x': ",
@@ -111,7 +84,7 @@
   )
 }
 
-# Store the column names in a frozen model and refreeze it.
+# Store the column names (and the refit arguments set before) in a frozen model and refreeze it.
 .bn_set_columns <- function(model, cols) {
   model$columns <- cols
   model$digest <- .bn_digest(model)
@@ -230,6 +203,10 @@ bn_control <- function(
 #' anchor batch. \code{\link{bn_check}} uses the same rule without
 #' \code{min_cells}.
 #'
+#' Check the design with \code{\link{bn_check}} first. After the fit,
+#' \code{\link{bn_evaluate}} scores the correction and
+#' \code{\link{bn_explore}} lets you try settings on a subsample.
+#'
 #' @param x Data frame with one row per cell and transformed marker values.
 #'   Per cell it also holds the sample id, the batch and the reference id (the
 #'   bridge donor; \code{NA} for study cells), and optionally the aliquot and
@@ -257,21 +234,16 @@ bn_control <- function(
 #'   more batches whose equal-weight mean is the goal, as CytoNorm's goal
 #'   distribution. Goal batches that are unbridged or whose reference donors
 #'   differ from the anchor's are dropped.
-#' @param sample_col,batch_col,reference_col Columns of \code{x} with the
-#'   sample id, the batch and the reference id.
-#' @param aliquot_col \code{NULL}, or the column with the aliquot (bridge well)
-#'   of each reference sample. Without it all cells of one reference in one
-#'   batch form one summary.
-#' @param population_col \code{NULL} (one population), or the column with
-#'   population labels frozen before correction. With \code{"paired"}, effects
-#'   are fitted per population. With \code{"node_quantile"}, effects are fitted
-#'   per SOM node, and population labels set the batch-wide shift that a node
-#'   without its own effect falls back to.
+#' @param columns Column names of \code{x}, from \code{\link{bn_columns}}.
 #' @param control Tuning settings from \code{\link{bn_control}}.
+#' @param ... Not used. It catches the old \code{*_col} arguments and stops
+#'   with a hint.
 #'
 #' @return A frozen model: a \code{bn_node_quantile_model} or, with
 #'   \code{method = "paired"}, a \code{bn_paired_model}. Both carry
 #'   \code{columns} (the column names, which \code{\link{bn_apply}} reuses),
+#'   \code{refit} (the arguments that fit it, which
+#'   \code{\link{bn_evaluate}} reuses for a holdout refit),
 #'   \code{settings}, \code{markers}, \code{transform}, \code{anchor},
 #'   \code{software}, \code{created}, \code{parent_digest} and \code{digest}.
 #'   Save it with \code{saveRDS()}; \code{\link{bn_apply}} checks the digest.
@@ -285,7 +257,7 @@ bn_control <- function(
 #'   cluster_markers = "Lin",
 #'   grid = c(2, 1),
 #'   seed = 1,
-#'   aliquot_col = "aliquot",
+#'   columns = bn_columns(aliquot = "aliquot"),
 #'   control = bn_control(rlen = 20)
 #' )
 #' model
@@ -303,13 +275,11 @@ bn_fit <- function(
   seed = NULL,
   target = "anchor",
   goal_batches = NULL,
-  sample_col = "sample_id",
-  batch_col = "batch",
-  reference_col = "reference_id",
-  aliquot_col = NULL,
-  population_col = NULL,
-  control = bn_control()
+  columns = bn_columns(),
+  control = bn_control(),
+  ...
 ) {
+  .bn_old_args(...)
   .bn_stop_missing(c(
     x = missing(x),
     markers = missing(markers),
@@ -325,13 +295,7 @@ bn_fit <- function(
   if (!inherits(control, "bn_control")) {
     stop("'control' must come from bn_control().", call. = FALSE)
   }
-  cols <- .bn_columns(
-    sample_col,
-    batch_col,
-    reference_col,
-    aliquot_col,
-    population_col
-  )
+  cols <- .bn_check_columns(columns)
   inp <- .bn_input(x, cols, markers)
   if (method == "paired") {
     given <- c(
@@ -425,6 +389,18 @@ bn_fit <- function(
       shrink_target = control$shrink_target
     )
   }
+  # What a refit needs beyond markers, anchor, transform and columns, which the model holds already.
+  model$refit <- list(
+    method = method,
+    cluster_markers = cluster_markers,
+    grid = grid,
+    seed = seed,
+    target = target,
+    goal_batches = if (!is.null(goal_batches)) {
+      sort(goal_batches, method = "radix")
+    },
+    control = control
+  )
   .bn_set_columns(model, cols)
 }
 
@@ -480,7 +456,7 @@ bn_fit <- function(
 #'   cluster_markers = "Lin",
 #'   grid = c(2, 1),
 #'   seed = 1,
-#'   aliquot_col = "aliquot",
+#'   columns = bn_columns(aliquot = "aliquot"),
 #'   control = bn_control(rlen = 20)
 #' )
 #' res <- bn_apply(model, cells)
@@ -558,7 +534,7 @@ bn_apply <- function(model, x, unsupported = "abstain") {
 #'   cluster_markers = "Lin",
 #'   grid = c(2, 1),
 #'   seed = 1,
-#'   aliquot_col = "aliquot",
+#'   columns = bn_columns(aliquot = "aliquot"),
 #'   control = bn_control(rlen = 20)
 #' )
 #' # Batch b3 arrives later: here a copy of b2 with M shifted by 0.3 more.
@@ -580,23 +556,30 @@ bn_extend <- function(model, x) {
   .bn_extend(model, x, inp$samples, inp$population, sample_ids = inp$sample_ids)
 }
 
-#' Check bridges and reference noise before a fit
+#' Check bridges, reference cells and reference noise before a fit
 #'
-#' Two reports help you choose the anchor batch and spot bad bridge samples.
-#' The function never chooses the anchor.
+#' Three reports help you choose the anchor batch and spot bad bridge samples.
+#' The function never chooses the anchor. \code{\link[ggplot2]{autoplot}}
+#' draws each report.
 #'
 #' \code{bridges}: one row per non-anchor batch with
 #' \code{n_shared_with_anchor}, \code{shared_ids} (comma-separated) and
 #' \code{bridged}. A batch is bridged when one of its reference samples has a
 #' reference id that is also measured in the anchor batch. A link through other
 #' batches does not count. \code{\link{bn_fit}} counts only reference samples
-#' with at least \code{min_cells} cells, so a batch bridged here can be
+#' with at least \code{control$min_cells} cells, so a batch bridged here can be
 #' unbridged in the fit.
+#'
+#' \code{cells}: one row per reference sample with its \code{batch},
+#' \code{reference_id}, \code{aliquot} (\code{NA} without an aliquot column),
+#' \code{n_cells} and \code{meets_min_cells}, whether \code{n_cells} is at
+#' least \code{control$min_cells}. It states a fact and sets no threshold of
+#' its own.
 #'
 #' \code{noise}: one row per batch, population and marker:
 #' \describe{
 #'   \item{\code{n_references}, \code{n_aliquots}}{Reference donors and
-#'     aliquots with at least \code{min_cells} cells.}
+#'     aliquots with at least \code{control$min_cells} cells.}
 #'   \item{\code{replicate_sd}}{Pooled within-donor SD of aliquot means:
 #'     \eqn{\sqrt{\sum (m_a - \bar m_r)^2 / (n_{aliquots} - n_{references})}}.
 #'     \code{NA} when no donor has two aliquots in the batch.}
@@ -610,36 +593,43 @@ bn_extend <- function(model, x) {
 #'
 #' @inheritParams bn_fit
 #' @param anchor The anchor batch to check bridges against.
-#' @param markers \code{NULL} (bridges only), or marker columns for the noise
-#'   report.
-#' @param min_cells Minimum cells per aliquot in the noise report.
+#' @param markers \code{NULL} (bridges and cells only), or marker columns for
+#'   the noise report.
+#' @param control Settings from \code{\link{bn_control}}; only
+#'   \code{min_cells} is used here.
+#' @param ... Not used. It catches the old \code{min_cells} argument and
+#'   stops with a hint.
 #'
-#' @return A list of class \code{bn_check} with \code{bridges} and
-#'   \code{noise} (\code{NULL} without \code{markers}), both tibbles.
+#' @return A list of class \code{bn_check} with \code{bridges}, \code{cells}
+#'   and \code{noise} (\code{NULL} without \code{markers}), all tibbles.
 #' @example inst/examples/bn-toy.R
 #' @examples
-#' bn_check(cells, anchor = "b1", markers = "M", aliquot_col = "aliquot")
+#' chk <- bn_check(
+#'   cells,
+#'   anchor = "b1",
+#'   markers = "M",
+#'   columns = bn_columns(aliquot = "aliquot")
+#' )
+#' chk
+#' if (requireNamespace("ggplot2", quietly = TRUE)) {
+#'   ggplot2::autoplot(chk, type = "cells")
+#' }
 #' @seealso \code{\link{bn_fit}}
 #' @export
 bn_check <- function(
   x,
   anchor,
   markers = NULL,
-  sample_col = "sample_id",
-  batch_col = "batch",
-  reference_col = "reference_id",
-  aliquot_col = NULL,
-  population_col = NULL,
-  min_cells = 50
+  columns = bn_columns(),
+  control = bn_control(),
+  ...
 ) {
   .bn_stop_missing(c(x = missing(x), anchor = missing(anchor)))
-  cols <- .bn_columns(
-    sample_col,
-    batch_col,
-    reference_col,
-    aliquot_col,
-    population_col
-  )
+  .bn_old_args(...)
+  cols <- .bn_check_columns(columns)
+  if (!inherits(control, "bn_control")) {
+    stop("'control' must come from bn_control().", call. = FALSE)
+  }
   inp <- .bn_input(x, cols, markers)
   noise <- if (is.null(markers)) {
     NULL
@@ -649,14 +639,74 @@ bn_check <- function(
       inp$samples,
       inp$population,
       markers,
-      min_cells = min_cells,
+      min_cells = control$min_cells,
       sample_ids = inp$sample_ids
     )
   }
   structure(
-    list(bridges = .bn_bridges(inp$samples, anchor), noise = noise),
+    list(
+      bridges = .bn_bridges(inp$samples, anchor),
+      cells = .bn_reference_cells(inp$samples, inp$sample_ids, control),
+      noise = noise
+    ),
     class = "bn_check"
   )
+}
+
+# Stop on arguments that older versions took, and say where they went.
+.bn_old_args <- function(...) {
+  if (...length() == 0) {
+    return(invisible(NULL))
+  }
+  given <- names(list(...))
+  if (is.null(given)) {
+    given <- character(...length())
+  }
+  old_cols <- c(
+    "sample_col",
+    "batch_col",
+    "reference_col",
+    "aliquot_col",
+    "population_col"
+  )
+  hint <- if ("min_cells" %in% given) {
+    "'min_cells' moved into the control argument: control = bn_control(min_cells = ...)."
+  } else if (any(given %in% old_cols)) {
+    "the *_col arguments moved into one argument: columns = bn_columns(...)."
+  } else {
+    "unused argument(s) in '...'."
+  }
+  stop(
+    sprintf(
+      "Unused argument(s): %s; %s",
+      paste(ifelse(nzchar(given), given, "(unnamed)"), collapse = ", "),
+      hint
+    ),
+    call. = FALSE
+  )
+}
+
+# One row per reference sample: its batch, reference id, aliquot, cell count and whether it reaches min_cells.
+.bn_reference_cells <- function(samples, sample_ids, control) {
+  n_cells <- table(factor(sample_ids, levels = samples$sample_id))
+  out <- tibble::as_tibble(samples)
+  out$n_cells <- as.integer(n_cells[out$sample_id])
+  if (!"aliquot" %in% names(out)) {
+    out$aliquot <- NA_character_
+  }
+  out <- out[!is.na(out$reference_id), , drop = FALSE]
+  out$meets_min_cells <- out$n_cells >= control$min_cells
+  out[
+    order(out$batch, out$reference_id, out$sample_id),
+    c(
+      "sample_id",
+      "batch",
+      "reference_id",
+      "aliquot",
+      "n_cells",
+      "meets_min_cells"
+    )
+  ]
 }
 
 #' @export
@@ -667,7 +717,11 @@ print.bn_check <- function(x, ...) {
     nrow(x$bridges),
     "non-anchor batch(es),",
     n_raw,
-    "unbridged\n"
+    "unbridged;",
+    nrow(x$cells),
+    "reference sample(s),",
+    sum(!x$cells$meets_min_cells),
+    "below min_cells\n"
   )
   print(x$bridges, ...)
   if (!is.null(x$noise)) {

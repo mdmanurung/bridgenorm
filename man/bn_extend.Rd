@@ -66,7 +66,7 @@ model <- bn_fit(
   cluster_markers = "Lin",
   grid = c(2, 1),
   seed = 1,
-  aliquot_col = "aliquot",
+  columns = bn_columns(aliquot = "aliquot"),
   control = bn_control(rlen = 20)
 )
 # Batch b3 arrives later: here a copy of b2 with M shifted by 0.3 more.

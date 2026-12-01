@@ -94,7 +94,12 @@ head(cells)
 Every batch must share a bridge donor with the anchor. `bn_check()` reports this in `$bridges`. Its `$noise` table shows how noisy each batch's bridge wells are. The least noisy batch is a good anchor.
 
 ```{r bridges}
-bn_check(cells, anchor = "b1", markers = "M", aliquot_col = "aliquot")
+bn_check(
+  cells,
+  anchor = "b1",
+  markers = "M",
+  columns = bn_columns(aliquot = "aliquot")
+)
 ```
 
 ## Fit the model
@@ -110,7 +115,7 @@ model <- bn_fit(
   cluster_markers = "Lin",
   grid = c(2, 1),
   seed = 1,
-  aliquot_col = "aliquot",
+  columns = bn_columns(aliquot = "aliquot"),
   control = bn_control(
     train_cells = 300, # this toy data has 600 cells per sample
     rlen = 50
@@ -120,7 +125,7 @@ model <- bn_fit(
 model
 ```
 
-The model stores the column names (`sample_id`, `batch` and `reference_id` by default), so `bn_apply()` finds them again. Without `population_col`, all cells form one population. A population column sets the strata of the global pre-shift and of the fallback for cells whose node has no effect.
+The model stores the column names (`sample_id`, `batch` and `reference_id` by default), so `bn_apply()` finds them again. Without `bn_columns(population = )`, all cells form one population. A population column sets the strata of the global pre-shift and of the fallback for cells whose node has no effect.
 
 ## Apply the model
 

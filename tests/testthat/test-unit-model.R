@@ -154,7 +154,7 @@ test_that(".bn_validate_any sends each model class to its own check", {
 
 test_that(".bn_set_columns stores the column names and refreezes the digest", {
   f <- u_paired_fit()$model
-  cols <- .bn_columns(
+  cols <- bn_columns(
     "sample_id",
     "batch",
     "reference_id",

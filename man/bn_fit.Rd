@@ -15,12 +15,9 @@ bn_fit(
   seed = NULL,
   target = "anchor",
   goal_batches = NULL,
-  sample_col = "sample_id",
-  batch_col = "batch",
-  reference_col = "reference_id",
-  aliquot_col = NULL,
-  population_col = NULL,
-  control = bn_control()
+  columns = bn_columns(),
+  control = bn_control(),
+  ...
 )
 }
 \arguments{
@@ -61,25 +58,19 @@ more batches whose equal-weight mean is the goal, as CytoNorm's goal
 distribution. Goal batches that are unbridged or whose reference donors
 differ from the anchor's are dropped.}
 
-\item{sample_col, batch_col, reference_col}{Columns of \code{x} with the
-sample id, the batch and the reference id.}
-
-\item{aliquot_col}{\code{NULL}, or the column with the aliquot (bridge well)
-of each reference sample. Without it all cells of one reference in one
-batch form one summary.}
-
-\item{population_col}{\code{NULL} (one population), or the column with
-population labels frozen before correction. With \code{"paired"}, effects
-are fitted per population. With \code{"node_quantile"}, effects are fitted
-per SOM node, and population labels set the batch-wide shift that a node
-without its own effect falls back to.}
+\item{columns}{Column names of \code{x}, from \code{\link{bn_columns}}.}
 
 \item{control}{Tuning settings from \code{\link{bn_control}}.}
+
+\item{...}{Not used. It catches the old \code{*_col} arguments and stops
+with a hint.}
 }
 \value{
 A frozen model: a \code{bn_node_quantile_model} or, with
   \code{method = "paired"}, a \code{bn_paired_model}. Both carry
   \code{columns} (the column names, which \code{\link{bn_apply}} reuses),
+  \code{refit} (the arguments that fit it, which
+  \code{\link{bn_evaluate}} reuses for a holdout refit),
   \code{settings}, \code{markers}, \code{transform}, \code{anchor},
   \code{software}, \code{created}, \code{parent_digest} and \code{digest}.
   Save it with \code{saveRDS()}; \code{\link{bn_apply}} checks the digest.
@@ -134,6 +125,10 @@ A batch is bridged when one of its reference samples with at least
 \code{min_cells} cells has a reference id that is also measured in the
 anchor batch. \code{\link{bn_check}} uses the same rule without
 \code{min_cells}.
+
+Check the design with \code{\link{bn_check}} first. After the fit,
+\code{\link{bn_evaluate}} scores the correction and
+\code{\link{bn_explore}} lets you try settings on a subsample.
 }
 \examples{
 # Two batches, each with two bridge wells (aliquots) of one reference donor and one study
@@ -160,7 +155,7 @@ model <- bn_fit(
   cluster_markers = "Lin",
   grid = c(2, 1),
   seed = 1,
-  aliquot_col = "aliquot",
+  columns = bn_columns(aliquot = "aliquot"),
   control = bn_control(rlen = 20)
 )
 model

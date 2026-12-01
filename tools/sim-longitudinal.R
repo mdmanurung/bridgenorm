@@ -279,7 +279,7 @@ if (args[[1]] == "run") {
       markers = MARKERS,
       anchor = BATCHES[[1]],
       transform = transform,
-      aliquot_col = "aliquot",
+      columns = bn_columns(aliquot = "aliquot"),
       ...
     )
   }

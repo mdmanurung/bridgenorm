@@ -50,8 +50,10 @@ fit_cells <- function(
     seed = seed,
     target = target,
     goal_batches = goal_batches,
-    aliquot_col = aliquot_name(samples),
-    population_col = "population",
+    columns = bn_columns(
+      aliquot = aliquot_name(samples),
+      population = "population"
+    ),
     control = bn_control(
       min_cells = min_cells,
       unbridged = unbridged,
@@ -86,8 +88,10 @@ fit_paired_cells <- function(
     method = "paired",
     target = target,
     goal_batches = goal_batches,
-    aliquot_col = aliquot_name(samples),
-    population_col = "population",
+    columns = bn_columns(
+      aliquot = aliquot_name(samples),
+      population = "population"
+    ),
     control = bn_control(min_cells = min_cells, unbridged = unbridged)
   )
 }
@@ -146,8 +150,10 @@ reference_noise_cells <- function(
     build_cells(x, samples, population, sample_ids),
     anchor = samples$batch[[1]],
     markers = markers,
-    aliquot_col = aliquot_name(samples),
-    population_col = "population",
-    min_cells = min_cells
+    columns = bn_columns(
+      aliquot = aliquot_name(samples),
+      population = "population"
+    ),
+    control = bn_control(min_cells = min_cells)
   )$noise
 }

@@ -14,7 +14,7 @@ remotes::install_github("mdmanurung/bridgenorm")
 
 ## Use
 
-`x` is one data frame with one row per cell. It holds the marker values (already transformed) and, per cell, `sample_id`, `batch` and `reference_id` (the bridge donor; `NA` for study cells). `aliquot` and a population column are optional. Name other columns with `sample_col`, `batch_col`, `reference_col`, `aliquot_col` and `population_col`.
+`x` is one data frame with one row per cell. It holds the marker values (already transformed) and, per cell, `sample_id`, `batch` and `reference_id` (the bridge donor; `NA` for study cells). `aliquot` and a population column are optional. Name other columns with `columns = bn_columns(sample =, batch =, reference =, aliquot =, population =)`.
 
 ```r
 library(bridgenorm)
@@ -69,7 +69,7 @@ Options that are off by default:
 ## Before you fit
 
 - `x` must already be on the transformed scale, for example asinh with your cofactor. `transform` only records the scale. `bn_fit()` warns when values look untransformed.
-- `population_col` sets the strata of the global pre-shift and the fallback for cells whose node has no effect. Leave it out for one population. Coarse lineage gates made before correction also work.
+- `bn_columns(population = )` sets the strata of the global pre-shift and the fallback for cells whose node has no effect. Leave it out for one population. Coarse lineage gates made before correction also work.
 - Pick the batch with the least noisy bridge samples as anchor. `bn_check()` reports bridges and noise per batch.
 - `res$actions` has one row per batch, node (or population) and marker, with what was done and why. `dplyr::count(res$actions, batch, reason_code)` is a quick check.
 - `bn_apply()` reads its columns from `model$columns` and checks the model digest. Save with `saveRDS()` and load with `readRDS()`.

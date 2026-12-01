@@ -407,6 +407,7 @@ test_that("the fitted model has the fields, settings and class of a node-quantil
       "created",
       "parent_digest",
       "digest",
+      "refit",
       "columns"
     )
   )

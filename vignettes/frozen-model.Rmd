@@ -1,8 +1,8 @@
 ---
-title: "Use case 3: Correct later batches with a frozen model"
+title: "Frozen models and late batches"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Use case 3: Correct later batches with a frozen model}
+  %\VignetteIndexEntry{Frozen models and late batches}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
@@ -11,48 +11,39 @@ vignette: >
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 3.2)
 ```
 
-Apply a frozen model to batches that arrive later, for example in an interim analysis; earlier corrections do not move.
+After this article you can save a model, correct batches that arrive later and add quantile maps for them without changing any earlier result.
 
-`bn_apply()` corrects a new batch from its own bridge wells against the anchor summaries stored in the model. It gives the batch node shifts only. `bn_extend()` adds quantile maps from the batch's bridge cells and the anchor's.
-
-## Simulate five batches
+A fitted model is frozen: its effects never change, and `bn_apply()` checks its digest. When batch 4 arrives next year, apply the saved model to it. Batches 1 to 3 keep their corrected values, so interim analyses stay valid.
 
 ```{r library}
-library(bridgenorm)
-library(dplyr)
-library(tidyr)
-library(purrr)
-library(tibble)
-library(ggplot2)
+suppressPackageStartupMessages({
+  library(bridgenorm)
+  library(dplyr)
+  library(tidyr)
+  library(purrr)
+  library(ggplot2)
+})
 
 theme_set(theme_bw(base_size = 9))
 ```
 
-Five batches each hold two bridge wells of one reference donor and two study samples. Batches b1 to b3 come first; b4 and b5 arrive later. Each batch shifts and stretches marker M by its own amount in each cell state.
+## Data
+
+Five batches each hold two bridge wells of one donor and two study samples. Batches b1 to b3 come first. Batches b4 and b5 arrive later. Each batch shifts and stretches marker `M` by its own amount in each cell state, and `truth` is the batch-free value.
 
 ```{r simulate}
 set.seed(3)
 batches <- paste0("b", 1:5)
-centre <- c(A = 2, B = 1)
-lin <- c(A = 1, B = 4)
 
 # Batch effect per batch and cell state; b1 is the anchor and has none.
-effects <- batches |>
-  set_names() |>
-  map(\(b) {
-    if (b == "b1") {
-      return(tibble(shift_A = 0, shift_B = 0, scale = 1))
-    }
-    tibble(
-      shift_A = rnorm(1, 0, 0.3),
-      shift_B = rnorm(1, 0, 0.3),
-      scale = exp(rnorm(1, 0, 0.2))
-    )
-  }) |>
-  list_rbind(names_to = "batch") |>
-  pivot_longer(c(shift_A, shift_B), names_to = "state", names_prefix = "shift_", values_to = "shift")
+effects <- tibble(batch = batches) |>
+  expand_grid(state = c("A", "B")) |>
+  mutate(
+    shift = if_else(batch == "b1", 0, rnorm(n(), 0, 0.3)),
+    scale = if_else(batch == "b1", 1, exp(rnorm(n(), 0, 0.2)))
+  )
 
-# One row per cell: 300 cells in each of two states per sample.
+# One row per cell: 300 cells per sample and state.
 sim <- expand_grid(batch = batches, role = c("ref1", "ref2", "s1", "s2")) |>
   mutate(
     sample_id = paste(role, batch, sep = "_"),
@@ -60,83 +51,81 @@ sim <- expand_grid(batch = batches, role = c("ref1", "ref2", "s1", "s2")) |>
     aliquot = if_else(startsWith(role, "ref"), role, NA_character_)
   ) |>
   expand_grid(state = c("A", "B")) |>
-  mutate(
-    draw = map(
-      state,
-      \(s) tibble(truth = rnorm(300, centre[[s]], 0.3), Lin = rnorm(300, lin[[s]], 0.2))
-    )
-  ) |>
-  unnest(draw) |>
-  left_join(effects, by = join_by(batch, state), relationship = "many-to-one") |>
-  mutate(M = unname(centre[state]) + scale * (truth - centre[state]) + shift)
+  left_join(effects, join_by(batch, state), relationship = "many-to-one") |>
+  mutate(centre = if_else(state == "A", 2, 1), lin_centre = if_else(state == "A", 1, 4)) |>
+  reframe(
+    truth = rnorm(300, centre, 0.3),
+    Lin = rnorm(300, lin_centre, 0.2),
+    M = centre + scale * (truth - centre) + shift,
+    .by = c(sample_id, batch, reference_id, aliquot, state)
+  )
 
 cells <- sim |>
   select(sample_id, batch, reference_id, aliquot, Lin, M)
-truth <- sim$truth
-study <- is.na(cells$reference_id)
 early <- cells$batch %in% c("b1", "b2", "b3")
 ```
 
-## Fit on b1 to b3
+## Fit and save
+
+Fit on the first three batches and save the model.
 
 ```{r fit}
+cols <- bn_columns(aliquot = "aliquot")
+
 fit_model <- function(x) {
   bn_fit(
-    x = x,
+    x,
     markers = c("Lin", "M"),
     anchor = "b1",
     transform = list(name = "asinh", cofactor = 5),
     cluster_markers = "Lin",
     grid = c(2, 1),
     seed = 1,
-    columns = bn_columns(aliquot = "aliquot"),
+    columns = cols,
     control = bn_control(train_cells = 300, rlen = 50)
   )
 }
+
 model <- fit_model(cells[early, ])
+interim <- bn_apply(model, cells[early, ])
+
 path <- tempfile(fileext = ".rds")
 saveRDS(model, path)
 ```
 
-## Apply the frozen model
+## Apply to later batches
 
-### Interim analysis
-
-```{r interim}
-interim <- bn_apply(model, cells[early, ])
-```
-
-### Later batches arrive
-
-Read the saved model back and apply it to all batches. Batches b4 and b5 get effects estimated from their own bridge wells.
+Read the model back and apply it to all five batches. The model has no effect for b4 and b5, so `bn_apply()` estimates one from their bridge wells against the anchor summaries stored in the model. It uses no shrinkage and gives these batches node shifts only.
 
 ```{r later}
 model <- readRDS(path)
 later <- bn_apply(model, cells)
+
 later$actions |>
   filter(batch %in% c("b4", "b5")) |>
   distinct(batch, pass, reason_code)
 ```
 
-The earlier batches keep their interim values:
+The early batches keep their interim values:
 
 ```{r unchanged}
 identical(later$x$M[early], interim$x$M)
 ```
 
-`later$model` adds the effects of the new batches. It has a new digest and records the old one as its parent, so each correction traces to the model that made it.
+`later$model` holds the effects of the new batches. It has a new digest and records the old one as `parent_digest`, so each correction traces to the model that made it. The model you read back is unchanged.
 
 ```{r lineage}
 c(parent = later$model$parent_digest, digest = later$model$digest)
 ```
 
-### Add quantile maps for the later batches
+## Add quantile maps with bn_extend()
 
-`bn_extend()` checks that the anchor's bridge cells rebuild the frozen anchor tables. It then builds quantile maps for b4 and b5 with the model's settings.
+Node shifts fix the location of a distribution but not its shape. `bn_extend()` builds the quantile maps for the new batches from their bridge cells and the anchor's, with the model's own settings. Pass a table that holds the anchor's bridge cells as used in the fit plus those of the new batches. The function rebuilds the anchor's tables from `x` and stops if they differ from the frozen ones, so a wrong anchor file is caught.
 
 ```{r extend}
 extended <- bn_extend(model, cells)
 extended$settings$extended_batches
+
 ext <- bn_apply(extended, cells)
 ext$actions |>
   filter(batch %in% c("b4", "b5"), pass == 2) |>
@@ -144,17 +133,18 @@ ext$actions |>
 identical(ext$x$M[early], interim$x$M)
 ```
 
-## Compare error
+A new batch gets quantile maps only if its bridge donors equal the anchor's. Otherwise it keeps node shifts and a warning names it. `bn_extend()` works for `method = "node_quantile"` with `target = "anchor"`. For other models, refit on all batches.
 
-The table shows the mean absolute error of study cells against their batch-free values, per batch. It compares the frozen model (node shifts for b4 and b5), the extended model (quantile maps for b4 and b5) and a refit on all five batches.
+## Compare with a refit
+
+The table gives the mean absolute error of study cells against their batch-free values, per batch. It compares the frozen model (node shifts for b4 and b5), the extended model (quantile maps) and a refit on all five batches, which would change the early batches.
 
 ```{r compare}
 refit <- bn_apply(fit_model(cells), cells)
 
 methods <- c("uncorrected", "frozen", "extended", "refit")
-corrected <- cells |>
+sim |>
   mutate(
-    truth = truth,
     uncorrected = M,
     frozen = later$x$M,
     extended = ext$x$M,
@@ -162,27 +152,13 @@ corrected <- cells |>
   ) |>
   filter(is.na(reference_id)) |>
   pivot_longer(all_of(methods), names_to = "method", values_to = "value") |>
-  mutate(method = factor(method, levels = methods))
-
-corrected |>
-  summarise(error = mean(abs(value - truth)), .by = c(method, batch)) |>
-  mutate(error = round(error, 3)) |>
+  mutate(method = factor(method, levels = methods)) |>
+  summarise(error = round(mean(abs(value - truth)), 3), .by = c(method, batch)) |>
   pivot_wider(names_from = batch, values_from = error)
 ```
 
-```{r density}
-batch_colours <- c(b1 = "black", b4 = "#E69F00", b5 = "#0072B2")
+## Advice for longitudinal studies
 
-density_data <- corrected |>
-  filter(batch %in% names(batch_colours))
-
-ggplot(density_data, aes(x = value, colour = batch)) +
-  geom_density() +
-  facet_wrap(vars(method), nrow = 1) +
-  scale_colour_manual(values = batch_colours) +
-  labs(x = "M (asinh scale)", y = "Density", colour = "Batch")
-```
-
-## Refit for the final analysis
-
-Refit on all batches for the final analysis if earlier corrections may change. The README lists further advice under [Longitudinal studies](https://github.com/mdmanurung/bridgenorm#longitudinal-studies).
+- Use one bridge lot. Drift in the bridge material reads as batch effect, and its opposite appears as a change over time in every study sample. The [comparison article](compare.html) shows this on simulated data.
+- Spread each subject's visits over batches where the design allows, and keep a batch term in downstream models. A correction lowers between-batch noise but does not remove it.
+- Refit on all batches for the final analysis if earlier corrections may change.

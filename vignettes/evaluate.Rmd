@@ -1,8 +1,8 @@
 ---
-title: "Use case 4: Check, fit, apply, evaluate and explore"
+title: "Evaluate a correction"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Use case 4: Check, fit, apply, evaluate and explore}
+  %\VignetteIndexEntry{Evaluate a correction}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
@@ -11,23 +11,24 @@ vignette: >
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 3.6)
 ```
 
-bridgenorm has eight functions that follow one lifecycle: `bn_columns()` names the columns, `bn_control()` holds the tuning settings, `bn_check()` looks at the design, `bn_fit()` fits a frozen model, `bn_apply()` corrects cells, `bn_extend()` adds late batches, `bn_evaluate()` scores the correction and `bn_explore()` tries settings in an app. This article walks through all of them on a small simulated data set. The result objects have `print()` and `autoplot()` methods.
+After this article you can score a correction on bridge and study samples, test it on held-out bridge samples and compare it with other tools.
+
+`bn_evaluate()` reports numbers and sets no thresholds. Each score below says which direction is better and what else to look at before you trust it.
 
 ```{r library}
 suppressPackageStartupMessages({
   library(bridgenorm)
   library(dplyr)
   library(tidyr)
-  library(purrr)
   library(ggplot2)
 })
 
 theme_set(theme_bw(base_size = 9))
 ```
 
-## Simulate the data
+## Data and model
 
-Two batches measure three bridge wells of three reference donors (R1 to R3) and four study samples. Marker M is shifted by +1 in batch b2, and the study samples at timepoint t2 sit 0.2 higher on M. Lin separates two cell states.
+Two batches each hold three bridge donors (R1 to R3, one well each) and four study samples. In batch b2, marker `M` is shifted by +1, and the study samples at timepoint t2 sit 0.2 higher on `M`. `Lin` separates two cell states.
 
 ```{r simulate}
 set.seed(11)
@@ -51,35 +52,8 @@ cells <- samples |>
       1 * (batch == "b2") + 0.2 * (timepoint %in% "t2"),
     .by = c(sample_id, batch, reference_id, aliquot, timepoint)
   )
-```
 
-## Check the design
-
-`bn_columns()` names the columns once. The model stores them, so later calls need no columns argument. `bn_check()` reports which batches share a reference donor with the anchor, how many cells each reference sample has and how noisy the bridge samples are.
-
-```{r check}
 cols <- bn_columns(aliquot = "aliquot")
-ctl <- bn_control(min_cells = 50, train_cells = 300, rlen = 20)
-
-chk <- bn_check(cells, anchor = "b1", markers = c("Lin", "M"), columns = cols, control = ctl)
-chk
-```
-
-```{r check-plot}
-autoplot(chk, type = "bridges")
-autoplot(chk, type = "cells")
-```
-
-The `cells` table has one row per reference sample. `meets_min_cells` states whether the sample has at least `min_cells` cells; the fit leaves samples below it out.
-
-```{r check-cells}
-chk$cells |>
-  summarise(n_samples = n(), n_below = sum(!meets_min_cells), .by = batch)
-```
-
-## Fit and apply
-
-```{r fit}
 model <- bn_fit(
   cells,
   markers = c("Lin", "M"),
@@ -89,28 +63,23 @@ model <- bn_fit(
   grid = c(2, 1),
   seed = 1,
   columns = cols,
-  control = ctl
+  control = bn_control(train_cells = 300, rlen = 20)
 )
 res <- bn_apply(model, cells)
-res
 ```
 
-```{r coverage}
-autoplot(res, type = "coverage")
-```
-
-The coverage plot shows, per batch, the share of cells that the quantile maps, only the node shift or nothing corrected.
-
-## Evaluate
-
-`bn_evaluate()` scores the correction on the bridge cells and on the study samples. It reports numbers; it sets no threshold. Held-out bridge EMD is the primary success metric. The batch variance needs the study samples' covariates.
+`bn_evaluate()` takes the original cells and the result of `bn_apply()`. `covariates` names sample-level columns that enter the variance model next to the batch.
 
 ```{r evaluate}
 ev <- bn_evaluate(cells, res, covariates = "timepoint")
 ev
 ```
 
-The bridge EMD is measured in bins of 0.1. A shift of +1 on M is about 10 bins before the correction.
+The object holds one tibble per component. The arms are `uncorrected` and `bridgenorm`.
+
+## Bridge EMD
+
+The earth mover's distance (EMD) between two batches measures how far apart their distributions of a marker are, in bins of 0.1. For each reference donor measured in two or more batches, `ev$emd` compares its cells in every pair of batches, per marker. The same donor in two batches should look alike, so 0 is a perfect match. Lower is better. Sampling noise keeps real values above 0.
 
 ```{r emd}
 ev$emd |>
@@ -119,15 +88,17 @@ ev$emd |>
 autoplot(ev, type = "emd")
 ```
 
-The variance report splits the variance of per-sample features into the batch, the covariates, a shared part and the residual.
+A shift of +1 on `M` is about 10 bins before the correction. `ev$m1` condenses the table: per reference id, the median over markers of the largest pair distance, and the median over reference ids as `overall`. Lower is better.
 
-```{r variance}
-ev$variance |>
-  filter(feature_set == "pop_median", component == "batch")
-autoplot(ev, type = "variance")
+```{r m1}
+ev$m1
 ```
 
-The in-sample EMD uses the cells the model was fitted on. With `holdout`, the model is refit without every sample of the held-out reference ids and applied to them, which is the fair test of a fit.
+These scores use the cells the model was fitted on, so they flatter the fit. Use held-out bridge samples for the primary test.
+
+## Held-out bridge samples
+
+With `holdout`, `bn_evaluate()` refits the model without every sample of the named reference ids, applies the refit to them as if they were study samples and scores them with the same EMD and M1. This is the fair test: it asks whether the correction works on bridge material it never saw. Held-out bridge EMD is the primary success metric.
 
 ```{r holdout}
 ev_held <- bn_evaluate(cells, res, holdout = "R3")
@@ -135,39 +106,81 @@ ev_held$holdout
 autoplot(ev_held, type = "holdout")
 ```
 
-The cyCombine pair of scores, the EMD reduction and the MAD score, allows a comparison with other reports (Pedersen et al. 2022). Corrected tables from other tools enter as a named list with the rows and columns of `cells`.
+`m1_uncorrected` is the starting point and `m1_refit` the result. A refit value well below the uncorrected one says the correction transfers. A refit value close to the uncorrected one says it does not. The refit model is in `ev_held$holdout_model`.
+
+A holdout needs at least one other reference donor in the fit, so it does not work with a single bridge donor. Held-out samples that you reuse over many tuning rounds stop being held out.
+
+## cyCombine scores
+
+`ev$cycombine` gives the two scores of cyCombine (Pedersen et al. 2022), computed on all cells of `x`, not on the bridge cells, so you can compare with other reports.
+
+```{r cycombine}
+ev$cycombine
+```
+
+- `emd_reduction`: the share of the between-batch EMD that the correction removed. 1 means all of it, 0 means none and a negative value means the batches moved apart. Because it uses all cells, it also counts biological differences between batches as batch effect.
+- `mad_score`: the median, over labels, batches and markers, of the absolute change in a marker's median absolute deviation. It measures how much the correction changed the spread of the data. A value near 0 means the spread was kept. A large value means the spread changed. That is expected when batches had different spreads and worth a look when they did not. Read it next to the EMD.
+
+`autoplot(ev, type = "mad")` plots each MAD before against after, with the identity line.
+
+```{r mad}
+autoplot(ev, type = "mad")
+```
+
+## Batch variance
+
+For the study samples, `ev$variance` splits the variance of per-sample features into the share explained by batch, by each covariate, by their overlap (`shared`) and by the rest (`residual`). It does this for three feature sets: marker medians per population (`pop_median`), marker medians per SOM node (`node_median`) and the share of cells per node (`node_freq`). `percent` is the share, and `delta` is its change from the uncorrected arm.
+
+```{r variance}
+ev$variance |>
+  filter(feature_set == "pop_median", component %in% c("batch", "timepoint"))
+autoplot(ev, type = "variance")
+```
+
+A good correction lowers the batch share (negative `delta`) and leaves the shares of the covariates, here the timepoint, unchanged or higher. A lower batch share together with a lower covariate share suggests that biology was removed along with the batch effect. Study samples differ by chance, so the batch share does not reach 0.
+
+## Action coverage
+
+`ev$coverage` repeats `autoplot(res)`: the share of each batch's cells that took a quantile map, a node shift or no correction. It is available for a node-quantile model. A batch with a large raw share was barely corrected, so its scores above say little about the method.
+
+```{r coverage}
+autoplot(ev, type = "coverage")
+```
+
+## Compare other tools
+
+Pass a named list of corrected cell tables instead of `res`. Each name is an arm. A table must have the rows and columns of `x`, in the same order, so cells can be compared across arms. Give `columns`, because there is no model to read them from. Tables from CytoNorm or cyCombine enter the same way, after you join their output back to the cell table.
+
+Here the second arm is the paired-shift baseline, `method = "paired"`.
 
 ```{r list}
-ev_list <- bn_evaluate(
+model_paired <- bn_fit(
   cells,
-  list(bridgenorm = res$x, cytonorm_like = mutate(res$x, M = M + 0.3)),
+  markers = c("Lin", "M"),
+  anchor = "b1",
+  transform = list(name = "asinh", cofactor = 5),
+  method = "paired",
+  columns = cols
+)
+
+ev_arms <- bn_evaluate(
+  cells,
+  list(
+    bridgenorm = res$x,
+    paired = bn_apply(model_paired, cells)$x
+  ),
   markers = c("Lin", "M"),
   columns = cols
 )
-ev_list$cycombine
-autoplot(ev_list, type = "mad")
+ev_arms$cycombine
+ev_arms$m1
 ```
 
-## Add a late batch
+Coverage and holdout need a `bn_result`, so they are `NULL` for a list.
 
-`bn_extend()` adds quantile maps for a batch measured after the fit. Earlier corrections do not change.
+## Try settings in the app
 
-```{r extend}
-late <- cells |>
-  filter(batch == "b2") |>
-  mutate(
-    sample_id = sub("b2", "b3", sample_id),
-    batch = "b3",
-    M = M + 0.3
-  )
-all_cells <- bind_rows(cells, late)
-extended <- bn_extend(model, all_cells)
-extended$settings$extended_batches
-```
-
-## Explore settings
-
-`bn_explore()` opens an app that refits on up to 5,000 cells per sample. Change the settings in the sidebar, press Refit and read the plots. The app shows the `bn_control()` call to copy into your script. The vignette does not run it.
+`bn_explore()` opens a Shiny app that refits on up to 5,000 cells per sample. Change the settings in the sidebar, press Refit and read the check, coverage, EMD and variance plots. The app prints the `bn_control()` call to copy into your script. Its numbers come from a subsample, so they differ from a full fit. This article does not run it.
 
 ```{r explore, eval = FALSE}
 shiny::runApp(bn_explore(

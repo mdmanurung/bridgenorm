@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 430" width="960" height="430" font-family="Helvetica, Arial, sans-serif" font-size="13">
+  <title>Map of the bridgenorm guide</title>
+  <desc>The chapters of the guide placed on the bridgenorm lifecycle. Chapter 3 checks the bridges with bn_check(). Chapter 4 fits and applies a correction with bn_fit() and bn_apply(). Chapter 5 evaluates it with bn_evaluate(). Chapter 6 adds late batches with bn_extend(). Chapter 7 maps to a goal distribution with bn_fit(target = "virtual"). Chapter 8 compares bridgenorm with other tools through a named list given to bn_evaluate(). Chapters 1 and 2 introduce the package and chapter 9 holds the session information and the references.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#444"/>
+    </marker>
+  </defs>
+  <rect width="960" height="430" fill="#ffffff"/>
+  <text x="20" y="26" font-weight="bold" font-size="14" fill="#222">Where each chapter sits in the lifecycle</text>
+  <rect x="20" y="40" width="920" height="40" rx="8" fill="#f5f5f5" stroke="#888" stroke-width="1.5"/>
+  <text xml:space="preserve" x="480" y="65" text-anchor="middle" fill="#333"><tspan font-weight="bold">1 Introduction</tspan> and <tspan font-weight="bold">2 Let's get started</tspan>: data requirements, installation and a quick start of the whole lifecycle</text>
+  <rect x="20" y="105" width="200" height="95" rx="8" fill="#e6f4ef" stroke="#009E73" stroke-width="2"/>
+  <circle cx="40" cy="127" r="13" fill="#009E73"/>
+  <text x="40" y="132" text-anchor="middle" font-weight="bold" fill="#fff">3</text>
+  <text x="60" y="132" font-family="Menlo, Consolas, monospace" font-weight="bold" fill="#00654a">bn_check()</text>
+  <text x="120.0" y="155" text-anchor="middle" font-size="11" fill="#333">bridges, reference cells</text>
+  <text x="120.0" y="170" text-anchor="middle" font-size="11" fill="#333">and noise, before any fit</text>
+  <text x="120.0" y="192" text-anchor="middle" font-size="11" font-weight="bold" fill="#00654a">Checking the bridges</text>
+  <rect x="260" y="105" width="200" height="95" rx="8" fill="#ede7f6" stroke="#7b5ea7" stroke-width="2"/>
+  <circle cx="280" cy="127" r="13" fill="#7b5ea7"/>
+  <text x="280" y="132" text-anchor="middle" font-weight="bold" fill="#fff">4</text>
+  <text x="300" y="132" font-family="Menlo, Consolas, monospace" font-weight="bold" fill="#4a3a6b">bn_fit()</text>
+  <text x="360.0" y="155" text-anchor="middle" font-size="11" fill="#333">bridge cells only:</text>
+  <text x="360.0" y="170" text-anchor="middle" font-size="11" fill="#333">node shifts, quantile maps</text>
+  <text x="360.0" y="192" text-anchor="middle" font-size="11" font-weight="bold" fill="#4a3a6b">Fitting a correction</text>
+  <rect x="500" y="105" width="200" height="95" rx="8" fill="#e5f0f8" stroke="#0072B2" stroke-width="2"/>
+  <circle cx="520" cy="127" r="13" fill="#0072B2"/>
+  <text x="520" y="132" text-anchor="middle" font-weight="bold" fill="#fff">4</text>
+  <text x="540" y="132" font-family="Menlo, Consolas, monospace" font-weight="bold" fill="#00507d">bn_apply()</text>
+  <text x="600.0" y="155" text-anchor="middle" font-size="11" fill="#333">every cell, study cells</text>
+  <text x="600.0" y="170" text-anchor="middle" font-size="11" fill="#333">included, toward the goal</text>
+  <text x="600.0" y="192" text-anchor="middle" font-size="11" font-weight="bold" fill="#00507d">Applying the correction</text>
+  <rect x="740" y="105" width="200" height="95" rx="8" fill="#e6f4ef" stroke="#009E73" stroke-width="2"/>
+  <circle cx="760" cy="127" r="13" fill="#009E73"/>
+  <text x="760" y="132" text-anchor="middle" font-weight="bold" fill="#fff">5</text>
+  <text x="780" y="132" font-family="Menlo, Consolas, monospace" font-weight="bold" fill="#00654a">bn_evaluate()</text>
+  <text x="840.0" y="155" text-anchor="middle" font-size="11" fill="#333">EMD, MAD, held-out</text>
+  <text x="840.0" y="170" text-anchor="middle" font-size="11" fill="#333">bridges, variance shares</text>
+  <text x="840.0" y="192" text-anchor="middle" font-size="11" font-weight="bold" fill="#00654a">Evaluating a correction</text>
+  <path d="M220,152 L258,152" stroke="#444" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <path d="M460,152 L498,152" stroke="#444" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <path d="M700,152 L738,152" stroke="#444" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <rect x="260" y="250" width="200" height="95" rx="8" fill="#ede7f6" stroke="#7b5ea7" stroke-width="2"/>
+  <circle cx="280" cy="272" r="13" fill="#7b5ea7"/>
+  <text x="280" y="277" text-anchor="middle" font-weight="bold" fill="#fff">6</text>
+  <text x="300" y="277" font-family="Menlo, Consolas, monospace" font-weight="bold" fill="#4a3a6b">bn_extend()</text>
+  <text x="360" y="300" text-anchor="middle" font-size="11" fill="#333">late batch: add its</text>
+  <text x="360" y="315" text-anchor="middle" font-size="11" fill="#333">quantile maps, keep the rest</text>
+  <text x="360" y="337" text-anchor="middle" font-size="11" font-weight="bold" fill="#4a3a6b">Frozen models</text>
+  <rect x="500" y="250" width="200" height="95" rx="8" fill="#fff4e5" stroke="#D55E00" stroke-width="2"/>
+  <circle cx="520" cy="272" r="13" fill="#D55E00"/>
+  <text x="520" y="277" text-anchor="middle" font-weight="bold" fill="#fff">7</text>
+  <text x="540" y="277" font-family="Menlo, Consolas, monospace" font-weight="bold" fill="#a34700">bn_fit(target)</text>
+  <text x="600" y="300" text-anchor="middle" font-size="11" fill="#333">goal: the mean of all</text>
+  <text x="600" y="315" text-anchor="middle" font-size="11" fill="#333">or of chosen batches</text>
+  <text x="600" y="337" text-anchor="middle" font-size="11" font-weight="bold" fill="#a34700">Goal distribution</text>
+  <rect x="740" y="250" width="200" height="95" rx="8" fill="#f5f5f5" stroke="#888888" stroke-width="2"/>
+  <circle cx="760" cy="272" r="13" fill="#888888"/>
+  <text x="760" y="277" text-anchor="middle" font-weight="bold" fill="#fff">8</text>
+  <text x="780" y="277" font-family="Menlo, Consolas, monospace" font-weight="bold" fill="#333333">bn_evaluate(list)</text>
+  <text x="840.0" y="300" text-anchor="middle" font-size="11" fill="#333">other tools as named</text>
+  <text x="840.0" y="315" text-anchor="middle" font-size="11" fill="#333">tables, simulated truth</text>
+  <text x="840.0" y="337" text-anchor="middle" font-size="11" font-weight="bold" fill="#333333">Comparison with tools</text>
+  <path d="M360,250 L360,204" stroke="#444" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <path d="M600,250 L600,204" stroke="#444" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <path d="M840,250 L840,204" stroke="#444" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <text x="20" y="262" font-size="12" font-weight="bold" fill="#222">Reading order</text>
+  <text x="20" y="282" font-size="11" fill="#555">Detect first (3), correct next (4),</text>
+  <text x="20" y="297" font-size="11" fill="#555">then evaluate (5). Chapters 6 to 8</text>
+  <text x="20" y="312" font-size="11" fill="#555">extend that path and can be read</text>
+  <text x="20" y="327" font-size="11" fill="#555">in any order.</text>
+  <rect x="20" y="370" width="920" height="40" rx="8" fill="#f5f5f5" stroke="#888" stroke-width="1.5"/>
+  <text xml:space="preserve" x="480" y="395" text-anchor="middle" fill="#333"><tspan font-weight="bold">9 Session information</tspan> and the references</text>
+</svg>

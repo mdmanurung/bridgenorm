@@ -9,7 +9,7 @@
   <rect width="960" height="440" fill="#ffffff"/>
 
   <!-- 1 Design -->
-  <text x="20" y="28" font-weight="bold" font-size="14" fill="#222">1  Design</text>
+  <text x="20" y="28" font-weight="bold" font-size="14" fill="#222">A  Design</text>
   <g>
     <rect x="20" y="45" width="90" height="240" rx="8" fill="#fff4e5" stroke="#D55E00" stroke-width="2"/>
     <text x="65" y="66" text-anchor="middle" font-weight="bold" fill="#D55E00">Batch 1</text>
@@ -48,7 +48,7 @@
   <text x="165" y="321" text-anchor="middle" font-size="11" fill="#555">Bridge differences are the batch effect.</text>
 
   <!-- 2 Lifecycle -->
-  <text x="340" y="28" font-weight="bold" font-size="14" fill="#222">2  Check, fit, apply, evaluate</text>
+  <text x="340" y="28" font-weight="bold" font-size="14" fill="#222">B  Check, fit, apply, evaluate</text>
   <path d="M310,111 L338,111" stroke="#7b5ea7" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
 
   <!-- check -->

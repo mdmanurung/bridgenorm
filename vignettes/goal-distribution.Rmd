@@ -1,8 +1,11 @@
 ---
-title: "Map to a goal distribution"
-output: rmarkdown::html_vignette
+title: "7 Mapping to a goal distribution"
+output:
+  rmarkdown::html_vignette:
+    toc: true
+    toc_depth: 3
 vignette: >
-  %\VignetteIndexEntry{Map to a goal distribution}
+  %\VignetteIndexEntry{7 Mapping to a goal distribution}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
@@ -11,15 +14,28 @@ vignette: >
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 3.2)
 ```
 
-After this article you can correct every batch toward the mean of chosen batches instead of one anchor batch.
+# 7 Mapping to a goal distribution
 
-A goal distribution keeps the scale of an earlier study, so its gates still hold. `bn_fit()` has three targets:
+What you will learn in this chapter:
+
+- the three targets of `bn_fit()` and what each one maps the batches onto;
+- how to set a goal that is the mean of chosen batches, and what happens to a batch outside it;
+- how to read the densities, the distance to the goal and the quantile maps of a goal model;
+- which caveats apply before you choose a goal.
+
+The question that we answer here is how to correct every batch toward the mean of chosen batches, instead of toward one anchor batch. A goal distribution keeps the scale of an earlier study, so its gates still hold. The data are two studies with three batches each. The instrument changed between the studies, so study 2 reads marker `M` higher, and we want all batches on the scale of study 2.
+
+`bn_fit()` has three targets.
 
 - `target = "anchor"` (default): the goal is the anchor batch.
 - `target = "virtual"`: the goal is the equal-weight mean of all batches.
 - `target = "virtual", goal_batches = <batches>`: the goal is the equal-weight mean of those batches. A goal of one batch is the anchor target, so make that batch the anchor.
 
-The anchor still sets the bridges and the map. A goal batch is dropped if it is unbridged or its bridge donors differ from the anchor's. If the anchor lies outside the goal, the goal batches must measure every bridge summary the anchor has, or `bn_fit()` stops. `method = "paired"` takes the same arguments. No benchmark shows a gain from a goal, so use one only when the design asks for it.
+The anchor still sets the bridges and the map. A goal batch is dropped if it is unbridged or its bridge donors differ from the anchor's. If the anchor lies outside the goal, the goal batches must measure every bridge summary that the anchor has, or `bn_fit()` stops. `method = "paired"` takes the same arguments. No benchmark shows a gain from a goal, so we recommend one only when the design asks for it.
+
+## 7.1 Load the data
+
+We start by loading the packages. Batches b1 to b3 (study 1) and b4 to b6 (study 2) each hold two bridge wells of one donor and two study samples. Study 2 reads marker `M` 0.6 higher in cell state A and 0.4 higher in state B, and each batch shifts and stretches `M` slightly. The goal is the mean of b4 to b6, and the anchor b1 lies outside it. The table `cells` has the columns `sample_id`, `batch`, `reference_id`, `aliquot` and the markers `Lin` and `M`.
 
 ```{r library}
 suppressPackageStartupMessages({
@@ -32,10 +48,6 @@ suppressPackageStartupMessages({
 })
 theme_set(theme_bw(base_size = 9))
 ```
-
-## Two studies
-
-Batches b1 to b3 (study 1) and b4 to b6 (study 2) each hold two bridge wells of one donor and two study samples. The instrument changed between studies, so study 2 reads marker `M` 0.6 higher in cell state A and 0.4 higher in state B, and each batch shifts and stretches `M` slightly. The goal is the mean of b4 to b6, and the anchor b1 lies outside it.
 
 ```{r simulate}
 set.seed(2)
@@ -68,9 +80,11 @@ cells <- expand_grid(batch = batches, slot = c("ref1", "ref2", "s1", "s2"), stat
   select(sample_id, batch, reference_id, aliquot, Lin, M)
 ```
 
-## Fit and apply
+## 7.2 Example: three targets
 
-Fit one model per target and stack the bridge cells before and after correction.
+### 7.2.1 Fit and apply the models
+
+We fit one model per target and stack the bridge cells before and after correction. The function `fit()` holds the settings that the three models share, and its dots pass the target. We use `train_cells = 300` and `rlen = 50` to suit the small data.
 
 ```{r fit}
 fit <- function(...) {
@@ -102,11 +116,11 @@ bridge_cells <- c(list(uncorrected = cells), map(models, \(m) bn_apply(m, cells)
   )
 ```
 
-## Density of the bridge cells
+### 7.2.2 Density of the bridge cells
 
-Each curve is one batch's bridge cells: study 1 in reds, study 2 in blues. The purple curve is the goal, the uncorrected cells of b4 to b6 with equal weight per batch. The anchor target moves batches to study 1. The mean of all batches puts them between the studies. The study 2 goal moves all batches, study 1 included, onto the purple curve.
+Let us have a look at the densities. Each curve in Figure 7.1 is one batch's bridge cells: study 1 in reds, study 2 in blues. The purple curve is the goal, the uncorrected cells of b4 to b6 with equal weight per batch.
 
-```{r density, fig.height = 5}
+```{r density, fig.height = 5, fig.cap = "Figure 7.1: **Bridge cells under three targets.** Density of marker M in the bridge cells of six batches, coloured by batch, in four panels: uncorrected, anchor target, all-batches target and study-2 target. The purple curve is the goal.", fig.alt = "Density of marker M in the bridge cells of six batches, in four panels: uncorrected, anchor target, all-batches target and study-2 target. A purple curve marks the goal, the mean of batches b4 to b6."}
 colours <- c(
   b1 = "#900002", b2 = "#E66100", b3 = "#FFB000",
   b4 = "#0046A1", b5 = "#3C9BE6", b6 = "#6FCFFF", goal = "#7209B7"
@@ -126,11 +140,13 @@ ggplot(bridge_cells, aes(M, colour = batch, group = batch)) +
   labs(x = "M (asinh scale)", y = "Density")
 ```
 
-## Distance to the goal
+From Figure 7.1, we observe that the anchor target moves the batches to study 1. The mean of all batches puts them between the studies. The study 2 goal moves all batches, study 1 included, onto the purple curve.
 
-The bars show each batch's distance to the goal, the mean absolute difference of 200 quantiles (an EMD in asinh units). Lower is closer. Only the study 2 model aims at this goal. The models were fitted on these cells, so this checks the fit; [Evaluate a correction](evaluate.html) shows held-out scoring.
+### 7.2.3 Distance to the goal
 
-```{r emd, fig.height = 2.6}
+The bars in Figure 7.2 show each batch's distance to the goal, the mean absolute difference of 200 quantiles (an EMD in asinh units). Lower is closer. Only the study 2 model aims at this goal. The models were fitted on these cells, so this checks the fit. Chapter 5 shows held-out scoring.
+
+```{r emd, fig.height = 2.6, fig.cap = "Figure 7.2: **Distance to the goal.** The distance of each batch's bridge cells to the goal, one bar per batch, in the same four panels as Figure 7.1.", fig.alt = "Bar plot of the distance of each batch to the goal in four panels. The distances are largest for the uncorrected cells and the anchor target, and smallest for the study-2 target."}
 probs <- ppoints(200)
 goal_q <- quantile(goal_cells$M, probs)
 
@@ -145,11 +161,29 @@ ggplot(to_goal, aes(batch, emd, fill = batch)) +
   labs(x = "Batch", y = "EMD to goal (asinh units of M)")
 ```
 
-## Quantile maps
+The same distances as a table, rounded to two digits, make the comparison easier to read.
 
-In each node, the study 2 model maps a batch's quantiles onto the goal's. The maps sit near the diagonal because the node shift has already moved every batch to the goal's location. They correct the remaining shape.
+```{r emd-table}
+to_goal |>
+  mutate(emd = round(emd, 2)) |>
+  pivot_wider(names_from = panel, values_from = emd)
+```
 
-```{r quantile-maps, fig.height = 3.4}
+```{r emd-values, include = FALSE}
+# One value when the batches agree, else "low to high".
+rng <- \(p, b) {
+  r <- unique(range(round(to_goal$emd[to_goal$panel == p & to_goal$batch %in% b], 2)))
+  paste(r, collapse = " to ")
+}
+```
+
+From the numerical output, the uncorrected distances are `r rng("uncorrected", goal)` for the goal batches b4 to b6 and `r rng("uncorrected", c("b1", "b2", "b3"))` for b1 to b3. The anchor target leaves `r rng("anchor", batches)` for every batch, because all batches sit on the scale of study 1. The mean of all batches leaves `r rng("all_batches", batches)`, and the study 2 target leaves `r rng("study2", batches)`. These criteria are subjective. A small distance to the goal says that the batches reached it, and it says nothing about whether the goal was the right one to choose.
+
+### 7.2.4 Quantile maps
+
+In each node, the study 2 model maps a batch's quantiles onto the goal's. In Figure 7.3 we plot the stored quantiles of each batch against those of the goal, per node. The maps sit near the diagonal because the node shift has already moved every batch to the goal's location. They correct the remaining shape.
+
+```{r quantile-maps, fig.height = 3.4, fig.cap = "Figure 7.3: **Quantile maps of the study-2 model.** The quantiles of M in each batch against the quantiles of the goal, one panel per SOM node, coloured by batch. The dashed line is the diagonal.", fig.alt = "Quantile maps per SOM node: quantiles of M in each batch against the quantiles of the goal, with a dashed diagonal. The curves lie close to the diagonal."}
 node_q <- models$study2$quantiles |>
   map(\(tab) tab[, "M"]) |>
   enframe(name = "key", value = "q") |>
@@ -174,3 +208,23 @@ node_q |>
   coord_equal() +
   labs(x = "Batch quantiles of M (asinh scale)", y = "Goal quantiles of M (asinh scale)")
 ```
+
+From Figure 7.3, we observe that the curves of the six batches follow each other in each node, and that the maps are close to the diagonal.
+
+## 7.3 Take a detour: caveats of a goal
+
+We will look at three caveats of a goal distribution.
+
+1. No benchmark shows a gain from a goal, so use one only when the design asks for it.
+2. The goal batches must be bridged to the anchor with the anchor's donors. A goal batch that is unbridged or has other donors is dropped.
+3. The distances above come from the cells that the models were fitted on. They check the fit, not the transfer to new material, so score a goal model on held-out bridge samples as in chapter 5.
+
+> **Note:** `shrink_k = "eb"` does not combine with `target = "virtual"`.
+
+## 7.4 FAQ
+
+**What if the anchor lies outside the goal?** The anchor still sets the bridges and the map. The goal batches must then measure every bridge summary that the anchor has, or `bn_fit()` stops.
+
+**Can the goal be a single batch?** Yes, and that is the anchor target: make that batch the anchor.
+
+**Next:** chapter 8 compares bridgenorm with CytoNorm and cyCombine on simulated data.

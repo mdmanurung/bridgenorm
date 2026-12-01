@@ -1,0 +1,37 @@
+---
+title: "9 Session information and references"
+output:
+  rmarkdown::html_vignette:
+    toc: true
+    toc_depth: 2
+vignette: >
+  %\VignetteIndexEntry{9 Session information and references}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+# 9 Session information
+
+This chapter records the version of the package and of the R session that built the guide, and it lists the references.
+
+## 9.1 bridgenorm version
+
+```{r version}
+packageVersion("bridgenorm")
+```
+
+## 9.2 Session info
+
+```{r session}
+sessionInfo()
+```
+
+# References
+
+Chernozhukov V, Fernandez-Val I, Galichon A (2010). Quantile and probability curves without crossing. *Econometrica* 78:1093-1125.
+
+Pedersen CB et al. (2022). cyCombine allows for robust integration of single-cell cytometry datasets within and across technologies. *Nature Communications*. <https://doi.org/10.1038/s41467-022-29383-5>
+
+Van Gassen S et al. (2020). CytoNorm: a normalization algorithm for cytometry data. *Cytometry Part A*. <https://doi.org/10.1002/cyto.a.23904>
+
+Wehrens R, Kruisselbrink J (2018). Flexible self-organizing maps in kohonen 3.0. *Journal of Statistical Software* 87(7):1-18. <https://doi.org/10.18637/jss.v087.i07>

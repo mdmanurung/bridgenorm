@@ -13,38 +13,40 @@ bn_columns(
 )
 }
 \arguments{
-\item{sample}{Column with the sample id.}
+\item{sample}{Column with the sample id. Default \code{"sample_id"}.}
 
-\item{batch}{Column with the batch.}
+\item{batch}{Column with the batch. Default \code{"batch"}.}
 
-\item{reference}{Column with the reference id, the bridge donor (\code{NA}
-for study cells).}
+\item{reference}{Column with the reference id, the bridge donor; \code{NA} for
+study cells. Default \code{"reference_id"}.}
 
-\item{aliquot}{\code{NULL}, or the column with the aliquot (bridge well) of
-each reference sample. Without it all cells of one reference in one batch
-form one summary.}
+\item{aliquot}{\code{NULL} (default), or the column with the aliquot, the
+bridge well. Without it, all cells of one reference id in one batch form one
+summary.}
 
-\item{population}{\code{NULL} (one population), or the column with
-population labels frozen before correction. With \code{"paired"}, effects
-are fitted per population. With \code{"node_quantile"}, effects are fitted
-per SOM node, and population labels set the batch-wide shift that a node
-without its own effect falls back to.}
+\item{population}{\code{NULL} (default, one population), or the column with
+population labels that were fixed before correction. A paired model fits one
+effect per population. A node-quantile model fits effects per SOM node, and
+the labels set the batch-wide shift that a node without its own effect falls
+back to.}
 }
 \value{
-A list of class \code{bn_columns} with one element per argument.
+A list of class \code{bn_columns} with the elements \code{sample},
+  \code{batch}, \code{reference}, \code{aliquot} and \code{population}. The
+  last two are \code{NULL} when unused.
 }
 \description{
 Say once which columns of your cell table hold the sample id, the batch, the
-reference id and, optionally, the aliquot and the population.
-\code{\link{bn_check}}, \code{\link{bn_fit}} and \code{\link{bn_evaluate}}
-take the result as \code{columns}. A model stores it
-(\code{model$columns}), so \code{\link{bn_apply}} and \code{\link{bn_extend}}
-need no columns argument.
+reference id and, optionally, the aliquot and the population. Pass the result
+as \code{columns} to \code{\link{bn_check}}, \code{\link{bn_fit}},
+\code{\link{bn_evaluate}} and \code{\link{bn_explore}}. A fitted model stores
+it as \code{model$columns}, so \code{\link{bn_apply}} and
+\code{\link{bn_extend}} need no columns argument.
 }
 \examples{
 bn_columns(aliquot = "aliquot")
 }
 \seealso{
-\code{\link{bn_control}}, \code{\link{bn_check}},
-  \code{\link{bn_fit}}, \code{\link{bn_evaluate}}
+\code{\link{bn_control}} for the tuning settings,
+  \code{\link{bn_check}} to look at the bridges next, \code{\link{bn_fit}}.
 }

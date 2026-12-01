@@ -1,18 +1,23 @@
 # bridgenorm 1.0.0
 
-First release. Eight functions follow one lifecycle: set up, check, fit, apply, extend, evaluate, explore.
+First release. bridgenorm corrects cytometry batch effects with bridge samples. Eight functions follow one lifecycle: set up, check, fit, apply, extend, evaluate, explore.
 
 ## Functions
 
-* `bn_columns()` names the columns of the cell table once (`sample`, `batch`, `reference`, `aliquot`, `population`). A model stores them, so `bn_apply()` and `bn_extend()` need no columns argument.
+* `bn_columns()` names the columns of the cell table once. A model stores them, so `bn_apply()` and `bn_extend()` need no columns argument.
 * `bn_control()` holds the tuning settings of `bn_fit()`. `bn_check()` reads `min_cells` from it.
-* `bn_check()` reports the bridges, the cells of every reference sample and the bridge noise per batch, to help you choose the anchor before the fit.
-* `bn_fit()` fits a SOM-node paired shift and per-node quantile maps from bridge cells only. `method = "paired"` fits a paired-shift baseline. The model keeps the arguments of its fit, so it can be refit.
-* `bn_apply()` corrects cells with a frozen model and reports every action. New batches with a bridge sample get node shifts.
+* `bn_check()` reports bridges, reference cells and bridge noise per batch, to help you choose the anchor before the fit.
+* `bn_fit()` fits a SOM-node paired shift and per-node quantile maps from bridge cells only. `method = "paired"` fits a paired-shift baseline. `target = "virtual"` maps to the mean of all batches or of chosen `goal_batches`. The model keeps the arguments of its fit, so it can be refit.
+* `bn_apply()` corrects cells with a frozen model and reports every action. A new batch with a bridge sample gets node shifts.
 * `bn_extend()` adds quantile maps for batches measured after the fit. Earlier corrections do not change.
-* `bn_evaluate()` scores a correction before and after. It reports the bridge EMD and M1 per reference id, the cyCombine EMD reduction and MAD score, the variance shares of batch and covariates in three feature sets, and the action coverage. `holdout` refits without chosen reference ids and scores them as held-out bridge samples, the primary success metric. A named list of corrected tables compares other tools.
+* `bn_evaluate()` scores a correction before and after: bridge EMD and M1 per reference id, the cyCombine EMD reduction and MAD score, variance shares of batch and covariates in three feature sets, and action coverage. `holdout` refits without chosen reference ids and scores them as held-out bridge samples, the primary success metric. A named list of corrected tables compares other tools.
 * `bn_explore()` opens a Shiny app that refits on a subsample and shows the check, coverage, EMD and variance plots, with the `bn_control()` call to copy.
-* `autoplot()` methods for `bn_check`, `bn_result` and `bn_evaluation` draw ggplot2 plots with `theme_bw()`. ggplot2, shiny and bslib are suggested packages.
+* `autoplot()` methods for `bn_check`, `bn_result` and `bn_evaluation` draw ggplot2 plots. ggplot2, shiny and bslib are suggested packages.
+
+## Documentation
+
+* Six articles follow one reading path: Get started, Check your bridges, Evaluate a correction, Frozen models and late batches, Map to a goal distribution, and Compare with CytoNorm and cyCombine.
+* The compare article states the measured trade-off. On simulated data CytoNorm leaves a lower held-out bridge EMD in most replicates, and bridgenorm is closer to the simulated truth in 15 to 21 of 30.
 
 ## Speed
 

@@ -2,7 +2,7 @@
 % Please edit documentation in R/api.R
 \name{bn_fit}
 \alias{bn_fit}
-\title{Fit a frozen batch-correction model from bridge samples}
+\title{Fit a frozen correction model from bridge cells}
 \usage{
 bn_fit(
   x,
@@ -21,114 +21,127 @@ bn_fit(
 )
 }
 \arguments{
-\item{x}{Data frame with one row per cell and transformed marker values.
-Per cell it also holds the sample id, the batch and the reference id (the
-bridge donor; \code{NA} for study cells), and optionally the aliquot and
-the population. Batch, reference id and aliquot must be constant within a
-sample.}
+\item{x}{Data frame with one row per cell. It holds the transformed marker
+values, the sample id, the batch, the reference id (the bridge donor;
+\code{NA} for study cells) and optionally the aliquot and the population.
+Batch, reference id and aliquot must be constant within a sample.}
 
 \item{markers}{Marker columns to correct.}
 
-\item{anchor}{The batch that defines the target scale.}
+\item{anchor}{The batch that sets the target scale and the bridges.}
 
 \item{transform}{\code{list(name = "asinh", cofactor = <number>)}: the scale
-\code{x} is on. It is recorded, never applied.}
+that \code{x} is on. It is recorded and never applied.}
 
-\item{method}{\code{"node_quantile"} (default) or \code{"paired"}; see
-Details.}
+\item{method}{\code{"node_quantile"} (default) or \code{"paired"}; see Details.}
 
-\item{cluster_markers}{Markers that define cell state for the SOM. Each must
-be one of \code{markers}, so the map sees shifted values. Required for
-\code{"node_quantile"}.}
+\item{cluster_markers}{Markers that define cell states on the SOM. Each must be
+one of \code{markers}, so the map sees shifted values. Required for
+\code{"node_quantile"}, with no default.}
 
-\item{grid}{SOM grid as \code{c(xdim, ydim)}. Required for
-\code{"node_quantile"}.}
+\item{grid}{SOM size as \code{c(xdim, ydim)}. Required for
+\code{"node_quantile"}, with no default.}
 
-\item{seed}{Seed for the training-cell draw and the SOM. Required for
-\code{"node_quantile"}.}
+\item{seed}{Whole number that seeds the training-cell draw and the SOM.
+Required for \code{"node_quantile"}, with no default.}
 
-\item{target}{\code{"anchor"} corrects every batch to the anchor batch.
-\code{"virtual"} corrects every batch, the anchor included, to a virtual
-reference: per reference summary and per SOM node, the equal-weight mean
-over batches. The anchor still sets the bridges and the map. Not combined
+\item{target}{\code{"anchor"} (default) or \code{"virtual"}; see Details. The
+anchor still sets the bridges and the map. \code{"virtual"} does not combine
 with \code{shrink_k = "eb"}.}
 
-\item{goal_batches}{\code{NULL}, or with \code{target = "virtual"} two or
-more batches whose equal-weight mean is the goal, as CytoNorm's goal
-distribution. Goal batches that are unbridged or whose reference donors
-differ from the anchor's are dropped.}
+\item{goal_batches}{\code{NULL} (default), or with \code{target = "virtual"} two
+or more batches whose equal-weight mean is the goal. A goal batch that is
+unbridged or whose reference donors differ from the anchor's is dropped.}
 
-\item{columns}{Column names of \code{x}, from \code{\link{bn_columns}}.}
+\item{columns}{Names of the columns of \code{x}, from \code{\link{bn_columns}}.}
 
 \item{control}{Tuning settings from \code{\link{bn_control}}.}
 
-\item{...}{Not used. It catches the old \code{*_col} arguments and stops
-with a hint.}
+\item{...}{Not used. It catches the old \code{*_col} arguments and stops with a
+hint.}
 }
 \value{
-A frozen model: a \code{bn_node_quantile_model} or, with
-  \code{method = "paired"}, a \code{bn_paired_model}. Both carry
-  \code{columns} (the column names, which \code{\link{bn_apply}} reuses),
-  \code{refit} (the arguments that fit it, which
-  \code{\link{bn_evaluate}} reuses for a holdout refit),
-  \code{settings}, \code{markers}, \code{transform}, \code{anchor},
-  \code{software}, \code{created}, \code{parent_digest} and \code{digest}.
-  Save it with \code{saveRDS()}; \code{\link{bn_apply}} checks the digest.
+A frozen model of class \code{bn_node_quantile_model}, or with
+  \code{method = "paired"} of class \code{bn_paired_model}. Both also have class
+  \code{bn_model}. Parts both share:
+  \describe{
+    \item{\code{columns}}{The column names. \code{\link{bn_apply}} reuses them.}
+    \item{\code{refit}}{The arguments of the fit. \code{\link{bn_evaluate}}
+      reuses them for a holdout refit.}
+    \item{\code{settings}, \code{markers}, \code{transform}, \code{anchor}}{What
+      the fit used.}
+    \item{\code{software}, \code{created}}{Package versions and time of the fit.}
+    \item{\code{parent_digest}, \code{digest}}{The digest of the model this one
+      extends (\code{NA} for a new fit) and its own digest.}
+  }
+  A node-quantile model also holds \code{pass1}, \code{pass2},
+  \code{quantiles} and \code{target_curve}. A paired model holds \code{bridges},
+  \code{effects}, \code{targets} and \code{excluded}. Save a model with
+  \code{saveRDS()}.
 }
 \description{
-Bridge samples are reference material from the same donor, measured in
-every batch. \code{bn_fit()} estimates each batch's technical effect from
-its bridge cells only. Study cells in \code{x} never enter the fit.
-\code{\link{bn_apply}} corrects cells with the returned frozen model.
+\code{bn_fit()} estimates each batch's technical effect from its bridge cells
+and maps every batch onto an anchor batch. A bridge sample is reference
+material from one donor, measured in every batch. Study cells in \code{x}
+never enter the fit. The returned model is frozen: \code{\link{bn_apply}}
+corrects cells with it and checks its digest.
 }
 \details{
 \strong{\code{method = "node_quantile"}} (default). A batch effect can change
 the shape of a marker's distribution within a cell state, not only its
-location. All steps use reference cells only:
+location. The fit uses reference cells only and works in four steps.
 \enumerate{
-  \item Pass 1: cells are assigned to the nodes of a self-organising map
-    (SOM) trained on \code{cluster_markers}. A paired shift is fitted per
-    batch and node and applied to the reference cells.
-  \item Pass 2: the same on the pass-1 cells. Its node shifts cover cells
-    that pass 2 cannot map by quantiles.
-  \item For each (batch, pass-2 node) with at least \code{min_cells}
-    reference cells pooled over its reference samples, in a batch whose
-    reference donors are exactly the anchor's, the quantiles of every marker
-    at \code{quantile_probs} (\code{stats::quantile()}, type 7) are stored.
-  \item Shrinkage: each non-anchor node table is pulled toward what the
-    batch-wide map predicts for the node. The map is built from all the
-    batch's pass-1 reference cells and the anchor's. The weight on the
-    node's own quantiles is \eqn{n / (n + shrink_k)}, with \eqn{n} the
-    batch's reference cells in the node (see \code{\link{bn_control}}).
-    Each column of a shrunk table is then sorted (rearrangement;
-    Chernozhukov, Fernandez-Val and Galichon 2010).
+  \item Pass 1 assigns cells to the nodes of a self-organising map (SOM)
+    trained on \code{cluster_markers}. It fits a paired shift per batch and
+    node and applies it to the reference cells.
+  \item Pass 2 repeats this on the pass-1 cells. Its node shifts cover cells
+    that cannot be mapped by quantiles.
+  \item For each (batch, pass-2 node) with at least \code{min_cells} reference
+    cells pooled over its reference samples, in a batch whose reference donors
+    are exactly the anchor's, the fit stores the quantiles of every marker at
+    \code{quantile_probs} (\code{stats::quantile()}, type 7).
+  \item Each non-anchor node table is pulled toward what the batch-wide map
+    predicts for the node. The map comes from all the batch's pass-1 reference
+    cells and the anchor's. The weight on the node's own quantiles is
+    \eqn{n / (n + shrink_k)}, with \eqn{n} the batch's reference cells in the
+    node (see \code{\link{bn_control}}). Each column of a shrunk table is then
+    sorted, which is the rearrangement of Chernozhukov, Fernandez-Val and
+    Galichon (2010).
 }
-At apply time, pass 1 is applied and each cell goes to its nearest pass-2
-node. If the cell's batch and the anchor both have quantiles in that node,
-each marker value is mapped by linear interpolation from the batch's
-quantiles to the anchor's. Beyond the outer quantiles it moves by the
-difference of the outer quantiles. Other cells take the pass-2 node shift.
-A batch whose reference donors differ from the anchor's has no quantiles,
-because pooled distributions of different donors differ by biology. It
-takes the pass-2 node shift if it is bridged and stays raw if not.
+At apply time, pass 1 is applied and each cell goes to its nearest pass-2 node.
+If the cell's batch and the anchor both have quantiles there, each marker value
+is mapped by linear interpolation from the batch's quantiles to the anchor's.
+Beyond the outer quantiles it moves by the difference of the outer quantiles.
+Other cells take the pass-2 node shift. A batch whose reference donors differ
+from the anchor's has no quantiles, because pooled distributions of different
+donors differ by biology. It takes the node shift if it is bridged and stays
+raw if not.
 
-\strong{\code{method = "paired"}}. The baseline every bridgenorm model must
+\strong{\code{method = "paired"}} is the baseline every bridgenorm model should
 beat. For each batch, population and marker, the effect is the mean over the
-references shared with the anchor of (reference summary in the batch minus
-the same reference's summary in the anchor). Reference summaries are
-equal-weight means of aliquot means, and nothing is shrunk. \code{se_donor}
-is the SD of the paired differences over references divided by the square
-root of their number. This method fits no map, so leave out
-\code{cluster_markers}, \code{grid} and \code{seed}.
+references shared with the anchor of the reference's summary in the batch minus
+its summary in the anchor. A reference summary is the equal-weight mean of its
+aliquot means, and nothing is shrunk. \code{se_donor} is the SD of the paired
+differences over references divided by the square root of their number. This
+method fits no map, so leave out \code{cluster_markers}, \code{grid} and
+\code{seed}, and leave the node-only settings of \code{\link{bn_control}} at
+their defaults.
 
-A batch is bridged when one of its reference samples with at least
-\code{min_cells} cells has a reference id that is also measured in the
-anchor batch. \code{\link{bn_check}} uses the same rule without
-\code{min_cells}.
+\strong{Bridged batch.} A batch is bridged when one of its reference samples
+with at least \code{min_cells} cells has a reference id that the anchor batch
+also measures. \code{\link{bn_check}} applies the same rule without
+\code{min_cells}. A bridged batch whose donors are not exactly the anchor's
+gets node shifts only, and \code{bn_fit()} warns which batch.
 
-Check the design with \code{\link{bn_check}} first. After the fit,
-\code{\link{bn_evaluate}} scores the correction and
-\code{\link{bn_explore}} lets you try settings on a subsample.
+\strong{Targets.} \code{target = "anchor"} maps every batch onto the anchor.
+\code{target = "virtual"} maps every batch, the anchor included, onto a virtual
+reference: per reference summary and per SOM node, the equal-weight mean over
+batches. \code{goal_batches} restricts that mean to chosen batches, as the goal
+distribution of CytoNorm does.
+
+Run \code{\link{bn_check}} before the fit. After it, \code{\link{bn_evaluate}}
+scores the correction and \code{\link{bn_explore}} lets you try settings on a
+subsample.
 }
 \examples{
 # Two batches, each with two bridge wells (aliquots) of one reference donor and one study
@@ -160,8 +173,16 @@ model <- bn_fit(
 )
 model
 }
+\references{
+Chernozhukov V, Fernandez-Val I, Galichon A. 2010. Quantile and probability
+curves without crossing. Econometrica 78:1093-1125.
+
+Van Gassen S et al. 2020. CytoNorm: a normalization algorithm for cytometry
+data. Cytometry A. \doi{10.1002/cyto.a.23904}
+}
 \seealso{
-\code{\link{bn_columns}}, \code{\link{bn_control}},
-  \code{\link{bn_check}}, \code{\link{bn_apply}},
-  \code{\link{bn_extend}}, \code{\link{bn_evaluate}}
+\code{\link{bn_columns}} and \code{\link{bn_control}} to set up,
+  \code{\link{bn_check}} before the fit, \code{\link{bn_apply}} to correct
+  cells, \code{\link{bn_extend}} for late batches and
+  \code{\link{bn_evaluate}} to score the result.
 }

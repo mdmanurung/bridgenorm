@@ -14,7 +14,9 @@
 \method{autoplot}{bn_evaluation}(object, type = c("emd", "variance", "coverage", "holdout", "mad"), ...)
 }
 \arguments{
-\item{object}{A \code{bn_check}, \code{bn_result} or \code{bn_evaluation}.}
+\item{object}{A \code{bn_check} from \code{\link{bn_check}}, a \code{bn_result}
+from \code{\link{bn_apply}} or a \code{bn_evaluation} from
+\code{\link{bn_evaluate}}.}
 
 \item{type}{The plot to draw; see Details. The first value is the default.}
 
@@ -24,26 +26,26 @@
 A ggplot object.
 }
 \description{
-\code{\link[ggplot2]{autoplot}} methods for the result objects of the
-lifecycle. Each takes \code{type} and returns a ggplot with
+\code{\link[ggplot2]{autoplot}} methods for the three result objects of the
+lifecycle. Each takes \code{type} and returns a ggplot built with
 \code{ggplot2::theme_bw()}, so you can add layers and scales. They need the
 ggplot2 package.
 }
 \details{
+Plot types by object:
 \describe{
-  \item{\code{bn_check}}{\code{"bridges"}: a tile per batch and reference
-    id, filled by the cells measured (grey: not measured).
-    \code{"noise"}: \code{loo_z} per batch and marker.
-    \code{"cells"}: cells per reference sample with the \code{min_cells}
-    line.}
-  \item{\code{bn_result}}{\code{"coverage"}: the share of each batch's cells
-    by final action (see \code{\link{bn_evaluate}}).}
-  \item{\code{bn_evaluation}}{\code{"emd"}: bridge EMD per marker, batch
-    pair and arm, one panel per reference id. \code{"variance"}: percent of
-    variance per component, arm and feature set. \code{"coverage"}: as for a
+  \item{\code{bn_check}}{\code{"bridges"} (default): a tile per batch and
+    reference id, filled by the cells measured; grey means not measured.
+    \code{"noise"}: \code{loo_z} per batch and marker. \code{"cells"}: cells per
+    reference sample, with the \code{min_cells} line.}
+  \item{\code{bn_result}}{\code{"coverage"} (default): the share of each batch's
+    cells by final action; see \code{\link{bn_evaluate}}.}
+  \item{\code{bn_evaluation}}{\code{"emd"} (default): bridge EMD per marker,
+    batch pair and arm, one panel per reference id. \code{"variance"}: percent
+    of variance per component, arm and feature set. \code{"coverage"}: as for a
     \code{bn_result}. \code{"holdout"}: M1 of the held-out reference ids,
-    uncorrected and refit. \code{"mad"}: the MAD of each label, batch and
-    marker before and after the correction, with the identity line.}
+    uncorrected and refit. \code{"mad"}: the MAD of each label, batch and marker
+    before and after the correction, with the identity line.}
 }
 }
 \examples{
@@ -69,6 +71,7 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
 }
 }
 \seealso{
-\code{\link{bn_check}}, \code{\link{bn_apply}},
-  \code{\link{bn_evaluate}}
+\code{\link{bn_check}}, \code{\link{bn_apply}} and
+  \code{\link{bn_evaluate}} make the objects. \code{\link{bridgenorm-print}}
+  prints them.
 }

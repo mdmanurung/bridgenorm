@@ -3,135 +3,137 @@
 # The three feature sets of the batch-variance report; see .bn_variance_sets().
 .bn_feature_sets <- c("pop_median", "node_median", "node_freq")
 
-#' Evaluate a correction
+#' Score a correction on bridge and study samples
 #'
-#' Scores a correction on the bridge samples and on the study samples. The
-#' held-out bridge EMD (see Holdout) is the primary success metric. The function
-#' reports numbers and draws plots (\code{\link[ggplot2]{autoplot}}); it sets no
-#' threshold and raises no flag. For a walk-through, see the article
-#' \dQuote{Evaluate a correction}.
+#' \code{bn_evaluate()} compares the corrected cells with the uncorrected ones.
+#' Bridge scores say how well bridge samples of the same donor line up across
+#' batches. Variance scores say how much of the variation between study samples
+#' batch still explains. The held-out bridge EMD, from \code{holdout}, is the
+#' primary success metric. The function reports numbers and sets no threshold or
+#' flag. Plot the parts with \code{\link[ggplot2]{autoplot}}; see
+#' \code{\link{bridgenorm-autoplot}}. The article "Evaluate a correction" walks
+#' through each part.
 #'
 #' @details
 #' \strong{Arms.} \code{"uncorrected"} is \code{x} itself. With a
-#' \code{bn_result} the other arm is \code{"bridgenorm"}. With a named
-#' list of corrected cell tables (for example from CytoNorm), each list name is
-#' an arm. A corrected table has the rows and the columns of \code{x}, so that
-#' arms can be compared cell by cell.
+#' \code{bn_result}, the other arm is \code{"bridgenorm"}. With a named list of
+#' corrected cell tables, for example from CytoNorm, each list name is an arm. A
+#' corrected table has the rows and columns of \code{x}, so arms compare cell by
+#' cell.
 #'
-#' \strong{Bridge EMD} (\code{emd}, \code{m1}). The earth mover's distance
-#' between two batches is the distance between their marker distributions,
-#' counted in bins. The cells being compared set the range: bins of width 0.1
-#' run from \code{floor(min) - 0.1} to \code{ceiling(max) + 0.1} over all
-#' markers. Each batch's cells are binned per marker with the rule of
-#' \code{graphics::hist} (right-closed, lowest value included) and the distance
-#' is the sum over bins of the absolute difference of the cumulative bin
-#' masses. It equals \code{cyCombine::compute_emd(binSize = 0.1)} with one cell
-#' label, up to the single-precision rounding of that function (about 1e-6). A
-#' batch without cells gives \code{NA}. The in-sample bridge EMD uses reference
-#' cells only (rows with a reference id). For each reference id measured in two
-#' or more batches, all its cells in a batch form one distribution, and every
-#' pair of those batches is compared, per marker. The range comes from that
-#' arm's cells of that reference id. \code{m1} is the median over markers of
-#' the largest pair distance, as the held-out scoring of the benchmark
-#' experiments does per held-out well. It is given per reference id and as
-#' \code{overall}, the median over reference ids.
+#' \strong{Bridge EMD} (\code{emd}, \code{m1}). The earth mover's distance (EMD)
+#' between two batches is the distance between their distributions of a marker,
+#' counted in bins. The cells being compared set the range: bins of width 0.1 run
+#' from \code{floor(min) - 0.1} to \code{ceiling(max) + 0.1} over all markers.
+#' Each batch's cells are binned per marker with the rule of
+#' \code{graphics::hist} (right-closed, lowest value included). The distance is
+#' the sum over bins of the absolute difference of the cumulative bin masses. It
+#' equals \code{cyCombine::compute_emd(binSize = 0.1)} with one cell label, up to
+#' that function's single-precision rounding (about 1e-6). A batch without cells
+#' gives \code{NA}. The in-sample bridge EMD uses reference cells only. For each
+#' reference id measured in two or more batches, all its cells in a batch form one
+#' distribution, and every pair of those batches is compared per marker. The range
+#' comes from that arm's cells of that reference id. \code{m1} is the median over
+#' markers of the largest pair distance, the held-out scoring of the benchmark
+#' experiments. It is given per reference id and as \code{overall}, the median over
+#' reference ids. Lower is better for both.
 #'
-#' \strong{cyCombine scores} (\code{cycombine}, \code{mad}). The held-out
-#' bridge EMD above is the primary success metric (Van Gassen et al. 2020,
-#' Cytometry A, \doi{10.1002/cyto.a.23904}). For comparison with other
-#' reports, \code{cycombine} gives the pair of scores of Pedersen et al. 2022
-#' (Nat Commun, \doi{10.1038/s41467-022-29383-5}) per corrected arm, computed on
-#' all cells of \code{x}. \code{emd_reduction} is
+#' \strong{cyCombine scores} (\code{cycombine}, \code{mad}). These follow Pedersen
+#' et al. (2022) and use all cells of \code{x}, so you can compare with other
+#' reports. \code{emd_reduction} is
 #' \code{sum(uncorrected - corrected) / sum(uncorrected)} of the EMD over batch
-#' pairs and markers of all cells per batch (one label), after dropping pairs
-#' whose EMD is below \code{emd_limit} both before and after;
-#' \code{cyCombine::evaluate_emd()} rounds it to two digits and this function
-#' does not. \code{mad_score} is the median over label, batch and marker of
+#' pairs and markers, with all cells of a batch as one label, after dropping pairs
+#' whose EMD is below \code{emd_limit} both before and after. Higher is better.
+#' \code{cyCombine::evaluate_emd()} rounds it to two digits; this function does
+#' not. \code{mad_score} is the median over label, batch and marker of
 #' \code{abs(mad(uncorrected) - mad(corrected))} (\code{stats::mad}), with no
-#' filter, as \code{cyCombine::evaluate_mad()}; the label is the population
-#' column, or \code{"all"}. Both are checked against cyCombine 0.3.0 in the
-#' test suite. \code{mad} holds the MAD per arm, label, batch and marker.
+#' filter, as \code{cyCombine::evaluate_mad()}. The label is the population column,
+#' or \code{"all"}. A value near 0 means the spread was kept. Both scores are
+#' checked against cyCombine 0.3.0 in the test suite. \code{mad} holds the MAD per
+#' arm, label, batch and marker.
 #'
-#' \strong{Batch variance} (\code{variance}, \code{features}). Study samples
-#' (no reference id) with a batch and complete \code{covariates} give one row
-#' per sample and one column per feature, in three feature sets: marker
-#' medians per sample and population label (\code{pop_median}; one label
-#' \code{"all"} without a population column), marker medians per sample and
-#' node of one shared 5 x 5 self-organising map (\code{node_median}), and the
-#' share of each sample's cells in each node (\code{node_freq}). The map is
-#' trained on the uncorrected cells of all samples, bridges included, on up to
-#' 500 cells per sample, standardised, \code{rlen = 100}, with \code{set.seed(seed)}
-#' before the cell draw and before \code{kohonen::som()}. Every arm's study
-#' cells go to the nearest node of that map, using the uncorrected scaling.
-#' \code{node_freq} pads a node an arm does not reach with 0. The other sets
-#' drop every feature that is missing in any arm; \code{features} counts the
-#' features kept. Per feature, the model \code{~ batch + covariates} (every
-#' term a factor with sorted levels) splits the total sum of squares (TSS)
-#' into Type II sums of squares per term, the \code{shared} part
-#' (TSS minus the terms minus the residual) and the \code{residual}. The
-#' fraction of each component is the mean over features with a finite TSS above
-#' 0 of its share of TSS, shown as \code{percent}. \code{delta} is the percent
-#' minus that of \code{"uncorrected"}. This reproduces the \code{"anova"} engine
-#' of BatchVaria with feature weighting.
+#' \strong{Batch variance} (\code{variance}, \code{features}). Study samples (no
+#' reference id) with a batch and complete \code{covariates} give one row per
+#' sample and one column per feature, in three feature sets: marker medians per
+#' sample and population label (\code{pop_median}; the label is \code{"all"}
+#' without a population column), marker medians per sample and node of one shared
+#' 5 x 5 SOM (\code{node_median}), and the share of each sample's cells in each
+#' node (\code{node_freq}). The map is trained on the uncorrected cells of all
+#' samples, bridges included, on up to 500 cells per sample, standardised, with
+#' \code{rlen = 100} and \code{set.seed(seed)} before the cell draw and before
+#' \code{kohonen::som()}. Every arm's study cells go to the nearest node of that
+#' map, using the uncorrected scaling. \code{node_freq} pads a node an arm does not
+#' reach with 0. The other sets drop every feature that is missing in any arm, and
+#' \code{features} counts the features kept. Per feature, the model
+#' \code{~ batch + covariates} (every term a factor with sorted levels) splits the
+#' total sum of squares (TSS) into Type II sums of squares per term, the
+#' \code{shared} part (TSS minus the terms minus the residual) and the
+#' \code{residual}. \code{percent} is the mean over features with a finite TSS
+#' above 0 of a component's share of TSS. \code{delta} is \code{percent} minus that
+#' of \code{"uncorrected"}. A good correction lowers the batch share and keeps the
+#' covariate shares. This reproduces the \code{"anova"} engine of BatchVaria with
+#' feature weighting.
 #'
 #' \strong{Action coverage} (\code{coverage}; \code{bn_result} from a
-#' node-quantile model only). The pass-2 rows of \code{result$actions} decide
-#' each cell's final correction: a cell in a (batch, node) whose pass-2 reason
-#' code is \code{node_quantile} took the \emph{quantile map}; one with another
-#' applied pass-2 action (\code{frozen_effect}, \code{estimated_new_batch},
-#' \code{node_fallback_global} or \code{node_quantile_tied}, which keeps the
-#' node shift for that marker) took the \emph{node shift}; one with an
-#' abstained pass-2 action (including \code{node_fallback_partial}) is
-#' \emph{raw}. Rows of \code{result$actions} count cells per marker, so
-#' \code{n_cells} counts cell-marker pairs and \code{share} is the fraction of
-#' a batch's pairs with that action; the shares of a batch sum to 1.
+#' node-quantile model only). The pass-2 rows of \code{result$actions} decide each
+#' cell's final correction. A cell in a (batch, node) whose pass-2 reason code is
+#' \code{node_quantile} took the \emph{quantile map}. A cell with another applied
+#' pass-2 action (\code{frozen_effect}, \code{estimated_new_batch},
+#' \code{node_fallback_global} or \code{node_quantile_tied}, which keeps the node
+#' shift for that marker) took the \emph{node shift}. A cell with an abstained
+#' pass-2 action (including \code{node_fallback_partial}) is \emph{raw}. Rows of
+#' \code{result$actions} count cells per marker, so \code{n_cells} counts
+#' cell-marker pairs and \code{share} is the fraction of a batch's pairs with that
+#' action. The shares of a batch sum to 1.
 #'
-#' \strong{Holdout} (\code{holdout}). Without a holdout, the correction is
-#' scored on the bridge cells it was fitted on. With
-#' \code{holdout = <reference ids>}, \code{bn_evaluate()} refits the model
-#' without every sample of those reference ids (all batches), with the
-#' model's own settings (\code{model$refit}), applies the refit to those
-#' samples as study cells and scores them with the same EMD and M1 as above.
-#' The refit model is returned as \code{holdout_model}.
+#' \strong{Holdout} (\code{holdout}). Without it, the correction is scored on the
+#' bridge cells it was fitted on, which flatters it. With
+#' \code{holdout = <reference ids>}, \code{bn_evaluate()} refits the model without
+#' every sample of those reference ids (all batches), with the model's own
+#' settings (\code{model$refit}). It applies the refit to those samples as study
+#' cells and scores them with the same EMD and M1. The refit model is returned as
+#' \code{holdout_model}. The fit needs at least one other reference id, so a
+#' holdout fails with one bridge donor.
 #'
 #' @param x The cell table that was corrected, with the model's columns.
-#' @param result A \code{bn_result} from \code{\link{bn_apply}}, or a named list
-#'   of corrected cell tables with the same rows and columns as \code{x}.
-#' @param markers \code{NULL} for the model's markers (a \code{bn_result}) or
-#'   the numeric columns of \code{x} that are not named in \code{columns} (a
-#'   list), or marker columns.
-#' @param covariates \code{NULL}, or columns of \code{x} (constant within a
-#'   sample) that enter the variance model next to the batch. Each is treated as
+#' @param result A \code{bn_result} from \code{\link{bn_apply}}, or a named list of
+#'   corrected cell tables with the same rows and columns as \code{x}.
+#' @param markers \code{NULL} (default), or marker columns to score. \code{NULL}
+#'   means the model's markers for a \code{bn_result}, and the numeric columns of
+#'   \code{x} not named in \code{columns} for a list.
+#' @param covariates \code{NULL} (default), or columns of \code{x}, constant within
+#'   a sample, that enter the variance model next to the batch. Each is treated as
 #'   a factor. Without covariates the model is \code{~ batch}.
-#' @param holdout \code{NULL}, or reference ids to hold out; see Details. Only
-#'   with a \code{bn_result}.
-#' @param columns \code{\link{bn_columns}} for a list \code{result}; a
-#'   \code{bn_result} brings its model's columns and \code{columns} is ignored.
-#' @param seed Seed of the shared self-organising map of the variance report.
-#' @param emd_limit Pairs with an EMD below this limit both before and after the
-#'   correction are left out of \code{emd_reduction}. The default is the
+#' @param holdout \code{NULL} (default), or the reference ids to hold out; see
+#'   Details. Only with a \code{bn_result}.
+#' @param columns \code{\link{bn_columns}} for the columns of \code{x}. Required
+#'   when \code{result} is a list. A \code{bn_result} brings its model's columns,
+#'   and \code{columns} is ignored.
+#' @param seed Seed of the shared SOM of the variance report. Default 473.
+#' @param emd_limit Batch pairs with an EMD below this limit, both before and after
+#'   the correction, are left out of \code{emd_reduction}. Default 2, the
 #'   \code{filter_limit} of \code{cyCombine::evaluate_emd()}.
 #'
-#' @return A \code{bn_evaluation}: a list of tibbles
+#' @return A \code{bn_evaluation}, a list of tibbles.
 #'   \describe{
 #'     \item{\code{emd}}{\code{arm}, \code{reference_id}, \code{marker},
-#'       \code{batch_1}, \code{batch_2}, \code{emd} (bins).}
+#'       \code{batch_1}, \code{batch_2}, \code{emd} (in bins).}
 #'     \item{\code{m1}}{\code{arm}, \code{reference_id}, \code{level}
 #'       (\code{"reference_id"} or \code{"overall"}; \code{reference_id} is
-#'       \code{NA} for the overall row), \code{m1}.}
-#'     \item{\code{cycombine}}{\code{arm}, \code{emd_reduction},
+#'       \code{NA} for the overall row) and \code{m1}.}
+#'     \item{\code{cycombine}}{\code{arm}, \code{emd_reduction} and
 #'       \code{mad_score}, one row per corrected arm.}
-#'     \item{\code{mad}}{\code{arm}, \code{label}, \code{batch},
-#'       \code{marker}, \code{uncorrected}, \code{corrected}.}
-#'     \item{\code{variance}}{\code{feature_set}, \code{arm},
-#'       \code{component}, \code{percent}, \code{delta}; \code{NULL} when
-#'       there are no study samples.}
+#'     \item{\code{mad}}{\code{arm}, \code{label}, \code{batch}, \code{marker},
+#'       \code{uncorrected}, \code{corrected}.}
+#'     \item{\code{variance}}{\code{feature_set}, \code{arm}, \code{component},
+#'       \code{percent}, \code{delta}. \code{NULL} when there are no study
+#'       samples.}
 #'     \item{\code{features}}{\code{feature_set}, \code{n_features_total},
 #'       \code{n_features_kept}.}
 #'     \item{\code{coverage}}{\code{batch}, \code{action}, \code{n_cells},
-#'       \code{share}; \code{NULL} unless \code{result} is a \code{bn_result}
-#'       of a node-quantile model.}
-#'     \item{\code{holdout}}{With \code{holdout}: \code{reference_id},
+#'       \code{share}. \code{NULL} unless \code{result} is a \code{bn_result} of a
+#'       node-quantile model.}
+#'     \item{\code{holdout}}{With \code{holdout} only: \code{reference_id},
 #'       \code{n_cells}, \code{m1_uncorrected}, \code{m1_refit}.}
 #'   }
 #'   With \code{holdout}, the list also holds \code{holdout_model}, the refit.
@@ -142,9 +144,6 @@
 #' Pedersen CB et al. 2022. cyCombine allows for robust integration of
 #' single-cell cytometry datasets within and across technologies. Nat Commun.
 #' \doi{10.1038/s41467-022-29383-5}
-#'
-#' Chernozhukov V, Fernandez-Val I, Galichon A. 2010. Quantile and probability
-#' curves without crossing. Econometrica 78:1093-1125.
 #' @example inst/examples/bn-toy.R
 #' @examples
 #' model <- bn_fit(
@@ -178,8 +177,9 @@
 #'   list(bridgenorm = res$x, paired = bn_apply(paired, cells)$x),
 #'   columns = bn_columns(aliquot = "aliquot")
 #' )$m1
-#' @seealso \code{\link{bn_fit}}, \code{\link{bn_apply}},
-#'   \code{\link{bn_explore}}, \code{\link{bridgenorm-autoplot}}
+#' @seealso \code{\link{bn_apply}} for the result to score,
+#'   \code{\link{bn_fit}} for the model, \code{\link{bn_explore}} to try settings,
+#'   \code{\link{bridgenorm-autoplot}} to plot the parts.
 #' @export
 bn_evaluate <- function(
   x,

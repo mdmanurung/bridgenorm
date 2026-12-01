@@ -1,8 +1,8 @@
 ---
-title: "Goal distribution"
+title: "Map to a goal distribution"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Goal distribution}
+  %\VignetteIndexEntry{Map to a goal distribution}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
@@ -11,19 +11,15 @@ vignette: >
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 3.2)
 ```
 
-After this article you can correct every batch toward the mean of a chosen set of batches instead of one anchor batch.
+After this article you can correct every batch toward the mean of chosen batches instead of one anchor batch.
 
-By default, bridgenorm maps every batch onto the anchor batch. A goal distribution is useful when you want the scale of an earlier study, so that its gates, clusters and thresholds still hold. It can also give a steadier target than a noisy anchor. No benchmark shows a gain of a goal over the anchor, so choose one only when the design asks for it.
-
-`bn_fit()` has three targets:
+A goal distribution keeps the scale of an earlier study, so its gates still hold. `bn_fit()` has three targets:
 
 - `target = "anchor"` (default): the goal is the anchor batch.
-- `target = "virtual"`: the goal is the equal-weight mean of all batches. In each SOM node, the goal quantile curve is the mean of the batches' curves. For the paired shift, each bridge summary is the mean over batches.
-- `target = "virtual", goal_batches = <batches>`: the goal is the equal-weight mean of the given batches only.
+- `target = "virtual"`: the goal is the equal-weight mean of all batches.
+- `target = "virtual", goal_batches = <batches>`: the goal is the equal-weight mean of those batches. A goal of one batch is the anchor target, so make that batch the anchor.
 
-The anchor still sets the bridges and the map. A batch in `goal_batches` is dropped from the goal if it is unbridged or if its bridge donors differ from the anchor's.
-
-## Simulate two studies
+The anchor still sets the bridges and the map. A goal batch is dropped if it is unbridged or its bridge donors differ from the anchor's. If the anchor lies outside the goal, the goal batches must measure every bridge summary the anchor has, or `bn_fit()` stops. `method = "paired"` takes the same arguments. No benchmark shows a gain from a goal, so use one only when the design asks for it.
 
 ```{r library}
 suppressPackageStartupMessages({
@@ -34,11 +30,12 @@ suppressPackageStartupMessages({
   library(tibble)
   library(ggplot2)
 })
-
 theme_set(theme_bw(base_size = 9))
 ```
 
-Six batches come from two studies: b1 to b3 (study 1) and b4 to b6 (study 2). Each batch has two bridge wells of one donor and two study samples. The instrument changed between studies, so study 2 batches read marker M higher, by 0.6 in cell state A and 0.4 in state B. Each batch also shifts and stretches M slightly. The goal is the mean of b4, b5 and b6, so every batch should land on the study 2 scale. The anchor is b1, which lies outside the goal.
+## Two studies
+
+Batches b1 to b3 (study 1) and b4 to b6 (study 2) each hold two bridge wells of one donor and two study samples. The instrument changed between studies, so study 2 reads marker `M` 0.6 higher in cell state A and 0.4 higher in state B, and each batch shifts and stretches `M` slightly. The goal is the mean of b4 to b6, and the anchor b1 lies outside it.
 
 ```{r simulate}
 set.seed(2)
@@ -47,29 +44,20 @@ centre <- c(A = 2, B = 1)
 lin <- c(A = 1, B = 4)
 study_shift <- c(A = 0.6, B = 0.4) # study 2 reads M higher
 
-# Per-batch stretch of M, and per-batch, per-state shift of M.
-batch_effect <- tibble(
-  batch = batches,
-  study = if_else(batch %in% c("b4", "b5", "b6"), "study2", "study1"),
-  batch_scale = exp(rnorm(6, 0, 0.1))
-)
+goal <- c("b4", "b5", "b6")
+batch_effect <- tibble(batch = batches, batch_scale = exp(rnorm(6, 0, 0.1)))
 state_effect <- expand_grid(batch = batches, state = c("A", "B")) |>
   mutate(
     state_shift = rnorm(n(), 0, 0.1) +
-      if_else(batch %in% c("b4", "b5", "b6"), study_shift[state], 0)
+      if_else(batch %in% goal, study_shift[state], 0)
   )
 
-# Two bridge wells of one donor and two study samples per batch.
-samples <- expand_grid(batch = batches, slot = c("ref1", "ref2", "s1", "s2")) |>
+cells <- expand_grid(batch = batches, slot = c("ref1", "ref2", "s1", "s2"), state = c("A", "B"), cell = 1:300) |>
   mutate(
     sample_id = paste(slot, batch, sep = "_"),
     reference_id = if_else(startsWith(slot, "ref"), "donor", NA_character_),
     aliquot = if_else(startsWith(slot, "ref"), slot, NA_character_)
-  )
-
-# 300 cells per sample and state.
-cells <- samples |>
-  cross_join(expand_grid(state = c("A", "B"), cell = 1:300)) |>
+  ) |>
   left_join(batch_effect, join_by(batch), relationship = "many-to-one") |>
   left_join(state_effect, join_by(batch, state), relationship = "many-to-one") |>
   mutate(
@@ -77,22 +65,12 @@ cells <- samples |>
     Lin = rnorm(n(), lin[state], 0.2),
     M = centre[state] + batch_scale * (truth - centre[state]) + state_shift
   ) |>
-  select(sample_id, batch, reference_id, aliquot, study, Lin, M)
+  select(sample_id, batch, reference_id, aliquot, Lin, M)
 ```
 
-The goal batches are the batches of study 2:
+## Fit and apply
 
-```{r goal}
-goal <- cells |>
-  filter(study == "study2") |>
-  distinct(batch) |>
-  pull(batch)
-goal
-```
-
-## Fit one model per target
-
-Fit one model per target: the anchor b1, the mean of all batches and the mean of study 2.
+Fit one model per target and stack the bridge cells before and after correction.
 
 ```{r fit}
 fit <- function(...) {
@@ -114,118 +92,80 @@ models <- list(
   all_batches = fit(target = "virtual"),
   study2 = fit(target = "virtual", goal_batches = goal)
 )
-models$study2$settings$goal_batches
-```
 
-## Apply the models
-
-`bridge_cells` stacks the bridge cells before correction and after each model.
-
-```{r apply}
-panel_labels <- c(
-  uncorrected = "uncorrected",
-  anchor = "anchor",
-  all_batches = "all batches",
-  study2 = "study 2 goal"
-)
-bridge_cells <- c(
-  list(uncorrected = cells),
-  map(models, \(m) bn_apply(m, cells)$x)
-) |>
+bridge_cells <- c(list(uncorrected = cells), map(models, \(m) bn_apply(m, cells)$x)) |>
   list_rbind(names_to = "panel") |>
   filter(!is.na(reference_id)) |>
   mutate(
-    panel = factor(panel, levels = names(panel_labels), labels = panel_labels),
+    panel = factor(panel, levels = c("uncorrected", names(models))),
     batch = factor(batch, levels = batches)
   )
 ```
 
-## Evaluate the goal
+## Density of the bridge cells
 
-### Density plots
-
-Each curve is the density of M in one batch's bridge cells (study 1 in reds, study 2 in blues). The purple curve is the goal: the uncorrected bridge cells of the goal batches, pooled with equal weight per batch. With the anchor target, batches move to study 1's scale. With the mean of all batches, they sit between the studies. With the study 2 goal, they move onto the purple curve, study 1 batches included.
+Each curve is one batch's bridge cells: study 1 in reds, study 2 in blues. The purple curve is the goal, the uncorrected cells of b4 to b6 with equal weight per batch. The anchor target moves batches to study 1. The mean of all batches puts them between the studies. The study 2 goal moves all batches, study 1 included, onto the purple curve.
 
 ```{r density, fig.height = 5}
 colours <- c(
-  b1 = "#900002",
-  b2 = "#E66100",
-  b3 = "#FFB000",
-  b4 = "#0046A1",
-  b5 = "#3C9BE6",
-  b6 = "#6FCFFF",
-  goal = "#7209B7"
+  b1 = "#900002", b2 = "#E66100", b3 = "#FFB000",
+  b4 = "#0046A1", b5 = "#3C9BE6", b6 = "#6FCFFF", goal = "#7209B7"
 )
 
-# Goal cells: 600 uncorrected bridge cells per goal batch, so each batch weighs the same.
+# 600 cells per goal batch, so each batch weighs the same.
 goal_cells <- bridge_cells |>
   filter(panel == "uncorrected", batch %in% goal) |>
   slice_sample(n = 600, by = batch)
 
 ggplot(bridge_cells, aes(M, colour = batch, group = batch)) +
   geom_density() +
-  geom_density(
-    data = goal_cells,
-    aes(colour = "goal", group = NULL),
-    linewidth = 1
-  ) +
+  geom_density(data = goal_cells, aes(colour = "goal", group = NULL), linewidth = 1) +
   facet_wrap(vars(panel)) +
   scale_colour_manual(values = colours, name = NULL) +
   coord_cartesian(xlim = c(-0.5, 4)) +
   labs(x = "M (asinh scale)", y = "Density")
 ```
 
-### Distance to the goal
+## Distance to the goal
 
-The table gives the earth mover's distance (EMD) between each batch's corrected bridge cells and the goal distribution. Lower is closer. Only the study 2 model aims at this goal, and the other two are shown for contrast. The models were fitted on these bridge cells, so this checks the fit only. Held-out bridge wells test whether it generalizes (see [Evaluate a correction](evaluate.html)).
+The bars show each batch's distance to the goal, the mean absolute difference of 200 quantiles (an EMD in asinh units). Lower is closer. Only the study 2 model aims at this goal. The models were fitted on these cells, so this checks the fit; [Evaluate a correction](evaluate.html) shows held-out scoring.
 
-```{r emd}
+```{r emd, fig.height = 2.6}
 probs <- ppoints(200)
 goal_q <- quantile(goal_cells$M, probs)
 
 to_goal <- bridge_cells |>
-  reframe(
-    emd = mean(abs(quantile(M, probs) - goal_q)),
-    .by = c(panel, batch)
-  )
+  reframe(emd = mean(abs(quantile(M, probs) - goal_q)), .by = c(panel, batch))
 
-to_goal |>
-  pivot_wider(names_from = panel, values_from = emd) |>
-  mutate(across(-batch, \(v) round(v, 3)))
-```
-
-```{r emd-plot, fig.height = 2.6}
 ggplot(to_goal, aes(batch, emd, fill = batch)) +
   geom_col() +
+  geom_text(aes(label = round(emd, 2)), vjust = -0.3, size = 2.5) +
   facet_wrap(vars(panel), nrow = 1) +
   scale_fill_manual(values = colours, guide = "none") +
   labs(x = "Batch", y = "EMD to goal (asinh units of M)")
 ```
 
-### Quantile-map plots
+## Quantile maps
 
-In each node, the study 2 model maps a batch's quantiles onto the goal's: the mean of the goal batches' quantile curves, stored under the virtual key. The maps sit close to the diagonal because the tables are on the pass-1 scale. There the node shift has already moved every batch to the goal's location, so the maps correct only the remaining shape.
+In each node, the study 2 model maps a batch's quantiles onto the goal's. The maps sit near the diagonal because the node shift has already moved every batch to the goal's location. They correct the remaining shape.
 
 ```{r quantile-maps, fig.height = 3.4}
-# One row per (batch or virtual key, node, quantile) with the quantiles of M.
-node_quantiles <- models$study2$quantiles |>
+node_q <- models$study2$quantiles |>
   map(\(tab) tab[, "M"]) |>
-  enframe(name = "key", value = "M") |>
+  enframe(name = "key", value = "q") |>
   separate_wider_delim(key, delim = "\r", names = c("batch", "node")) |>
-  unnest_longer(M, values_to = "batch_q", indices_include = FALSE) |>
+  unnest_longer(q, indices_include = FALSE) |>
   mutate(i = row_number(), .by = c(batch, node))
 
-virtual <- setdiff(unique(node_quantiles$batch), batches)
+# The goal's curve is stored under a virtual key that is no batch.
+goal_curve <- node_q |>
+  filter(!batch %in% batches) |>
+  select(node, i, goal_q = q)
 
-goal_quantiles <- node_quantiles |>
-  filter(batch == virtual) |>
-  select(node, i, goal_q = batch_q)
-
-quantile_maps <- node_quantiles |>
+node_q |>
   filter(batch %in% batches) |>
-  left_join(goal_quantiles, join_by(node, i), relationship = "many-to-one")
-
-ggplot(quantile_maps, aes(batch_q, goal_q, colour = batch)) +
+  left_join(goal_curve, join_by(node, i), relationship = "many-to-one") |>
+  ggplot(aes(q, goal_q, colour = batch)) +
   geom_abline(colour = "grey70", linetype = "dashed") +
   geom_line() +
   geom_point(size = 1) +
@@ -234,10 +174,3 @@ ggplot(quantile_maps, aes(batch_q, goal_q, colour = batch)) +
   coord_equal() +
   labs(x = "Batch quantiles of M (asinh scale)", y = "Goal quantiles of M (asinh scale)")
 ```
-
-## Notes
-
-- A goal of one batch is the anchor target. Use `target = "anchor"` with that batch as the anchor.
-- If the anchor lies outside the goal, the goal batches must measure every bridge summary the anchor has (each donor, population and marker). Otherwise `bn_fit()` stops with an error.
-- `bn_fit(method = "paired")` takes the same `target` and `goal_batches` arguments.
-- To correct later batches without changing earlier ones, keep the model and apply it ([Frozen models and late batches](frozen-model.html)).

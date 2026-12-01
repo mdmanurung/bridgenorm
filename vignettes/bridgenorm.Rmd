@@ -8,12 +8,10 @@ vignette: >
 ---
 
 ```{r setup, include = FALSE}
-knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 3.2)
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 3)
 ```
 
-After this article you can check a bridge design, fit a model, correct cells and save the model.
-
-bridgenorm corrects each batch toward an anchor batch. It learns the correction from bridge samples only: reference material from one donor, measured in every batch. Study samples are corrected but never used in the fit.
+After this article you can fit a bridgenorm model, correct cells with it, read what was done and save the model.
 
 ```{r library}
 suppressPackageStartupMessages({
@@ -22,91 +20,46 @@ suppressPackageStartupMessages({
   library(tidyr)
   library(ggplot2)
 })
-
 theme_set(theme_bw(base_size = 9))
 ```
 
-## The data shape
+## Shape your data
 
 Pass one data frame with one row per cell. It needs:
 
 - one column per marker, already transformed (for example asinh);
-- a sample id, a batch and a reference id (the bridge donor; `NA` for study cells);
+- a sample id, a batch and a reference id, the bridge donor (`NA` for study cells);
 - optionally an aliquot (the bridge well) and a population label.
 
 Batch, reference id and aliquot must be constant within a sample. Other columns pass through untouched.
 
-The simulation below has three batches. Each batch holds two bridge wells of one donor and two study samples. Marker `M` carries a batch effect that differs between the cell states A and B, and `truth` is the batch-free value. Batch b1 has no effect and will be the anchor.
+The toy data hold two batches. Each has two bridge wells of one donor and one study sample. Marker `M` is 0.5 higher in batch b2, and `Lin` separates two cell states.
 
-```{r simulate}
-set.seed(1)
-
-# Batch effect on M per batch and cell state: a shift and a stretch.
-effects <- tribble(
-  ~batch, ~state, ~shift, ~scale,
-  "b1",   "A",     0,      1,
-  "b1",   "B",     0,      1,
-  "b2",   "A",     0.4,    0.6,
-  "b2",   "B",    -0.3,    0.6,
-  "b3",   "A",    -0.2,    1.4,
-  "b3",   "B",     0.3,    1.4
-)
-
-samples <- expand_grid(
-  batch = c("b1", "b2", "b3"),
-  tibble(
-    name = c("ref1", "ref2", "s1", "s2"),
-    reference_id = c("donor", "donor", NA, NA),
-    aliquot = c("ref1", "ref2", NA, NA)
-  )
-) |>
-  mutate(sample_id = paste(name, batch, sep = "_"))
-
-# One row per cell: 300 cells per sample and state. State A centres on M = 2, state B on M = 1.
-cells <- samples |>
-  expand_grid(state = c("A", "B")) |>
-  left_join(effects, join_by(batch, state), relationship = "many-to-one") |>
-  mutate(centre = if_else(state == "A", 2, 1), lin_centre = if_else(state == "A", 1, 4)) |>
-  reframe(
-    truth = rnorm(300, centre, 0.3),
-    Lin = rnorm(300, lin_centre, 0.2),
-    M = centre + scale * (truth - centre) + shift,
-    .by = c(sample_id, batch, reference_id, aliquot, state)
-  )
-
+```{r data}
+source(system.file("examples/bn-toy.R", package = "bridgenorm")) # creates `cells`
 cells |>
-  select(sample_id, batch, reference_id, aliquot, Lin, M) |>
-  head(3)
+  distinct(sample_id, batch, reference_id, aliquot)
 ```
 
-Column names differ in your data? Name them once with `bn_columns()`. The model stores them, so later calls need no columns argument.
+If your columns have other names, say so once with `bn_columns()`. The model stores the names, so later calls need no columns argument.
 
 ```{r columns}
 cols <- bn_columns(sample = "sample_id", batch = "batch", reference = "reference_id", aliquot = "aliquot")
 ```
 
-## Choose the anchor
-
-`bn_check()` looks at the design before the fit. It never picks the anchor for you.
-
-```{r check}
-chk <- bn_check(cells, anchor = "b1", markers = "M", columns = cols)
-chk
-```
-
-Read the three tables as follows.
-
-- `$bridges`: a batch must share a reference donor with the anchor, or it stays raw. `bridged` says whether it does.
-- `$cells`: cells per reference sample. Samples below `min_cells` (50 by default) are left out of the fit.
-- `$noise`: how much the bridge samples vary. `replicate_sd` is the spread between aliquots of one donor in one batch, and `loo_z` shows how far a batch's donor mean lies from the other batches. A batch with low noise makes a good anchor.
-
-```{r check-plot}
-autoplot(chk, type = "bridges")
-```
-
 ## Fit
 
-`anchor`, `transform`, `cluster_markers`, `grid` and `seed` have no default because they depend on your data. `cluster_markers` define the cell states of a self-organising map (SOM) of `grid` nodes. Every marker in `markers` is corrected, whether it clusters or not. `transform` only records the scale of `x`; it does not transform anything.
+Check the bridges first with `bn_check()` and choose the anchor, the batch that sets the target scale. [Check your bridges](check.html) shows how.
+
+`bn_fit()` needs five choices that depend on your data, so they have no default.
+
+- `anchor`: the batch every other batch is mapped onto.
+- `transform`: the scale of your values. It is recorded and never applied.
+- `cluster_markers`: the markers that define cell states on a self-organising map (SOM).
+- `grid`: the SOM size.
+- `seed`: the seed of the SOM.
+
+Every marker in `markers` is corrected, whether it clusters or not. All other settings live in `bn_control()`.
 
 ```{r fit}
 model <- bn_fit(
@@ -118,47 +71,42 @@ model <- bn_fit(
   grid = c(2, 1),
   seed = 1,
   columns = cols,
-  control = bn_control(train_cells = 300, rlen = 50) # shortened for the toy data
+  control = bn_control(rlen = 20) # shortened for the toy data
 )
 model
 ```
 
-The other settings live in `bn_control()`. Their defaults come from benchmarks on real data; see `?bn_control` and check them on yours.
-
 ## Apply
 
-`bn_apply()` corrects every cell, study samples included. `res$x` keeps the input's rows, order and columns.
+`bn_apply()` corrects every cell, study cells included. `res$x` keeps the input's rows, order and columns.
 
 ```{r apply}
 res <- bn_apply(model, cells)
 
-study <- cells |>
-  mutate(M_corrected = res$x$M) |>
-  filter(is.na(reference_id))
-
-study |>
-  select(batch, uncorrected = M, corrected = M_corrected) |>
+cells |>
+  mutate(corrected = res$x$M) |>
+  filter(is.na(reference_id)) |>
+  select(batch, uncorrected = M, corrected) |>
   pivot_longer(c(uncorrected, corrected), names_to = "stage", values_to = "M") |>
   mutate(stage = factor(stage, levels = c("uncorrected", "corrected"))) |>
   ggplot(aes(M, colour = batch)) +
   geom_density() +
   facet_wrap(vars(stage)) +
-  labs(x = "M", y = "Density of study cells", colour = "Batch")
+  labs(x = "M in study cells", y = "Density", colour = "Batch")
 ```
 
-After the correction the three batches overlap.
+After the correction the two batches overlap.
 
-### Read the actions
+## Read the actions
 
-`res$actions` has one row per pass, batch, node and marker. It says what was done and why. `abstain` means the original value was kept. `bn_apply()` also prints a message when a whole batch stays raw.
+`res$actions` has one row per pass, batch, node and marker. `action` says what was done and `reason` says why. `abstain` means the original value was kept. `bn_apply()` also prints a message when a whole batch stays raw.
 
 ```{r actions}
 res$actions |>
-  count(batch, reason_code) |>
-  pivot_wider(names_from = reason_code, values_from = n, values_fill = 0)
+  count(batch, reason_code)
 ```
 
-`autoplot(res)` shows the same as the share of cells per batch that took a quantile map, a node shift or no correction.
+`autoplot(res)` shows the share of each batch's cells that took a quantile map, a node shift or no correction.
 
 ```{r coverage}
 autoplot(res)
@@ -178,12 +126,21 @@ identical(readRDS(path), model)
 
 ## How it works
 
-`bn_fit()` works in two passes, on bridge cells only. Pass 1 places the cells on a SOM and fits a paired shift per batch and node: the mean difference of the batch's bridge-donor means to the anchor's. Pass 2 repeats this on the shifted cells and then stores each node's marker quantiles per batch. At apply time, each cell goes to its nearest node, and its value is mapped from the batch's quantiles to the anchor's. This fixes the shape of a distribution as well as its location. Each node's map is pulled toward the batch-wide map in proportion to how few cells the node has.
+`bn_fit()` works on bridge cells only, in two passes.
+
+1. Pass 1 assigns cells to the nodes of a SOM and fits a paired shift per batch and node. The shift is the batch's bridge-donor mean minus the anchor's.
+2. Pass 2 repeats this on the shifted cells. It then stores each node's marker quantiles per batch.
+
+Each node's quantiles are pulled toward the batch-wide map, in proportion to how few bridge cells the node has. This is the shrinkage set by `shrink_k`.
+
+At apply time, a cell goes to its nearest node and its value is mapped from the batch's quantiles to the anchor's. The map fixes the shape of a distribution as well as its location. A batch without a map takes the node shift, and a batch without a bridge stays raw.
 
 ![The two passes inside bn_fit()](../man/figures/schematic-method.svg){width=100%}
 
+The paired-shift baseline, `bn_fit(method = "paired")`, fits one shift per batch and marker with no SOM.
+
 ## Next
 
-- [Evaluate a correction](evaluate.html): score the result, including on held-out bridge samples.
+- [Check your bridges](check.html): choose the anchor.
+- [Evaluate a correction](evaluate.html): score the result, also on held-out bridge samples.
 - [Frozen models and late batches](frozen-model.html): correct batches that arrive later.
-- [Goal distribution](goal-distribution.html): correct toward the mean of several batches.

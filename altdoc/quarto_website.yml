@@ -17,12 +17,14 @@ website:
         menu:
           - text: "Get started"
             file: vignettes/bridgenorm.Rmd
-          - text: "Goal distribution"
-            file: vignettes/goal-distribution.Rmd
-          - text: "Frozen models and late batches"
-            file: vignettes/frozen-model.Rmd
+          - text: "Check your bridges"
+            file: vignettes/check.Rmd
           - text: "Evaluate a correction"
             file: vignettes/evaluate.Rmd
+          - text: "Frozen models and late batches"
+            file: vignettes/frozen-model.Rmd
+          - text: "Map to a goal distribution"
+            file: vignettes/goal-distribution.Rmd
           - text: "Compare with CytoNorm and cyCombine"
             file: vignettes/compare.Rmd
       # Reference opens bn_fit(), the main function; the sidebar groups the rest by lifecycle stage.
@@ -43,12 +45,14 @@ website:
         contents:
           - text: "Get started"
             file: vignettes/bridgenorm.Rmd
-          - text: "Goal distribution"
-            file: vignettes/goal-distribution.Rmd
-          - text: "Frozen models and late batches"
-            file: vignettes/frozen-model.Rmd
+          - text: "Check your bridges"
+            file: vignettes/check.Rmd
           - text: "Evaluate a correction"
             file: vignettes/evaluate.Rmd
+          - text: "Frozen models and late batches"
+            file: vignettes/frozen-model.Rmd
+          - text: "Map to a goal distribution"
+            file: vignettes/goal-distribution.Rmd
           - text: "Compare with CytoNorm and cyCombine"
             file: vignettes/compare.Rmd
       - section: "Reference: set up"

@@ -25,18 +25,18 @@
 \arguments{
 \item{x}{The object to print.}
 
-\item{...}{Passed to the printing of the tables inside (\code{bn_check});
-otherwise not used.}
+\item{...}{Passed to the printing of the tables inside a \code{bn_check} or
+\code{bn_evaluation}; otherwise not used.}
 }
 \value{
 \code{x}, invisibly.
 }
 \description{
-Every object of the lifecycle prints a short summary: \code{bn_columns},
-\code{bn_check}, the frozen models of \code{\link{bn_fit}}, the
-\code{bn_result} of \code{\link{bn_apply}} and the \code{bn_evaluation} of
-\code{\link{bn_evaluate}}. Printing changes nothing. Use \code{$} to reach
-the tables; each help page lists them under Value.
+Every object of the lifecycle prints a short summary: \code{bn_columns}, the
+\code{bn_check} of \code{\link{bn_check}}, the frozen models of
+\code{\link{bn_fit}}, the \code{bn_result} of \code{\link{bn_apply}} and the
+\code{bn_evaluation} of \code{\link{bn_evaluate}}. Printing changes nothing. Use
+\code{$} to reach the tables; each function's help page lists them under Value.
 }
 \examples{
 # Two batches, each with two bridge wells (aliquots) of one reference donor and one study
@@ -59,5 +59,5 @@ chk <- bn_check(cells, anchor = "b1", columns = bn_columns(aliquot = "aliquot"))
 print(chk)
 }
 \seealso{
-\code{\link{bridgenorm-autoplot}}
+\code{\link{bridgenorm-autoplot}} for the plots.
 }

@@ -11,22 +11,26 @@ website:
     left:
       - text: Home
         file: index.md
-      - text: Get started
+      - text: Guide
         file: vignettes/bridgenorm.Rmd
-      - text: Articles
+      - text: Chapters
         menu:
-          - text: "Get started"
+          - text: "1-2 bridgenorm guide"
             file: vignettes/bridgenorm.Rmd
-          - text: "Check your bridges"
+          - text: "3 Checking the bridges"
             file: vignettes/check.Rmd
-          - text: "Evaluate a correction"
+          - text: "4 Fitting and applying a correction"
+            file: vignettes/fit.Rmd
+          - text: "5 Evaluating a correction"
             file: vignettes/evaluate.Rmd
-          - text: "Frozen models and late batches"
+          - text: "6 Frozen models and late batches"
             file: vignettes/frozen-model.Rmd
-          - text: "Map to a goal distribution"
+          - text: "7 Mapping to a goal distribution"
             file: vignettes/goal-distribution.Rmd
-          - text: "Compare with CytoNorm and cyCombine"
+          - text: "8 Comparison with CytoNorm and cyCombine"
             file: vignettes/compare.Rmd
+          - text: "9 Session information and references"
+            file: vignettes/session.Rmd
       # Reference opens bn_fit(), the main function; the sidebar groups the rest by lifecycle stage.
       - text: Reference
         file: man/bn_fit.qmd
@@ -41,20 +45,24 @@ website:
     contents:
       - text: Home
         file: index.md
-      - section: Articles
+      - section: Guide
         contents:
-          - text: "Get started"
+          - text: "1-2 bridgenorm guide"
             file: vignettes/bridgenorm.Rmd
-          - text: "Check your bridges"
+          - text: "3 Checking the bridges"
             file: vignettes/check.Rmd
-          - text: "Evaluate a correction"
+          - text: "4 Fitting and applying a correction"
+            file: vignettes/fit.Rmd
+          - text: "5 Evaluating a correction"
             file: vignettes/evaluate.Rmd
-          - text: "Frozen models and late batches"
+          - text: "6 Frozen models and late batches"
             file: vignettes/frozen-model.Rmd
-          - text: "Map to a goal distribution"
+          - text: "7 Mapping to a goal distribution"
             file: vignettes/goal-distribution.Rmd
-          - text: "Compare with CytoNorm and cyCombine"
+          - text: "8 Comparison with CytoNorm and cyCombine"
             file: vignettes/compare.Rmd
+          - text: "9 Session information and references"
+            file: vignettes/session.Rmd
       - section: "Reference: set up"
         contents:
           - text: "bridgenorm-package"

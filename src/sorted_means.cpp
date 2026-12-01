@@ -59,7 +59,7 @@ uint64_t* radix_sort(uint64_t* a, uint64_t* b, R_xlen_t n) {
 
 // For each group (1-based row indices) and each column of x: drop NA/NaN, sort ascending, then take the mean
 // the way R's mean() does for doubles: a long double sum divided by n, then one correction pass.
-// [[Rcpp::export]]
+// [[Rcpp::export(rng = false)]]
 Rcpp::NumericMatrix bn_sorted_means(const Rcpp::NumericMatrix& x, const Rcpp::List& groups) {
   const R_xlen_t n_groups = groups.size();
   const int n_col = x.ncol();

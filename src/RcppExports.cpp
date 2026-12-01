@@ -15,7 +15,6 @@ Rcpp::NumericMatrix bn_sorted_means(const Rcpp::NumericMatrix& x, const Rcpp::Li
 RcppExport SEXP _bridgenorm_bn_sorted_means(SEXP xSEXP, SEXP groupsSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< const Rcpp::NumericMatrix& >::type x(xSEXP);
     Rcpp::traits::input_parameter< const Rcpp::List& >::type groups(groupsSEXP);
     rcpp_result_gen = Rcpp::wrap(bn_sorted_means(x, groups));

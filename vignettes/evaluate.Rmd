@@ -8,48 +8,40 @@ vignette: >
 ---
 
 ```{r setup, include = FALSE}
-knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 3.6)
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 3.2)
 ```
 
 After this article you can score a correction on bridge and study samples, test it on held-out bridge samples and compare it with other tools.
 
-`bn_evaluate()` reports numbers and sets no thresholds. Each score below says which direction is better and what else to look at before you trust it.
+`bn_evaluate()` sets no thresholds and raises no flags. Each section below says which direction is better.
 
 ```{r library}
 suppressPackageStartupMessages({
   library(bridgenorm)
   library(dplyr)
-  library(tidyr)
   library(ggplot2)
 })
-
 theme_set(theme_bw(base_size = 9))
 ```
 
 ## Data and model
 
-Two batches each hold three bridge donors (R1 to R3, one well each) and four study samples. In batch b2, marker `M` is shifted by +1, and the study samples at timepoint t2 sit 0.2 higher on `M`. `Lin` separates two cell states.
+Each of two batches holds three bridge donors (R1 to R3) and four study samples, 300 cells each. Marker `M` is 1 higher in batch b2, and study samples at timepoint t2 are 0.2 higher.
 
 ```{r simulate}
 set.seed(11)
-
-samples <- tibble(
-  sample_id = c(
-    paste0(c("r1", "r2", "r3"), "_b1"), paste0("s", 1:4, "_b1"),
-    paste0(c("r1", "r2", "r3"), "_b2"), paste0("s", 1:4, "_b2")
-  ),
-  batch = rep(c("b1", "b2"), each = 7),
-  reference_id = rep(c("R1", "R2", "R3", NA, NA, NA, NA), 2),
-  aliquot = rep(c("a1", "a1", "a1", NA, NA, NA, NA), 2),
-  timepoint = rep(c(NA, NA, NA, "t1", "t1", "t2", "t2"), 2)
+slots <- tibble(
+  slot = c("r1", "r2", "r3", "s1", "s2", "s3", "s4"),
+  reference_id = c("R1", "R2", "R3", NA, NA, NA, NA),
+  aliquot = c("a1", "a1", "a1", NA, NA, NA, NA),
+  timepoint = c(NA, NA, NA, "t1", "t1", "t2", "t2")
 )
 
-# One row per cell: 150 cells in each of two states per sample.
-cells <- samples |>
+cells <- tidyr::expand_grid(batch = c("b1", "b2"), slots) |>
+  mutate(sample_id = paste(slot, batch, sep = "_")) |>
   reframe(
     Lin = c(rnorm(150, 1, 0.2), rnorm(150, 4, 0.2)),
-    M = c(rnorm(150, 2, 0.3), rnorm(150, 1, 0.3)) +
-      1 * (batch == "b2") + 0.2 * (timepoint %in% "t2"),
+    M = c(rnorm(150, 2, 0.3), rnorm(150, 1, 0.3)) + (batch == "b2") + 0.2 * (timepoint %in% "t2"),
     .by = c(sample_id, batch, reference_id, aliquot, timepoint)
   )
 
@@ -68,37 +60,29 @@ model <- bn_fit(
 res <- bn_apply(model, cells)
 ```
 
-`bn_evaluate()` takes the original cells and the result of `bn_apply()`. `covariates` names sample-level columns that enter the variance model next to the batch.
+`covariates` names sample-level columns that enter the variance model next to the batch. The arms are `uncorrected` and `bridgenorm`.
 
 ```{r evaluate}
 ev <- bn_evaluate(cells, res, covariates = "timepoint")
 ev
 ```
 
-The object holds one tibble per component. The arms are `uncorrected` and `bridgenorm`.
-
 ## Bridge EMD
 
-The earth mover's distance (EMD) between two batches measures how far apart their distributions of a marker are, in bins of 0.1. For each reference donor measured in two or more batches, `ev$emd` compares its cells in every pair of batches, per marker. The same donor in two batches should look alike, so 0 is a perfect match. Lower is better. Sampling noise keeps real values above 0.
+The earth mover's distance (EMD) measures how far apart two batches' distributions of a marker are, in bins of 0.1. `ev$emd` compares every pair of batches for each donor measured in two or more. The same donor should look alike in every batch, so lower is better.
+
+`ev$m1` condenses it: per reference id, the median over markers of the largest pair distance, and the median over reference ids as `overall`. Lower is better.
 
 ```{r emd}
-ev$emd |>
-  filter(marker == "M") |>
-  summarise(emd = mean(emd), .by = c(arm, reference_id))
+ev$m1
 autoplot(ev, type = "emd")
 ```
 
-A shift of +1 on `M` is about 10 bins before the correction. `ev$m1` condenses the table: per reference id, the median over markers of the largest pair distance, and the median over reference ids as `overall`. Lower is better.
-
-```{r m1}
-ev$m1
-```
-
-These scores use the cells the model was fitted on, so they flatter the fit. Use held-out bridge samples for the primary test.
+These scores use the cells the model was fitted on, so they flatter the fit.
 
 ## Held-out bridge samples
 
-With `holdout`, `bn_evaluate()` refits the model without every sample of the named reference ids, applies the refit to them as if they were study samples and scores them with the same EMD and M1. This is the fair test: it asks whether the correction works on bridge material it never saw. Held-out bridge EMD is the primary success metric.
+With `holdout`, `bn_evaluate()` refits the model without every sample of the named reference ids. It then corrects those samples as study cells and scores them with the same EMD and M1. This tests the correction on bridge material it never saw. It is the primary success metric, as the blinded control of CytoNorm is (Van Gassen et al. 2020, doi:10.1002/cyto.a.23904).
 
 ```{r holdout}
 ev_held <- bn_evaluate(cells, res, holdout = "R3")
@@ -106,22 +90,20 @@ ev_held$holdout
 autoplot(ev_held, type = "holdout")
 ```
 
-`m1_uncorrected` is the starting point and `m1_refit` the result. A refit value well below the uncorrected one says the correction transfers. A refit value close to the uncorrected one says it does not. The refit model is in `ev_held$holdout_model`.
+`m1_uncorrected` is the starting point and `m1_refit` the result. A refit value well below the uncorrected one means the correction transfers. The refit model is `ev_held$holdout_model`.
 
-A holdout needs at least one other reference donor in the fit, so it does not work with a single bridge donor. Held-out samples that you reuse over many tuning rounds stop being held out.
+A holdout needs another donor in the fit, so it fails with one bridge donor. Wells you reuse over many tuning rounds stop being held out.
 
 ## cyCombine scores
 
-`ev$cycombine` gives the two scores of cyCombine (Pedersen et al. 2022), computed on all cells of `x`, not on the bridge cells, so you can compare with other reports.
+`ev$cycombine` gives the two scores of cyCombine (Pedersen et al. 2022, doi:10.1038/s41467-022-29383-5). They use all cells of `x`, so you can compare with other reports.
 
 ```{r cycombine}
 ev$cycombine
 ```
 
-- `emd_reduction`: the share of the between-batch EMD that the correction removed. 1 means all of it, 0 means none and a negative value means the batches moved apart. Because it uses all cells, it also counts biological differences between batches as batch effect.
-- `mad_score`: the median, over labels, batches and markers, of the absolute change in a marker's median absolute deviation. It measures how much the correction changed the spread of the data. A value near 0 means the spread was kept. A large value means the spread changed. That is expected when batches had different spreads and worth a look when they did not. Read it next to the EMD.
-
-`autoplot(ev, type = "mad")` plots each MAD before against after, with the identity line.
+- `emd_reduction`: the share of the between-batch EMD that the correction removed. 1 removes all of it, 0 none, and a negative value means the batches moved apart. It counts biological differences between batches as batch effect.
+- `mad_score`: the median absolute change in a marker's median absolute deviation. A value near 0 means the spread was kept. A large value means the spread changed, which is expected when batches had different spreads.
 
 ```{r mad}
 autoplot(ev, type = "mad")
@@ -129,7 +111,7 @@ autoplot(ev, type = "mad")
 
 ## Batch variance
 
-For the study samples, `ev$variance` splits the variance of per-sample features into the share explained by batch, by each covariate, by their overlap (`shared`) and by the rest (`residual`). It does this for three feature sets: marker medians per population (`pop_median`), marker medians per SOM node (`node_median`) and the share of cells per node (`node_freq`). `percent` is the share, and `delta` is its change from the uncorrected arm.
+For study samples, `ev$variance` splits the variance of per-sample features into the share explained by batch, by each covariate, by their overlap (`shared`) and by the rest (`residual`). The feature sets are marker medians per population (`pop_median`) or per SOM node (`node_median`), and cell shares per node (`node_freq`). `delta` is the change in `percent` from the uncorrected arm.
 
 ```{r variance}
 ev$variance |>
@@ -137,11 +119,11 @@ ev$variance |>
 autoplot(ev, type = "variance")
 ```
 
-A good correction lowers the batch share (negative `delta`) and leaves the shares of the covariates, here the timepoint, unchanged or higher. A lower batch share together with a lower covariate share suggests that biology was removed along with the batch effect. Study samples differ by chance, so the batch share does not reach 0.
+A good correction lowers the batch share and leaves the covariate shares unchanged or higher. A lower covariate share suggests that biology was removed too. The batch share does not reach 0, because samples differ by chance.
 
 ## Action coverage
 
-`ev$coverage` repeats `autoplot(res)`: the share of each batch's cells that took a quantile map, a node shift or no correction. It is available for a node-quantile model. A batch with a large raw share was barely corrected, so its scores above say little about the method.
+`autoplot(ev, type = "coverage")` repeats `autoplot(res)`. It shows the share of each batch's cells that took a quantile map, a node shift or no correction. A batch with a large raw share was barely corrected.
 
 ```{r coverage}
 autoplot(ev, type = "coverage")
@@ -149,12 +131,10 @@ autoplot(ev, type = "coverage")
 
 ## Compare other tools
 
-Pass a named list of corrected cell tables instead of `res`. Each name is an arm. A table must have the rows and columns of `x`, in the same order, so cells can be compared across arms. Give `columns`, because there is no model to read them from. Tables from CytoNorm or cyCombine enter the same way, after you join their output back to the cell table.
-
-Here the second arm is the paired-shift baseline, `method = "paired"`.
+Pass a named list of corrected cell tables instead of `res`. Each name is an arm. Each table needs the rows and columns of `x`, in the same order, and `columns` names them. Join the output of CytoNorm or cyCombine back to the cell table first.
 
 ```{r list}
-model_paired <- bn_fit(
+paired <- bn_fit(
   cells,
   markers = c("Lin", "M"),
   anchor = "b1",
@@ -162,25 +142,19 @@ model_paired <- bn_fit(
   method = "paired",
   columns = cols
 )
-
 ev_arms <- bn_evaluate(
   cells,
-  list(
-    bridgenorm = res$x,
-    paired = bn_apply(model_paired, cells)$x
-  ),
-  markers = c("Lin", "M"),
+  list(bridgenorm = res$x, paired = bn_apply(paired, cells)$x),
   columns = cols
 )
-ev_arms$cycombine
 ev_arms$m1
 ```
 
 Coverage and holdout need a `bn_result`, so they are `NULL` for a list.
 
-## Try settings in the app
+## Explore settings
 
-`bn_explore()` opens a Shiny app that refits on up to 5,000 cells per sample. Change the settings in the sidebar, press Refit and read the check, coverage, EMD and variance plots. The app prints the `bn_control()` call to copy into your script. Its numbers come from a subsample, so they differ from a full fit. This article does not run it.
+`bn_explore()` opens a Shiny app that refits on up to 5,000 cells per sample. Change the settings, press Refit and read the plots. The app prints the `bn_control()` call to copy. Its numbers come from a subsample. This article does not run it.
 
 ```{r explore, eval = FALSE}
 shiny::runApp(bn_explore(
@@ -194,8 +168,3 @@ shiny::runApp(bn_explore(
   covariates = "timepoint"
 ))
 ```
-
-## References
-
-- Pedersen CB et al. 2022. cyCombine allows for robust integration of single-cell cytometry datasets within and across technologies. Nat Commun. doi:10.1038/s41467-022-29383-5
-- Van Gassen S et al. 2020. CytoNorm: a normalization algorithm for cytometry data. Cytometry A. doi:10.1002/cyto.a.23904

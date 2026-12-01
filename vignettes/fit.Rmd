@@ -1,0 +1,407 @@
+---
+title: "4 Fitting and applying a correction"
+output:
+  rmarkdown::html_vignette:
+    toc: true
+    toc_depth: 3
+vignette: >
+  %\VignetteIndexEntry{4 Fitting and applying a correction}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", message = FALSE, fig.width = 7, fig.height = 3)
+```
+
+# 4 Fitting and applying a correction
+
+What you will learn in this chapter:
+
+- which choices `bn_fit()` leaves to you, and how to compare them on a bridge donor that the fit never saw;
+- how to fit the final model and read it;
+- how to apply it with `bn_apply()` and read every action that it records;
+- how to use the paired-shift baseline as a reference;
+- how to try settings on a subsample with `bn_explore()`.
+
+The question that we answer here is how to remove the batch effect of every marker, within every cell state, using bridge cells only. The principle is in section 1.2.2 and Figure 1.3. The fit assigns the bridge cells to the nodes of a self-organising map (SOM), so that cells of one state share a node. It estimates a shift per batch and node, then a quantile map, and it shrinks the maps of small nodes toward the batch-wide map. Study cells never enter the fit. `bn_apply()` then corrects every cell with the frozen model.
+
+## 4.1 Load the data
+
+We start by loading the packages. The data are simulated: three batches, each with three bridge donors (R1 to R3, one well each) and four study samples. Every sample has 200 cells in each of three cell states, A, B and C. The table `cells` has these columns:
+
+- `sample_id`, `batch`, `reference_id`, `aliquot`: the design, as in chapter 3;
+- `state`: the cell state, which we know only because we simulated it, and which the model never uses;
+- `Lin1`, `Lin2`: two markers that separate the three states, and carry no batch effect;
+- `M`: a marker with a shift and a stretch per batch and state;
+- `N`: a marker with one shift per batch.
+
+```{r library}
+suppressPackageStartupMessages({
+  library(bridgenorm)
+  library(dplyr)
+  library(tidyr)
+  library(purrr)
+  library(ggplot2)
+})
+theme_set(theme_bw(base_size = 9))
+```
+
+```{r simulate}
+set.seed(5)
+slots <- tibble(
+  slot = c("r1", "r2", "r3", "s1", "s2", "s3", "s4"),
+  reference_id = c("R1", "R2", "R3", NA, NA, NA, NA),
+  aliquot = c("a1", "a1", "a1", NA, NA, NA, NA)
+)
+states <- tibble(state = c("A", "B", "C"), lin1 = c(1, 4, 1), lin2 = c(1, 1, 4), centre = c(2, 1, 3))
+
+# The anchor b1 has no effect; the others shift and stretch M per state, and N shifts per batch.
+batch_effect <- expand_grid(batch = c("b1", "b2", "b3"), state = c("A", "B", "C")) |>
+  mutate(
+    shift = if_else(batch == "b1", 0, rnorm(n(), 0.5, 0.5)),
+    scale = if_else(batch == "b1", 1, exp(rnorm(n(), 0, 0.3))),
+    global = if_else(batch == "b1", 0, 0.4 * (batch == "b2") - 0.3 * (batch == "b3"))
+  )
+
+cells <- expand_grid(batch = c("b1", "b2", "b3"), slots, states) |>
+  mutate(sample_id = paste(slot, batch, sep = "_")) |>
+  left_join(batch_effect, join_by(batch, state), relationship = "many-to-one") |>
+  reframe(
+    Lin1 = rnorm(200, lin1, 0.2),
+    Lin2 = rnorm(200, lin2, 0.2),
+    M = centre + scale * rnorm(200, 0, 0.3) + shift,
+    N = rnorm(200, 2, 0.3) + global,
+    .by = c(sample_id, batch, reference_id, aliquot, state)
+  ) |>
+  select(sample_id, batch, reference_id, aliquot, state, Lin1, Lin2, M, N)
+
+cols <- bn_columns(aliquot = "aliquot")
+markers <- c("Lin1", "Lin2", "M", "N")
+```
+
+## 4.2 Quick start
+
+The minimal fit needs the five choices of section 2.4. We take b1 as the anchor, as chapter 3 explains, and the asinh scale that the simulated values stand for. `cluster_markers`, `grid` and `seed` are the choices that we examine in the next section, so here we only take a first guess.
+
+```{r quick}
+model_quick <- bn_fit(
+  cells,
+  markers = markers,
+  anchor = "b1",
+  transform = list(name = "asinh", cofactor = 5),
+  cluster_markers = c("Lin1", "Lin2"),
+  grid = c(2, 2),
+  seed = 1,
+  columns = cols
+)
+model_quick
+```
+
+The printed model lists the markers, the anchor, the batches with their bridges and the digest that freezes it.
+
+## 4.3 Parameter choice
+
+Contrary to the quick start, here we choose the settings that move the correction with data. Which markers cluster, how fine the grid is, how many cells a node needs and how strongly small nodes borrow from the batch-wide map are choices that depend on your data, so the package sets none of the first three, and its defaults for the other two come from benchmarks on other data. We therefore score each candidate on a bridge donor that the fit never saw, which is the primary metric of chapter 5. The function `heldout_m1()` fits the model with one setting, applies it and returns the M1 score of one held-out donor, before and after the refit. We score the markers `M` and `N`, because `Lin1` and `Lin2` carry no batch effect, and the median over all four would hide the effect.
+
+```{r heldout-fn}
+# Fit on all cells with one setting, then score one donor that the refit never saw.
+heldout_m1 <- function(donor, grid = c(3, 3), cluster_markers = c("Lin1", "Lin2"),
+                       control = bn_control(train_cells = 300, rlen = 50), seed = 1) {
+  model <- bn_fit(
+    cells,
+    markers = markers,
+    anchor = "b1",
+    transform = list(name = "asinh", cofactor = 5),
+    cluster_markers = cluster_markers,
+    grid = grid,
+    seed = seed,
+    columns = cols,
+    control = control
+  )
+  bn_evaluate(cells, bn_apply(model, cells), holdout = donor, markers = c("M", "N"))$holdout
+}
+donors <- c("R1", "R2", "R3")
+```
+
+Each setting is scored three times, once per donor, so a point in the figures below is one held-out donor, and the black tick is the mean. We use `train_cells = 300` and `rlen = 50` in every fit, to suit the small data. M1 is in bins of 0.1, as in chapter 5.
+
+### 4.3.1 Choose the cluster markers and the grid
+
+The cluster markers define the cell states on the SOM, and the grid sets how many nodes the states are spread over. Each marker in `cluster_markers` must be one of `markers`. We compare one cluster marker with two, and grids of 2 by 1, 2 by 2 and 3 by 3 nodes. The grid must have at least two nodes.
+
+```{r tune-grid}
+tune_grid <- expand_grid(
+  donor = donors,
+  grid = list("2 x 1" = c(2, 1), "2 x 2" = c(2, 2), "3 x 3" = c(3, 3)),
+  clusters = list("Lin1" = "Lin1", "Lin1 + Lin2" = c("Lin1", "Lin2"))
+) |>
+  mutate(
+    grid_label = names(grid),
+    cluster_label = names(clusters),
+    score = pmap(list(donor, grid, clusters), \(d, g, k) heldout_m1(d, grid = g, cluster_markers = k))
+  ) |>
+  unnest(score, names_sep = "_")
+```
+
+```{r tune-grid-plot, fig.cap = "Figure 4.1: **Held-out M1 by grid and cluster markers.** The M1 score of each held-out donor (points) after a refit with each grid, one panel per set of cluster markers; the black tick is the mean over the three donors. Lower is better.", fig.alt = "Dot plot of the held-out M1 score per grid size, 2 by 1, 2 by 2 and 3 by 3, in two panels for one and two cluster markers. Every value is far below the uncorrected score, and the three donors of one setting differ about as much as the settings do."}
+tune_grid |>
+  ggplot(aes(grid_label, score_m1_refit)) +
+  geom_point(position = position_jitter(width = 0.1, height = 0, seed = 1), colour = "grey40") +
+  stat_summary(fun = mean, geom = "point", shape = "_", size = 6) +
+  facet_wrap(vars(cluster_label)) +
+  expand_limits(y = 0) +
+  labs(x = "SOM grid", y = "Held-out M1 (bins, lower is better)")
+```
+
+```{r tune-grid-values, include = FALSE}
+grid_means <- tune_grid |>
+  summarise(m1 = mean(score_m1_refit), .by = c(grid_label, cluster_label))
+unc <- mean(tune_grid$score_m1_uncorrected)
+```
+
+From the numerical output (not shown here), we observe that every setting lowers the held-out M1 from `r round(unc, 2)` without correction to between `r round(min(grid_means$m1), 2)` and `r round(max(grid_means$m1), 2)`. The lowest mean is `r round(min(grid_means$m1), 2)`, for the grid `r grid_means$grid_label[which.min(grid_means$m1)]` with the cluster markers `r grid_means$cluster_label[which.min(grid_means$m1)]`. The differences between settings are small next to the correction itself, and the three donors of one setting differ about as much as the settings do. The reader must keep in mind that these criteria are subjective: with three donors, a difference of a few hundredths of a bin is noise. Prefer the setting that is simplest to explain when scores tie, and take a finer grid only when the score or the plots of the next sections show a gain. We choose the grid 3 by 3 with both cluster markers, because it has the lowest mean and because `Lin1` alone cannot separate states A and C, which have the same `Lin1` value.
+
+> **Note:** A grid that is too fine for your bridge cells stops the fit. Each aliquot summary of a node needs at least `min_cells` cells, and `bn_fit()` stops with the message "No reference summary has at least min_cells cells" when no node reaches it.
+
+### 4.3.2 Choose min_cells
+
+`min_cells` is the smallest number of cells for a reference aliquot summary and for a (batch, node) quantile table. A node with fewer cells does not get a quantile map, and its cells take the node shift instead. A larger value gives stabler maps and leaves more cells with node shifts. We try 10, 25, 50 (the default) and 100.
+
+```{r tune-min-cells}
+tune_min <- expand_grid(donor = donors, min_cells = c(10, 25, 50, 100)) |>
+  mutate(
+    score = map2(
+      donor, min_cells,
+      \(d, k) heldout_m1(d, control = bn_control(train_cells = 300, rlen = 50, min_cells = k))
+    )
+  ) |>
+  unnest(score, names_sep = "_")
+```
+
+```{r tune-min-cells-plot, fig.cap = "Figure 4.2: **Held-out M1 by min_cells.** The M1 score of each held-out donor (points) for each value of min_cells, with the 3 by 3 grid; the black tick is the mean over the three donors. Lower is better.", fig.alt = "Dot plot of the held-out M1 score for min_cells of 10, 25, 50 and 100. The values for 10, 25 and 50 are similar, and the value for 100 is higher."}
+tune_min |>
+  mutate(min_cells = factor(min_cells)) |>
+  ggplot(aes(min_cells, score_m1_refit)) +
+  geom_point(position = position_jitter(width = 0.1, height = 0, seed = 1), colour = "grey40") +
+  stat_summary(fun = mean, geom = "point", shape = "_", size = 6) +
+  expand_limits(y = 0) +
+  labs(x = "min_cells", y = "Held-out M1 (bins, lower is better)")
+```
+
+```{r tune-min-values, include = FALSE}
+min_means <- tune_min |>
+  summarise(m1 = mean(score_m1_refit), .by = min_cells)
+```
+
+From the numerical output (not shown here), the mean M1 is `r paste(round(min_means$m1, 3), collapse = ", ")` for 10, 25, 50 and 100. The score is flat from 10 to 50 and rises at 100. A likely cause is that fewer nodes reach 100 bridge cells, so more cells take the node shift, but we did not test this here. We keep the default of 50. The reader should expect the range where the score stays flat to depend on the number of bridge cells per node, and a value larger than the cells of every node stops the fit, as in the note above.
+
+### 4.3.3 Choose shrink_k
+
+`shrink_k` is a pseudo-count of cells. The map of a node is pulled toward the batch-wide map with the weight $n / (n + shrink\_k)$ on the node's own quantiles, where n is the batch's bridge cells in the node. A value of 0 turns the shrinkage off, and a larger value borrows more strength for small nodes. The default is 1000. We try 0, 300, 1000 and 3000.
+
+```{r tune-shrink}
+tune_shrink <- expand_grid(donor = donors, shrink_k = c(0, 300, 1000, 3000)) |>
+  mutate(
+    score = map2(
+      donor, shrink_k,
+      \(d, k) heldout_m1(d, control = bn_control(train_cells = 300, rlen = 50, shrink_k = k))
+    )
+  ) |>
+  unnest(score, names_sep = "_")
+```
+
+```{r tune-shrink-plot, fig.cap = "Figure 4.3: **Held-out M1 by shrink_k.** The M1 score of each held-out donor (points) for each value of shrink_k, with the 3 by 3 grid; the black tick is the mean over the three donors. Lower is better.", fig.alt = "Dot plot of the held-out M1 score for shrink_k of 0, 300, 1000 and 3000. The mean is slightly higher at 0 than at the other values."}
+tune_shrink |>
+  mutate(shrink_k = factor(shrink_k)) |>
+  ggplot(aes(shrink_k, score_m1_refit)) +
+  geom_point(position = position_jitter(width = 0.1, height = 0, seed = 1), colour = "grey40") +
+  stat_summary(fun = mean, geom = "point", shape = "_", size = 6) +
+  expand_limits(y = 0) +
+  labs(x = "shrink_k", y = "Held-out M1 (bins, lower is better)")
+```
+
+```{r tune-shrink-values, include = FALSE}
+shrink_means <- tune_shrink |>
+  summarise(m1 = mean(score_m1_refit), .by = shrink_k)
+```
+
+From the numerical output (not shown here), the mean M1 is `r paste(round(shrink_means$m1, 3), collapse = ", ")` for 0, 300, 1000 and 3000. Without shrinkage the score is the highest, which fits the idea that small nodes give noisy maps, and from 300 on the scores lie within `r round(diff(range(shrink_means$m1[shrink_means$shrink_k >= 300])), 3)` of each other. We keep the default of 1000. Chapter 8 reports that less shrinkage lowers the held-out EMD in simulated data, and that one variant with less shrinkage raises the error against truth in part of the replicates, so the held-out bridge EMD alone does not settle this choice, and the reader should look at the plots as well.
+
+### 4.3.4 Check the seed
+
+The seed fixes the draw of the training cells and the SOM, and it has no default. A different seed gives a different map, so we check that the score does not depend on it. We refit with five seeds.
+
+```{r tune-seed}
+tune_seed <- expand_grid(donor = donors, seed = 1:5) |>
+  mutate(score = map2(donor, seed, \(d, s) heldout_m1(d, seed = s))) |>
+  unnest(score, names_sep = "_")
+```
+
+```{r tune-seed-plot, fig.cap = "Figure 4.4: **Held-out M1 by seed.** The M1 score of each held-out donor (points) for five seeds of the SOM, with the 3 by 3 grid; the black tick is the mean over the three donors. Lower is better.", fig.alt = "Dot plot of the held-out M1 score for seeds 1 to 5. The means of the five seeds are close to each other."}
+tune_seed |>
+  mutate(seed = factor(seed)) |>
+  ggplot(aes(seed, score_m1_refit)) +
+  geom_point(position = position_jitter(width = 0.1, height = 0, seed = 1), colour = "grey40") +
+  stat_summary(fun = mean, geom = "point", shape = "_", size = 6) +
+  expand_limits(y = 0) +
+  labs(x = "Seed", y = "Held-out M1 (bins, lower is better)")
+```
+
+```{r tune-seed-values, include = FALSE}
+seed_means <- tune_seed |>
+  summarise(m1 = mean(score_m1_refit), .by = seed)
+```
+
+From the numerical output (not shown here), the mean M1 over the five seeds ranges from `r round(min(seed_means$m1), 3)` to `r round(max(seed_means$m1), 3)`. A difference between two settings that is smaller than this spread cannot be told from the choice of the seed. We keep seed 1 and record it, because the seed is part of the result.
+
+> **Note:** The bridge donors that you use for tuning stop being held out after many rounds. We used each donor in 19 refits above, so these scores are optimistic. Keep one donor for a final check that you never tune on, when your design has enough donors.
+
+## 4.4 Final model
+
+Based on the tuning above, we fit the final model with the grid 3 by 3, both cluster markers, `min_cells` and `shrink_k` at their defaults and seed 1. We keep `train_cells = 300` and `rlen = 50` to suit the small data.
+
+```{r final}
+model <- bn_fit(
+  cells,
+  markers = markers,
+  anchor = "b1",
+  transform = list(name = "asinh", cofactor = 5),
+  cluster_markers = c("Lin1", "Lin2"),
+  grid = c(3, 3),
+  seed = 1,
+  columns = cols,
+  control = bn_control(train_cells = 300, rlen = 50)
+)
+model
+```
+
+The model is frozen. `saveRDS()` stores it, and chapter 6 shows how to apply it to batches that arrive later.
+
+## 4.5 Apply the correction
+
+### 4.5.1 Corrected values
+
+`bn_apply()` corrects every cell, study cells included. The table `res$x` keeps the input's rows, order and columns, so the corrected marker `M` can be put next to the original.
+
+```{r apply}
+res <- bn_apply(model, cells)
+```
+
+We now look at marker `M` in the study cells of each cell state (Fig. 4.5).
+
+```{r apply-plot, fig.height = 4.2, fig.cap = "Figure 4.5: **Study cells before and after the correction.** Density of marker M in the study cells of each simulated cell state, coloured by batch, uncorrected in the top row and corrected in the bottom row.", fig.alt = "Density plots of marker M in study cells, in a grid of two rows, uncorrected and corrected, and three columns, one per cell state. The curves of the three batches are apart in the uncorrected row and overlap in the corrected row."}
+cells |>
+  mutate(corrected = res$x$M) |>
+  filter(is.na(reference_id)) |>
+  select(batch, state, uncorrected = M, corrected) |>
+  pivot_longer(c(uncorrected, corrected), names_to = "stage", values_to = "M") |>
+  mutate(stage = factor(stage, levels = c("uncorrected", "corrected"))) |>
+  ggplot(aes(M, colour = batch)) +
+  geom_density() +
+  facet_grid(rows = vars(stage), cols = vars(state)) +
+  labs(x = "M in study cells", y = "Density", colour = "Batch")
+```
+
+From Figure 4.5, we observe that the batches overlap after the correction in each state, and that the correction moved the states by different amounts, which is what a correction per node is meant to do.
+
+### 4.5.2 Read the actions
+
+`res$actions` has one row per pass, batch, node and marker. The column `action` says what was done (`apply` or `abstain`) and `reason_code` says why. `abstain` means that the original value was kept. We count the reasons per pass and batch.
+
+```{r actions}
+res$actions |>
+  count(pass, batch, reason_code)
+```
+
+Table 4.1 lists the reason codes that you can meet.
+
+```{r table-reasons, echo = FALSE}
+tibble::tribble(
+  ~`Reason code`, ~Meaning,
+  "`frozen_effect`", "the effect that the fit stored for the batch, node and marker was applied (pass 1 and pass 2)",
+  "`node_quantile`", "pass 2: the batch and the anchor both have quantiles in the node, so the quantile map was applied",
+  "`node_quantile_tied`", "pass 2: the batch's quantiles hold one value for the marker, so the node shift was kept",
+  "`node_fallback_global`", "the node has no effect in the batch, so the batch's global shift was applied (`fallback = \"global\"`)",
+  "`node_fallback_partial`", "some cells of the node took the global shift and the rest kept raw values",
+  "`estimated_new_batch`", "a batch that was not in the fit got node shifts from its bridge wells (chapter 6)",
+  "`unbridged_at_fit`", "the batch shared no donor with the anchor at fit time, so the original values were kept (chapter 3)",
+  "`no_bridging_reference`", "a new batch has no reference shared with the anchor, so the original values were kept",
+  "`known_batch_no_effect`", "the batch is in the model but has no effect for the population, so the original values were kept",
+  "`population_unknown`", "the population label is not in the frozen model"
+) |>
+  knitr::kable(caption = "Table 4.1: **Reason codes of bn_apply().** The value of `reason_code` in `res$actions` and what each one means.")
+```
+
+From the numerical output, we observe that most rows are `frozen_effect` in pass 1 and `node_quantile` in pass 2, and that `bn_apply()` printed no message about a batch that stayed raw. One group of rows is different. A `node_fallback_global` row means that a node has no effect of its own in a batch, for example because fewer than `min_cells` bridge cells of that batch fell in it, so the cells took the batch's global shift. We list the nodes.
+
+```{r fallback}
+res$actions |>
+  filter(reason_code == "node_fallback_global") |>
+  distinct(pass, batch, node)
+```
+
+A high number of such nodes tells you that the grid is too fine for your bridge cells.
+
+### 4.5.3 Action coverage
+
+`autoplot(res)` shows the share of each batch's cells that took a quantile map, a node shift or no correction (Fig. 4.6).
+
+```{r coverage, fig.cap = "Figure 4.6: **Action coverage.** The share of each batch's cells that took a quantile map, a node shift or no correction (raw), one bar per batch.", fig.alt = "Stacked bar per batch showing the share of cells that took a quantile map, a node shift or no correction. Every batch has the full bar in the quantile map colour."}
+autoplot(res)
+```
+
+From Figure 4.6, we observe that every batch has its full bar in the quantile map colour. The pass-1 fallback above does not show here, because the final action of a cell is the one of pass 2. A batch with a large raw share was barely corrected, and a large node-shift share means that many nodes had too few bridge cells for a map. The anchor takes the quantile map too, which maps it onto itself, and its largest change in `M` is `r format(max(abs(res$x$M - cells$M)[cells$batch == "b1"]), digits = 2)`, which is rounding error.
+
+## 4.6 The paired baseline
+
+`method = "paired"` fits one shift per batch, population and marker, with no SOM. It is the baseline that every bridgenorm model should beat, so we recommend fitting it next to your model. The effect of a batch is the mean, over the reference donors that the batch shares with the anchor, of the donor's summary in the batch minus its summary in the anchor. This method fits no map, so leave out `cluster_markers`, `grid` and `seed`, and leave the node-only settings of `bn_control()` at their defaults. We score both on the held-out donor R3.
+
+```{r paired}
+paired <- bn_fit(
+  cells,
+  markers = markers,
+  anchor = "b1",
+  transform = list(name = "asinh", cofactor = 5),
+  method = "paired",
+  columns = cols
+)
+res_paired <- bn_apply(paired, cells)
+
+scores <- map(
+  list(bridgenorm = res, paired = res_paired),
+  \(r) bn_evaluate(cells, r, holdout = "R3", markers = c("M", "N"))$holdout
+) |>
+  list_rbind(names_to = "model")
+scores
+```
+
+From the numerical output, the held-out M1 of donor R3 is `r round(scores$m1_refit[scores$model == "bridgenorm"], 2)` for bridgenorm and `r round(scores$m1_refit[scores$model == "paired"], 2)` for the paired baseline, against `r round(scores$m1_uncorrected[1], 2)` without correction. If the paired baseline scored as well as the full model on your data, the extra structure of the SOM would not pay for itself, and the simpler model is the one to explain. Here the paired baseline is much worse, because the simulated effect on `M` differs between the cell states and one shift per batch and marker cannot follow it. The reader must keep in mind that this gap depends on how much your own effects differ between states.
+
+## 4.7 To go further: try settings in an app
+
+`bn_explore()` opens a Shiny app that fits, applies and evaluates a model on a subsample of up to 5,000 cells per sample, drawn with a seed. A sidebar holds the `bn_control()` settings, the Refit button refits with them, and tabs show the check plots, the action coverage, the bridge EMD and the batch variance. The app prints the exact `bn_control()` call to copy into your script. Its numbers come from a subsample, so use it to see what a setting does, then fit on the full data. It needs the shiny, bslib and ggplot2 packages and an interactive session, so we do not run it in this guide.
+
+```{r explore, eval = FALSE}
+shiny::runApp(bn_explore(
+  cells,
+  markers = markers,
+  anchor = "b1",
+  transform = list(name = "asinh", cofactor = 5),
+  cluster_markers = c("Lin1", "Lin2"),
+  grid = c(3, 3),
+  columns = cols
+))
+```
+
+## 4.8 FAQ
+
+**Must every marker take part in the clustering?** No. Every marker in `markers` is corrected, and `cluster_markers` names the ones that define the cell states. Each cluster marker must be one of `markers`, so that the map sees shifted values.
+
+**Does the fit use my study samples?** No. Study cells never enter the fit, so a covariate cannot shape the correction, and the same table can hold bridge and study cells.
+
+**What does `transform` do?** It records the scale of your values, for example `list(name = "asinh", cofactor = 5)`, and it never applies it. Transform the cells before you call `bn_fit()`.
+
+**Why is a batch left raw?** Because it shares no bridge donor with the anchor, or because its bridge wells have fewer than `min_cells` cells. Chapter 3 shows how to find both before the fit.
+
+**Next:** chapter 5 scores the correction, also on bridge samples that the fit never saw.

@@ -471,6 +471,9 @@ bn_apply <- function(model, x, unsupported = "abstain") {
   .bn_stop_missing(c(model = missing(model), x = missing(x)))
   .bn_check_model(model)
   inp <- .bn_input(x, model$columns, model$markers, fitted = TRUE)
+  if (nrow(x) == 0) {
+    return(.bn_empty_result(model, x))
+  }
   res <- .bn_apply(
     model,
     x,
@@ -491,6 +494,37 @@ bn_apply <- function(model, x, unsupported = "abstain") {
     )
   }
   res
+}
+
+# bn_apply() on a table with no rows: the table back, with empty actions of the usual columns and no nodes.
+.bn_empty_result <- function(model, x) {
+  node_quantile <- inherits(model, "bn_node_quantile_model")
+  actions <- tibble::tibble(
+    batch = character(),
+    population = character(),
+    marker = character(),
+    action = character(),
+    reason_code = character(),
+    reason = character(),
+    estimate = numeric(),
+    se_donor = numeric(),
+    n_donors = integer(),
+    n_aliquots = integer(),
+    n_aliquots_anchor = integer(),
+    support = character(),
+    n_cells = integer()
+  )
+  if (node_quantile) {
+    names(actions)[names(actions) == "population"] <- "node"
+    actions$pass <- integer()
+  }
+  out <- list(x = x, actions = actions, model = model)
+  if (node_quantile) {
+    out$nodes <- character()
+  }
+  out$excluded <- .bn_empty_excluded()
+  out$aliquot_source <- NA_character_
+  structure(out, class = "bn_result")
 }
 
 #' Add quantile maps for late batches to a frozen model
@@ -649,6 +683,8 @@ bn_check <- function(
       cells = .bn_reference_cells(inp$samples, inp$sample_ids, control),
       noise = noise
     ),
+    anchor = anchor,
+    min_cells = control$min_cells,
     class = "bn_check"
   )
 }

@@ -493,3 +493,35 @@ test_that("a model keeps the arguments a refit needs", {
   expect_equal(m$refit$control$min_cells, 40)
   expect_identical(m$digest, .bn_digest(m))
 })
+
+test_that("bn_apply on a table with no rows returns it unchanged with empty actions", {
+  m <- u_fit()$model
+  d <- u_fit_table()
+  full <- bn_apply(m, d)
+  none <- bn_apply(m, d[0, ])
+  expect_s3_class(none, "bn_result")
+  expect_identical(none$x, d[0, ])
+  expect_equal(nrow(none$actions), 0)
+  expect_identical(names(none$actions), names(full$actions))
+  expect_identical(
+    vapply(none$actions, class, ""),
+    vapply(full$actions, class, "")
+  )
+  expect_length(none$nodes, 0)
+  expect_identical(none$model$digest, m$digest)
+  expect_equal(nrow(none$excluded), 0)
+  # A paired model gives empty actions with its own columns.
+  p <- do.call(
+    bn_fit,
+    u_fit_args(
+      method = "paired",
+      cluster_markers = NULL,
+      grid = NULL,
+      seed = NULL,
+      control = bn_control(min_cells = 40)
+    )
+  )
+  pn <- bn_apply(p, d[0, ])
+  expect_identical(names(pn$actions), names(bn_apply(p, d)$actions))
+  expect_equal(nrow(pn$actions), 0)
+})

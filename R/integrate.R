@@ -164,13 +164,18 @@
 # Subtract each (batch, population, marker) effect; abstain where none exists.
 .bn_apply_effects <- function(model, xm, cells, new_batches, estimated_now) {
   markers <- model$markers
-  groups <- unique(cells[, c("batch", "population")])
-  groups <- groups[order(groups$batch, groups$population), , drop = FALSE]
-  group_key <- paste(groups$batch, groups$population, sep = "\r")
-  n_cells <- as.integer(table(factor(
-    paste(cells$batch, cells$population, sep = "\r"),
-    levels = group_key
-  )))
+  # One integer code per (batch, population) pair, from match() on each column: no per-cell strings.
+  b_code <- match(cells$batch, unique(cells$batch))
+  p_u <- unique(cells$population)
+  pair <- as.double(b_code) + as.double(max(b_code, 0L)) * (match(cells$population, p_u) - 1)
+  first <- which(!duplicated(pair))
+  groups <- cells[first, c("batch", "population")]
+  ord <- order(groups$batch, groups$population)
+  groups <- groups[ord, , drop = FALSE]
+  rank_of <- integer(length(ord))
+  rank_of[ord] <- seq_along(ord)
+  g <- rank_of[match(pair, pair[first])]
+  n_cells <- tabulate(g, nbins = nrow(groups))
 
   # One action row per (batch, population, marker) present in x.
   idx <- rep(seq_len(nrow(groups)), each = length(markers))
@@ -238,7 +243,6 @@
   # (no per-marker string keys over all cells).
   out <- xm
   shift <- ifelse(actions$action == "apply", actions$estimate, NA_real_)
-  g <- match(paste(cells$batch, cells$population, sep = "\r"), group_key)
   for (j in seq_along(markers)) {
     s <- shift[(g - 1L) * length(markers) + j]
     ok <- !is.na(s)

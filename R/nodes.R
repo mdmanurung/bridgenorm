@@ -424,7 +424,8 @@
       ids
     )
     nodes <- model$map$labels[.bn_node_nearest(mapping$x, model$map)]
-    global <- NULL
+    # The mapping applied the global model to these same cells with the same arguments: keep that result.
+    global <- mapping$global
   } else {
     # The fit of this model on these same cells already applied the global model and found the nodes.
     stopifnot("kept nodes match the rows of x" = length(keep$nodes) == nrow(x))
@@ -442,17 +443,6 @@
     "abstain",
     sample_ids = ids
   )
-  if (is.null(global)) {
-    global <- .bn_apply(
-      model$global_paired,
-      x,
-      samples,
-      population,
-      transform,
-      "abstain",
-      sample_ids = ids
-    )
-  }
   get_xm <- function(r) {
     if (is.matrix(r$x)) {
       r$x[, model$markers, drop = FALSE]

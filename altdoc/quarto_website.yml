@@ -15,15 +15,17 @@ website:
         file: vignettes/bridgenorm.Rmd
       - text: Articles
         menu:
-          - text: "Use case 1: Correct batches with bridge samples"
+          - text: "Get started"
             file: vignettes/bridgenorm.Rmd
-          - text: "Use case 2: Normalize toward a goal distribution"
+          - text: "Goal distribution"
             file: vignettes/goal-distribution.Rmd
-          - text: "Use case 3: Correct later batches with a frozen model"
+          - text: "Frozen models and late batches"
             file: vignettes/frozen-model.Rmd
+          - text: "Evaluate a correction"
+            file: vignettes/evaluate.Rmd
           - text: "Compare with CytoNorm and cyCombine"
             file: vignettes/compare.Rmd
-      # Reference opens bn_fit(), the main function; the sidebar lists the rest.
+      # Reference opens bn_fit(), the main function; the sidebar groups the rest by lifecycle stage.
       - text: Reference
         file: man/bn_fit.qmd
       - text: News
@@ -37,8 +39,50 @@ website:
     contents:
       - text: Home
         file: index.md
-      - section: $ALTDOC_VIGNETTE_BLOCK
-      - section: $ALTDOC_MAN_BLOCK
+      - section: Articles
+        contents:
+          - text: "Get started"
+            file: vignettes/bridgenorm.Rmd
+          - text: "Goal distribution"
+            file: vignettes/goal-distribution.Rmd
+          - text: "Frozen models and late batches"
+            file: vignettes/frozen-model.Rmd
+          - text: "Evaluate a correction"
+            file: vignettes/evaluate.Rmd
+          - text: "Compare with CytoNorm and cyCombine"
+            file: vignettes/compare.Rmd
+      - section: "Reference: set up"
+        contents:
+          - text: "bridgenorm-package"
+            file: man/bridgenorm-package.qmd
+          - text: "bn_columns()"
+            file: man/bn_columns.qmd
+          - text: "bn_control()"
+            file: man/bn_control.qmd
+      - section: "Reference: check"
+        contents:
+          - text: "bn_check()"
+            file: man/bn_check.qmd
+      - section: "Reference: fit, apply and extend"
+        contents:
+          - text: "bn_fit()"
+            file: man/bn_fit.qmd
+          - text: "bn_apply()"
+            file: man/bn_apply.qmd
+          - text: "bn_extend()"
+            file: man/bn_extend.qmd
+      - section: "Reference: evaluate and explore"
+        contents:
+          - text: "bn_evaluate()"
+            file: man/bn_evaluate.qmd
+          - text: "bn_explore()"
+            file: man/bn_explore.qmd
+      - section: "Reference: plots and printing"
+        contents:
+          - text: "autoplot() methods"
+            file: man/bridgenorm-autoplot.qmd
+          - text: "print() methods"
+            file: man/bridgenorm-print.qmd
       - text: News
         file: $ALTDOC_NEWS
       - text: Changelog

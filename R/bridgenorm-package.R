@@ -42,7 +42,6 @@
 #' \doi{10.1038/s41467-022-29383-5}
 #' @seealso \code{\link{bn_check}} to start with your bridge design,
 #'   \code{\link{bn_fit}} for the method.
-#' @keywords internal
 #' @importFrom dplyr .data
 #' @importFrom Rcpp sourceCpp
 #' @useDynLib bridgenorm, .registration = TRUE

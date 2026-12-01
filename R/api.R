@@ -94,7 +94,8 @@
 #' Tuning settings for bn_fit()
 #'
 #' Collects the \code{\link{bn_fit}} settings that rarely change. The defaults
-#' come from benchmarks; check them on new data.
+#' come from benchmarks on real data; check them on yours. \code{\link{bn_check}}
+#' reads \code{min_cells} from it.
 #'
 #' @param min_cells Minimum cells per reference aliquot summary and per
 #'   (batch, node) quantile table.
@@ -121,10 +122,11 @@
 #'   at the same probability, which equals the node's offset only under a pure
 #'   location shift.
 #'
-#' @return A list of class \code{bn_control}.
+#' @return A list of class \code{bn_control} with one element per argument.
 #' @examples
 #' bn_control(shrink_k = 300)
-#' @seealso \code{\link{bn_fit}}
+#' @seealso \code{\link{bn_check}}, \code{\link{bn_fit}},
+#'   \code{\link{bn_explore}}
 #' @export
 bn_control <- function(
   min_cells = 50,
@@ -261,8 +263,9 @@ bn_control <- function(
 #'   control = bn_control(rlen = 20)
 #' )
 #' model
-#' @seealso \code{\link{bn_apply}}, \code{\link{bn_extend}},
-#'   \code{\link{bn_check}}, \code{\link{bn_control}}
+#' @seealso \code{\link{bn_columns}}, \code{\link{bn_control}},
+#'   \code{\link{bn_check}}, \code{\link{bn_apply}},
+#'   \code{\link{bn_extend}}, \code{\link{bn_evaluate}}
 #' @export
 bn_fit <- function(
   x,
@@ -465,7 +468,8 @@ bn_fit <- function(
 #' study <- is.na(cells$reference_id)
 #' tapply(cells$M[study], cells$batch[study], mean)
 #' tapply(res$x$M[study], cells$batch[study], mean)
-#' @seealso \code{\link{bn_fit}}, \code{\link{bn_extend}}
+#' @seealso \code{\link{bn_fit}}, \code{\link{bn_extend}},
+#'   \code{\link{bn_evaluate}}, \code{\link{bridgenorm-autoplot}}
 #' @export
 bn_apply <- function(model, x, unsupported = "abstain") {
   .bn_stop_missing(c(model = missing(model), x = missing(x)))
@@ -581,7 +585,8 @@ bn_apply <- function(model, x, unsupported = "abstain") {
 #' extended$settings$extended_batches
 #' res <- bn_apply(extended, cells_all)
 #' table(res$actions$batch, res$actions$reason_code)
-#' @seealso \code{\link{bn_fit}}, \code{\link{bn_apply}}
+#' @seealso \code{\link{bn_fit}}, \code{\link{bn_apply}},
+#'   \code{\link{bn_evaluate}}
 #' @export
 bn_extend <- function(model, x) {
   .bn_stop_missing(c(model = missing(model), x = missing(x)))
@@ -592,9 +597,11 @@ bn_extend <- function(model, x) {
 
 #' Check bridges, reference cells and reference noise before a fit
 #'
-#' Three reports help you choose the anchor batch and spot bad bridge samples.
-#' The function never chooses the anchor. \code{\link[ggplot2]{autoplot}}
-#' draws each report.
+#' Run this before \code{\link{bn_fit}}. Three reports show which batches share
+#' a bridge donor with the anchor, how many cells each reference sample has and
+#' how noisy the bridge samples are, so you can choose the anchor and spot bad
+#' bridge samples. The function never chooses the anchor.
+#' \code{\link[ggplot2]{autoplot}} draws each report.
 #'
 #' \code{bridges}: one row per non-anchor batch with
 #' \code{n_shared_with_anchor}, \code{shared_ids} (comma-separated) and
@@ -648,7 +655,8 @@ bn_extend <- function(model, x) {
 #' if (requireNamespace("ggplot2", quietly = TRUE)) {
 #'   ggplot2::autoplot(chk, type = "cells")
 #' }
-#' @seealso \code{\link{bn_fit}}
+#' @seealso \code{\link{bn_columns}}, \code{\link{bn_control}},
+#'   \code{\link{bn_fit}}, \code{\link{bridgenorm-autoplot}}
 #' @export
 bn_check <- function(
   x,

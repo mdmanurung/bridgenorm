@@ -38,9 +38,11 @@ A list of class \code{bn_check} with \code{bridges}, \code{cells}
   and \code{noise} (\code{NULL} without \code{markers}), all tibbles.
 }
 \description{
-Three reports help you choose the anchor batch and spot bad bridge samples.
-The function never chooses the anchor. \code{\link[ggplot2]{autoplot}}
-draws each report.
+Run this before \code{\link{bn_fit}}. Three reports show which batches share
+a bridge donor with the anchor, how many cells each reference sample has and
+how noisy the bridge samples are, so you can choose the anchor and spot bad
+bridge samples. The function never chooses the anchor.
+\code{\link[ggplot2]{autoplot}} draws each report.
 }
 \details{
 \code{bridges}: one row per non-anchor batch with
@@ -101,5 +103,6 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
 }
 }
 \seealso{
-\code{\link{bn_fit}}
+\code{\link{bn_columns}}, \code{\link{bn_control}},
+  \code{\link{bn_fit}}, \code{\link{bridgenorm-autoplot}}
 }

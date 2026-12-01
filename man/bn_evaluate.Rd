@@ -67,9 +67,11 @@ A \code{bn_evaluation}: a list of tibbles
   With \code{holdout}, the list also holds \code{holdout_model}, the refit.
 }
 \description{
-Scores a correction with the bridge samples and the study samples. It
-reports numbers and draws plots (\code{\link[ggplot2]{autoplot}}); it sets
-no threshold and raises no flag.
+Scores a correction on the bridge samples and on the study samples. The
+held-out bridge EMD (see Holdout) is the primary success metric. The function
+reports numbers and draws plots (\code{\link[ggplot2]{autoplot}}); it sets no
+threshold and raises no flag. For a walk-through, see the article
+\dQuote{Evaluate a correction}.
 }
 \details{
 \strong{Arms.} \code{"uncorrected"} is \code{x} itself. With a
@@ -186,7 +188,35 @@ res <- bn_apply(model, cells)
 ev <- bn_evaluate(cells, res)
 ev
 ev$m1
+ev$cycombine
+
+# Compare tools: a named list of corrected tables with the rows of `cells`.
+paired <- bn_fit(
+  cells,
+  markers = c("Lin", "M"),
+  anchor = "b1",
+  transform = list(name = "asinh", cofactor = 5),
+  method = "paired",
+  columns = bn_columns(aliquot = "aliquot")
+)
+bn_evaluate(
+  cells,
+  list(bridgenorm = res$x, paired = bn_apply(paired, cells)$x),
+  columns = bn_columns(aliquot = "aliquot")
+)$m1
+}
+\references{
+Van Gassen S et al. 2020. CytoNorm: a normalization algorithm for cytometry
+data. Cytometry A. \doi{10.1002/cyto.a.23904}
+
+Pedersen CB et al. 2022. cyCombine allows for robust integration of
+single-cell cytometry datasets within and across technologies. Nat Commun.
+\doi{10.1038/s41467-022-29383-5}
+
+Chernozhukov V, Fernandez-Val I, Galichon A. 2010. Quantile and probability
+curves without crossing. Econometrica 78:1093-1125.
 }
 \seealso{
-\code{\link{bn_apply}}, \code{\link{bn_explore}}
+\code{\link{bn_fit}}, \code{\link{bn_apply}},
+  \code{\link{bn_explore}}, \code{\link{bridgenorm-autoplot}}
 }

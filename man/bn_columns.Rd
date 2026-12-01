@@ -31,11 +31,13 @@ per SOM node, and population labels set the batch-wide shift that a node
 without its own effect falls back to.}
 }
 \value{
-A list of class \code{bn_columns}.
+A list of class \code{bn_columns} with one element per argument.
 }
 \description{
-Collects the column names that \code{\link{bn_check}}, \code{\link{bn_fit}}
-and \code{\link{bn_evaluate}} read from the cell table. A model stores them
+Say once which columns of your cell table hold the sample id, the batch, the
+reference id and, optionally, the aliquot and the population.
+\code{\link{bn_check}}, \code{\link{bn_fit}} and \code{\link{bn_evaluate}}
+take the result as \code{columns}. A model stores it
 (\code{model$columns}), so \code{\link{bn_apply}} and \code{\link{bn_extend}}
 need no columns argument.
 }
@@ -43,5 +45,6 @@ need no columns argument.
 bn_columns(aliquot = "aliquot")
 }
 \seealso{
-\code{\link{bn_fit}}, \code{\link{bn_check}}
+\code{\link{bn_control}}, \code{\link{bn_check}},
+  \code{\link{bn_fit}}, \code{\link{bn_evaluate}}
 }

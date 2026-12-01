@@ -5,7 +5,7 @@
 \alias{autoplot.bn_check}
 \alias{autoplot.bn_result}
 \alias{autoplot.bn_evaluation}
-\title{Plot a bridgenorm result}
+\title{Plot a check, a result or an evaluation}
 \usage{
 \method{autoplot}{bn_check}(object, type = c("bridges", "noise", "cells"), ...)
 
@@ -72,4 +72,3 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
 \code{\link{bn_check}}, \code{\link{bn_apply}},
   \code{\link{bn_evaluate}}
 }
-\keyword{internal}

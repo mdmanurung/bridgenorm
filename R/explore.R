@@ -102,6 +102,7 @@
 #'
 #' @return A Shiny app object (\code{shiny::shinyApp()}). Print it or pass it to
 #'   \code{shiny::runApp()}. It needs the shiny, bslib and ggplot2 packages.
+#' @example inst/examples/bn-toy.R
 #' @examples
 #' if (interactive() && requireNamespace("shiny", quietly = TRUE)) {
 #'   shiny::runApp(bn_explore(
@@ -114,7 +115,8 @@
 #'     columns = bn_columns(aliquot = "aliquot")
 #'   ))
 #' }
-#' @seealso \code{\link{bn_evaluate}}, \code{\link{bn_control}}
+#' @seealso \code{\link{bn_check}}, \code{\link{bn_fit}},
+#'   \code{\link{bn_evaluate}}, \code{\link{bn_control}}
 #' @export
 bn_explore <- function(
   x,

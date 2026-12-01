@@ -49,15 +49,17 @@ at the same probability, which equals the node's offset only under a pure
 location shift.}
 }
 \value{
-A list of class \code{bn_control}.
+A list of class \code{bn_control} with one element per argument.
 }
 \description{
 Collects the \code{\link{bn_fit}} settings that rarely change. The defaults
-come from benchmarks; check them on new data.
+come from benchmarks on real data; check them on yours. \code{\link{bn_check}}
+reads \code{min_cells} from it.
 }
 \examples{
 bn_control(shrink_k = 300)
 }
 \seealso{
-\code{\link{bn_fit}}
+\code{\link{bn_check}}, \code{\link{bn_fit}},
+  \code{\link{bn_explore}}
 }

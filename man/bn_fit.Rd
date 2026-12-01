@@ -161,6 +161,7 @@ model <- bn_fit(
 model
 }
 \seealso{
-\code{\link{bn_apply}}, \code{\link{bn_extend}},
-  \code{\link{bn_check}}, \code{\link{bn_control}}
+\code{\link{bn_columns}}, \code{\link{bn_control}},
+  \code{\link{bn_check}}, \code{\link{bn_apply}},
+  \code{\link{bn_extend}}, \code{\link{bn_evaluate}}
 }

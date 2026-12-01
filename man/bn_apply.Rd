@@ -89,5 +89,6 @@ tapply(cells$M[study], cells$batch[study], mean)
 tapply(res$x$M[study], cells$batch[study], mean)
 }
 \seealso{
-\code{\link{bn_fit}}, \code{\link{bn_extend}}
+\code{\link{bn_fit}}, \code{\link{bn_extend}},
+  \code{\link{bn_evaluate}}, \code{\link{bridgenorm-autoplot}}
 }

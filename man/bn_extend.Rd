@@ -81,5 +81,6 @@ res <- bn_apply(extended, cells_all)
 table(res$actions$batch, res$actions$reason_code)
 }
 \seealso{
-\code{\link{bn_fit}}, \code{\link{bn_apply}}
+\code{\link{bn_fit}}, \code{\link{bn_apply}},
+  \code{\link{bn_evaluate}}
 }

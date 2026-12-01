@@ -36,7 +36,7 @@
   }
 }
 
-#' Plot a bridgenorm result
+#' Plot a check, a result or an evaluation
 #'
 #' \code{\link[ggplot2]{autoplot}} methods for the result objects of the
 #' lifecycle. Each takes \code{type} and returns a ggplot with
@@ -79,7 +79,39 @@
 #' }
 #' @seealso \code{\link{bn_check}}, \code{\link{bn_apply}},
 #'   \code{\link{bn_evaluate}}
-#' @keywords internal
+NULL
+
+#' Print a bridgenorm object
+#'
+#' Every object of the lifecycle prints a short summary: \code{bn_columns},
+#' \code{bn_check}, the frozen models of \code{\link{bn_fit}}, the
+#' \code{bn_result} of \code{\link{bn_apply}} and the \code{bn_evaluation} of
+#' \code{\link{bn_evaluate}}. Printing changes nothing. Use \code{$} to reach
+#' the tables; each help page lists them under Value.
+#'
+#' @name bridgenorm-print
+#' @aliases print.bn_columns print.bn_check print.bn_node_quantile_model print.bn_paired_model print.bn_result print.bn_evaluation
+#' @usage
+#' \method{print}{bn_columns}(x, ...)
+#'
+#' \method{print}{bn_check}(x, ...)
+#'
+#' \method{print}{bn_node_quantile_model}(x, ...)
+#'
+#' \method{print}{bn_paired_model}(x, ...)
+#'
+#' \method{print}{bn_result}(x, ...)
+#'
+#' \method{print}{bn_evaluation}(x, ...)
+#' @param x The object to print.
+#' @param ... Passed to the printing of the tables inside (\code{bn_check});
+#'   otherwise not used.
+#' @return \code{x}, invisibly.
+#' @example inst/examples/bn-toy.R
+#' @examples
+#' chk <- bn_check(cells, anchor = "b1", columns = bn_columns(aliquot = "aliquot"))
+#' print(chk)
+#' @seealso \code{\link{bridgenorm-autoplot}}
 NULL
 
 autoplot.bn_check <- function(

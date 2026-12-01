@@ -11,4 +11,6 @@
 #'
 #' @keywords internal
 #' @importFrom dplyr .data
+#' @importFrom Rcpp sourceCpp
+#' @useDynLib bridgenorm, .registration = TRUE
 "_PACKAGE"

@@ -88,13 +88,8 @@
     return(list(summ = empty, excluded = excluded))
   }
 
-  # Mean of sorted values, so a summary does not depend on row order.
-  means <- do.call(
-    rbind,
-    lapply(groups[keep], function(ii) {
-      apply(xm[ii, , drop = FALSE], 2, function(v) mean(sort(v)))
-    })
-  )
+  # Mean of sorted values, so a summary does not depend on row order; the kernel sums as mean() does.
+  means <- bn_sorted_means(xm, unname(groups[keep]))
   var_means <- do.call(
     rbind,
     lapply(groups[keep], function(ii) {

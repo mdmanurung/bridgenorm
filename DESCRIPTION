@@ -25,10 +25,13 @@ Depends:
 Imports:
     dplyr (>= 1.1.0),
     kohonen,
+    Rcpp,
     stats,
     tibble (>= 3.1.0),
     tools,
     utils
+LinkingTo:
+    Rcpp
 Suggests:
     ggplot2,
     knitr,

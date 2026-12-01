@@ -34,13 +34,31 @@ model <- bn_fit(
 )
 res <- bn_apply(model, cells)
 saveRDS(model, "bn_model.rds")
+
+# Score the correction, and refit without some reference ids to test it on held-out bridges.
+ev <- bn_evaluate(cells, res, covariates = "timepoint", holdout = "R3")
+ev
+ggplot2::autoplot(ev, type = "emd")
+
+# Try other settings on a subsample in an app.
+shiny::runApp(bn_explore(
+  cells,
+  markers = markers,
+  anchor = "b1",
+  transform = list(name = "asinh", cofactor = 6000),
+  cluster_markers = cluster_markers,
+  grid = c(6, 6)
+))
 ```
+
+The eight functions are `bn_columns()`, `bn_control()`, `bn_check()`, `bn_fit()`, `bn_apply()`, `bn_extend()`, `bn_evaluate()` and `bn_explore()`. Results have `print()` and `autoplot()` methods.
 
 Worked examples on simulated data with known truth:
 
 - [Use case 1: Correct batches with bridge samples](https://mdmanurung.github.io/bridgenorm/vignettes/bridgenorm.html)
 - [Use case 2: Normalize toward a goal distribution](https://mdmanurung.github.io/bridgenorm/vignettes/goal-distribution.html)
 - [Use case 3: Correct later batches with a frozen model](https://mdmanurung.github.io/bridgenorm/vignettes/frozen-model.html)
+- [Use case 4: Check, fit, apply, evaluate and explore](https://mdmanurung.github.io/bridgenorm/vignettes/evaluate.html)
 - [Compare with CytoNorm and cyCombine on simulated data](https://mdmanurung.github.io/bridgenorm/vignettes/compare.html)
 
 ## Method

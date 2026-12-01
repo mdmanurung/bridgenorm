@@ -1,0 +1,188 @@
+---
+title: "Use case 4: Check, fit, apply, evaluate and explore"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Use case 4: Check, fit, apply, evaluate and explore}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 3.6)
+```
+
+bridgenorm has eight functions that follow one lifecycle: `bn_columns()` names the columns, `bn_control()` holds the tuning settings, `bn_check()` looks at the design, `bn_fit()` fits a frozen model, `bn_apply()` corrects cells, `bn_extend()` adds late batches, `bn_evaluate()` scores the correction and `bn_explore()` tries settings in an app. This article walks through all of them on a small simulated data set. The result objects have `print()` and `autoplot()` methods.
+
+```{r library}
+suppressPackageStartupMessages({
+  library(bridgenorm)
+  library(dplyr)
+  library(tidyr)
+  library(purrr)
+  library(ggplot2)
+})
+
+theme_set(theme_bw(base_size = 9))
+```
+
+## Simulate the data
+
+Two batches measure three bridge wells of three reference donors (R1 to R3) and four study samples. Marker M is shifted by +1 in batch b2, and the study samples at timepoint t2 sit 0.2 higher on M. Lin separates two cell states.
+
+```{r simulate}
+set.seed(11)
+
+samples <- tibble(
+  sample_id = c(
+    paste0(c("r1", "r2", "r3"), "_b1"), paste0("s", 1:4, "_b1"),
+    paste0(c("r1", "r2", "r3"), "_b2"), paste0("s", 1:4, "_b2")
+  ),
+  batch = rep(c("b1", "b2"), each = 7),
+  reference_id = rep(c("R1", "R2", "R3", NA, NA, NA, NA), 2),
+  aliquot = rep(c("a1", "a1", "a1", NA, NA, NA, NA), 2),
+  timepoint = rep(c(NA, NA, NA, "t1", "t1", "t2", "t2"), 2)
+)
+
+# One row per cell: 150 cells in each of two states per sample.
+cells <- samples |>
+  reframe(
+    Lin = c(rnorm(150, 1, 0.2), rnorm(150, 4, 0.2)),
+    M = c(rnorm(150, 2, 0.3), rnorm(150, 1, 0.3)) +
+      1 * (batch == "b2") + 0.2 * (timepoint %in% "t2"),
+    .by = c(sample_id, batch, reference_id, aliquot, timepoint)
+  )
+```
+
+## Check the design
+
+`bn_columns()` names the columns once. The model stores them, so later calls need no columns argument. `bn_check()` reports which batches share a reference donor with the anchor, how many cells each reference sample has and how noisy the bridge samples are.
+
+```{r check}
+cols <- bn_columns(aliquot = "aliquot")
+ctl <- bn_control(min_cells = 50, train_cells = 300, rlen = 20)
+
+chk <- bn_check(cells, anchor = "b1", markers = c("Lin", "M"), columns = cols, control = ctl)
+chk
+```
+
+```{r check-plot}
+autoplot(chk, type = "bridges")
+autoplot(chk, type = "cells")
+```
+
+The `cells` table has one row per reference sample. `meets_min_cells` states whether the sample has at least `min_cells` cells; the fit leaves samples below it out.
+
+```{r check-cells}
+chk$cells |>
+  summarise(n_samples = n(), n_below = sum(!meets_min_cells), .by = batch)
+```
+
+## Fit and apply
+
+```{r fit}
+model <- bn_fit(
+  cells,
+  markers = c("Lin", "M"),
+  anchor = "b1",
+  transform = list(name = "asinh", cofactor = 5),
+  cluster_markers = "Lin",
+  grid = c(2, 1),
+  seed = 1,
+  columns = cols,
+  control = ctl
+)
+res <- bn_apply(model, cells)
+res
+```
+
+```{r coverage}
+autoplot(res, type = "coverage")
+```
+
+The coverage plot shows, per batch, the share of cells that the quantile maps, only the node shift or nothing corrected.
+
+## Evaluate
+
+`bn_evaluate()` scores the correction on the bridge cells and on the study samples. It reports numbers; it sets no threshold. Held-out bridge EMD is the primary success metric. The batch variance needs the study samples' covariates.
+
+```{r evaluate}
+ev <- bn_evaluate(cells, res, covariates = "timepoint")
+ev
+```
+
+The bridge EMD is measured in bins of 0.1. A shift of +1 on M is about 10 bins before the correction.
+
+```{r emd}
+ev$emd |>
+  filter(marker == "M") |>
+  summarise(emd = mean(emd), .by = c(arm, reference_id))
+autoplot(ev, type = "emd")
+```
+
+The variance report splits the variance of per-sample features into the batch, the covariates, a shared part and the residual.
+
+```{r variance}
+ev$variance |>
+  filter(feature_set == "pop_median", component == "batch")
+autoplot(ev, type = "variance")
+```
+
+The in-sample EMD uses the cells the model was fitted on. With `holdout`, the model is refit without every sample of the held-out reference ids and applied to them, which is the fair test of a fit.
+
+```{r holdout}
+ev_held <- bn_evaluate(cells, res, holdout = "R3")
+ev_held$holdout
+autoplot(ev_held, type = "holdout")
+```
+
+The cyCombine pair of scores, the EMD reduction and the MAD score, allows a comparison with other reports (Pedersen et al. 2022). Corrected tables from other tools enter as a named list with the rows and columns of `cells`.
+
+```{r list}
+ev_list <- bn_evaluate(
+  cells,
+  list(bridgenorm = res$x, cytonorm_like = mutate(res$x, M = M + 0.3)),
+  markers = c("Lin", "M"),
+  columns = cols
+)
+ev_list$cycombine
+autoplot(ev_list, type = "mad")
+```
+
+## Add a late batch
+
+`bn_extend()` adds quantile maps for a batch measured after the fit. Earlier corrections do not change.
+
+```{r extend}
+late <- cells |>
+  filter(batch == "b2") |>
+  mutate(
+    sample_id = sub("b2", "b3", sample_id),
+    batch = "b3",
+    M = M + 0.3
+  )
+all_cells <- bind_rows(cells, late)
+extended <- bn_extend(model, all_cells)
+extended$settings$extended_batches
+```
+
+## Explore settings
+
+`bn_explore()` opens an app that refits on up to 5,000 cells per sample. Change the settings in the sidebar, press Refit and read the plots. The app shows the `bn_control()` call to copy into your script. The vignette does not run it.
+
+```{r explore, eval = FALSE}
+shiny::runApp(bn_explore(
+  cells,
+  markers = c("Lin", "M"),
+  anchor = "b1",
+  transform = list(name = "asinh", cofactor = 5),
+  cluster_markers = "Lin",
+  grid = c(2, 1),
+  columns = cols,
+  covariates = "timepoint"
+))
+```
+
+## References
+
+- Pedersen CB et al. 2022. cyCombine allows for robust integration of single-cell cytometry datasets within and across technologies. Nat Commun. doi:10.1038/s41467-022-29383-5
+- Van Gassen S et al. 2020. CytoNorm: a normalization algorithm for cytometry data. Cytometry A. doi:10.1002/cyto.a.23904

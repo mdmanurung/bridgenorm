@@ -2,56 +2,67 @@
 % Please edit documentation in R/api.R
 \name{bn_apply}
 \alias{bn_apply}
-\title{Correct cells with a frozen bridgenorm model}
+\title{Correct cells with a frozen model}
 \usage{
 bn_apply(model, x, unsupported = "abstain")
 }
 \arguments{
-\item{model}{A model from \code{\link{bn_fit}}, \code{\link{bn_extend}} or
-an earlier \code{bn_apply()}.}
+\item{model}{A model from \code{\link{bn_fit}}, \code{\link{bn_extend}} or an
+earlier \code{bn_apply()}.}
 
 \item{x}{Data frame of cells with the model's columns.}
 
-\item{unsupported}{\code{"abstain"} keeps uncorrectable values and
-reports them; \code{"error"} stops when any action is an abstention.}
+\item{unsupported}{\code{"abstain"} (default) keeps values that cannot be
+corrected and reports them. \code{"error"} stops when any action is an
+abstention.}
 }
 \value{
-A \code{bn_result}: a list with
-  \code{x} (\code{x} with corrected marker columns; same rows, order and
-  columns),
-  \code{actions} (one row per batch, population and marker for a paired
-  model, or per pass, batch, node and marker for a node-quantile model; each
-  with \code{action}, \code{reason_code}, \code{reason} and
-  \code{n_cells}),
-  \code{nodes} (node-quantile models: each cell's pass-2 node),
-  \code{model} (the input model, or a copy extended with new-batch effects,
-  with a new digest and \code{parent_digest}),
-  \code{excluded} and \code{aliquot_source}.
+A \code{bn_result}, a list with these parts.
+  \describe{
+    \item{\code{x}}{\code{x} with corrected marker columns, in the same rows,
+      order and columns.}
+    \item{\code{actions}}{A tibble with one row per batch, population and marker
+      for a paired model, or per pass, batch, node and marker for a
+      node-quantile model. It has \code{action}, \code{reason_code},
+      \code{reason} and \code{n_cells}.}
+    \item{\code{nodes}}{Node-quantile models only: each cell's pass-2 node.}
+    \item{\code{model}}{The input model, or a copy extended with new-batch
+      effects under a new digest and a \code{parent_digest}.}
+    \item{\code{excluded}}{Reference summaries left out because they have
+      fewer than \code{min_cells} cells, with the reason.}
+    \item{\code{aliquot_source}}{Where the aliquot came from: the aliquot
+      column, or the reference id when \code{x} has no aliquot column.}
+  }
+  A \code{bn_result} from a node-quantile model plots with
+  \code{\link[ggplot2]{autoplot}}; see \code{\link{bridgenorm-autoplot}}.
 }
 \description{
-Corrects \code{x} with the frozen effects and reports each action in
-\code{actions}. Frozen effects never change, so values corrected earlier
-stay the same when new batches arrive. \code{x} must be on the model's scale
-(\code{model$transform}) and have the columns named in
-\code{model$columns}. New data may lack the aliquot column (all cells of one
-reference in one batch then form one summary) and the reference column
-(every cell is then a study cell).
+\code{bn_apply()} corrects the marker values of \code{x} with the effects
+stored in \code{model} and records every decision in \code{actions}. Frozen
+effects never change, so values corrected earlier stay the same when new
+batches arrive. \code{x} must be on the model's scale
+(\code{model$transform}) and have the columns named in \code{model$columns}.
 }
 \details{
-Cases:
+New data may lack the aliquot column (all cells of one reference id in one
+batch then form one summary) and the reference column (every cell is then a
+study cell).
+
+Each batch falls in one of these cases.
 \describe{
-  \item{Known batch}{Use the frozen effect. Reference cells in \code{x} are
+  \item{Known batch}{The frozen effect is used. Reference cells in \code{x} are
     not used again.}
-  \item{New batch with a bridging reference}{A reference in the new batch
-    also has a frozen summary in the anchor batch. The effect is the mean
-    paired difference between the new reference cells and the frozen anchor
-    summaries, without shrinkage. A node-quantile model gets node shifts;
-    \code{\link{bn_extend}} adds quantile maps. The effect goes into a copy
-    of the model (returned as \code{model}) and old effects stay.}
-  \item{New batch without a bridging reference}{Abstain.}
-  \item{Known batch or population without an effect}{Abstain.}
+  \item{New batch with a bridging reference}{A reference in the new batch also
+    has a frozen summary in the anchor batch. The effect is the mean paired
+    difference between the new reference cells and the frozen anchor summaries,
+    without shrinkage. A node-quantile model gets node shifts;
+    \code{\link{bn_extend}} adds quantile maps. The effect goes into a copy of
+    the model, returned as \code{model}.}
+  \item{New batch without a bridging reference}{The batch abstains.}
+  \item{Known batch or population without an effect}{The batch abstains.}
 }
-Abstain keeps the original value exactly.
+Abstaining keeps the original value exactly. \code{bn_apply()} prints a message
+naming each batch that stayed entirely raw.
 }
 \examples{
 # Two batches, each with two bridge wells (aliquots) of one reference donor and one study
@@ -89,6 +100,7 @@ tapply(cells$M[study], cells$batch[study], mean)
 tapply(res$x$M[study], cells$batch[study], mean)
 }
 \seealso{
-\code{\link{bn_fit}}, \code{\link{bn_extend}},
-  \code{\link{bn_evaluate}}, \code{\link{bridgenorm-autoplot}}
+\code{\link{bn_fit}} for the model, \code{\link{bn_extend}} for
+  late batches, \code{\link{bn_evaluate}} to score the result,
+  \code{\link{bridgenorm-autoplot}} to plot it.
 }

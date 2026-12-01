@@ -16,50 +16,52 @@ bn_control(
 )
 }
 \arguments{
-\item{min_cells}{Minimum cells per reference aliquot summary and per
-(batch, node) quantile table.}
+\item{min_cells}{Smallest number of cells for a reference aliquot summary and
+for a (batch, node) quantile table. Default 50.}
 
-\item{unbridged}{\code{"abstain"} leaves a batch with no bridge donor shared
-with the anchor raw and flags it. \code{"stop"} refuses the fit.}
+\item{unbridged}{What to do with a batch that shares no bridge donor with the
+anchor. \code{"abstain"} (default) leaves it raw and flags it. \code{"stop"}
+refuses the fit.}
 
-\item{train_cells}{Maximum training cells per reference sample for the SOM.}
+\item{train_cells}{Most training cells per reference sample for the SOM.
+Default 500.}
 
-\item{rlen}{Number of SOM training passes (\code{kohonen::som}).}
+\item{rlen}{Number of SOM training passes (\code{kohonen::som}). Default 100.}
 
-\item{fallback}{For a (batch, node, marker) without a node effect,
-\code{"global"} takes the batch's global shift and \code{"abstain"} keeps
-the raw value.}
+\item{fallback}{What a (batch, node, marker) without a node effect gets.
+\code{"global"} (default) takes the batch's global shift. \code{"abstain"}
+keeps the raw value.}
 
 \item{quantile_probs}{Increasing probabilities in (0, 1), at least two, at
-which batch and anchor quantiles are matched.}
+which batch and anchor quantiles are matched. Default 21 evenly spaced values
+from 0.025 to 0.975.}
 
-\item{shrink_k}{Non-negative pseudo-count of cells for shrinkage toward the
-batch-wide map. Larger values borrow more; \code{0} turns shrinkage off.
-\code{"eb"} estimates one pseudo-count per marker by empirical Bayes from
-the spread of node offsets beyond their sampling noise, never below 300,
-and stores them in \code{settings$shrink_k_marker}. In benchmarks
+\item{shrink_k}{Pseudo-count of cells for shrinkage toward the batch-wide map,
+at least 0. Default 1000. Larger values borrow more strength, and 0 turns
+shrinkage off. \code{"eb"} estimates one pseudo-count per marker by empirical
+Bayes from the spread of node offsets beyond their sampling noise, never below
+300, and stores them in \code{settings$shrink_k_marker}. In benchmarks
 \code{"eb"} did not beat the scalar default.}
 
 \item{shrink_target}{What each node's offset curve is shrunk toward.
-\code{"value"} evaluates the batch-wide map (the batch's quantile function
-composed with the target's distribution function) at the node's own target
-quantiles, so an intensity-dependent effect shared by all nodes is not
-shrunk toward a wrong curve. \code{"quantile"} adds the batch-wide offset
-at the same probability, which equals the node's offset only under a pure
-location shift.}
+\code{"value"} (default) evaluates the batch-wide map at the node's own target
+quantiles, so an intensity-dependent effect shared by all nodes is not shrunk
+toward a wrong curve. \code{"quantile"} adds the batch-wide offset at the same
+probability, which matches the node's offset only under a pure location shift.}
 }
 \value{
 A list of class \code{bn_control} with one element per argument.
 }
 \description{
-Collects the \code{\link{bn_fit}} settings that rarely change. The defaults
-come from benchmarks on real data; check them on yours. \code{\link{bn_check}}
-reads \code{min_cells} from it.
+Holds the settings of \code{\link{bn_fit}} that rarely change. The defaults
+come from benchmarks on real data; check them on yours.
+\code{\link{bn_check}} reads \code{min_cells} from it, and
+\code{\link{bn_explore}} starts its sidebar from it.
 }
 \examples{
 bn_control(shrink_k = 300)
 }
 \seealso{
-\code{\link{bn_check}}, \code{\link{bn_fit}},
-  \code{\link{bn_explore}}
+\code{\link{bn_columns}} for the other setup step,
+  \code{\link{bn_check}}, \code{\link{bn_fit}}, \code{\link{bn_explore}}.
 }

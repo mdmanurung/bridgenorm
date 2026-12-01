@@ -73,32 +73,32 @@
   )
 }
 
-#' Explore settings on a subsample in a Shiny app
+#' Try settings on a subsample in a Shiny app
 #'
-#' Opens an app that fits, applies and evaluates a model on a subsample of
-#' \code{x}, so you can try settings before the full fit. A sidebar holds the
-#' \code{\link{bn_control}} settings; the \emph{Refit} button refits with them.
-#' Tabs show the \code{\link{bn_check}} plots, the action coverage, the bridge
-#' EMD and the batch variance, as \code{\link{bn_evaluate}} reports them. The
-#' app prints the exact \code{bn_control()} call to copy into your script.
+#' \code{bn_explore()} opens an app that fits, applies and evaluates a model on a
+#' subsample of \code{x}, so you can try settings before the full fit. A sidebar
+#' holds the \code{\link{bn_control}} settings, and the Refit button refits with
+#' them. Tabs show the \code{\link{bn_check}} plots, the action coverage, the
+#' bridge EMD and the batch variance, as \code{\link{bn_evaluate}} reports them.
+#' The app prints the exact \code{bn_control()} call to copy into your script.
 #'
+#' @details
 #' The app refits on up to \code{cells_per_sample} cells per sample, drawn with
-#' \code{seed}, so its numbers differ from a fit on all cells. Use it to see
-#' what a setting does, then fit on the full data.
+#' \code{seed}, so its numbers differ from a fit on all cells. Use it to see what a
+#' setting does, then fit on the full data.
 #'
-#' @inheritParams bn_fit
 #' @param x Data frame with one row per cell, as for \code{\link{bn_fit}}.
 #' @param markers,anchor,transform,cluster_markers,grid As for
-#'   \code{\link{bn_fit}}. \code{cluster_markers} and \code{grid} have no
-#'   default here.
-#' @param control The starting values of the sidebar. In the sidebar
-#'   \code{quantile_probs} is a count of evenly spaced probabilities between
-#'   0.025 and 0.975.
-#' @param covariates \code{NULL}, or sample-level columns for the variance
-#'   report; see \code{\link{bn_evaluate}}.
-#' @param cells_per_sample Cells kept per sample.
-#' @param seed Seed of the subsample, of the fit's self-organising map and of
-#'   the evaluation's map.
+#'   \code{\link{bn_fit}}. \code{cluster_markers} and \code{grid} have no default.
+#' @param columns Names of the columns of \code{x}, from \code{\link{bn_columns}}.
+#' @param control The starting values of the sidebar, from
+#'   \code{\link{bn_control}}. In the sidebar, \code{quantile_probs} is a count of
+#'   evenly spaced probabilities between 0.025 and 0.975.
+#' @param covariates \code{NULL} (default), or sample-level columns for the
+#'   variance report; see \code{\link{bn_evaluate}}.
+#' @param cells_per_sample Most cells kept per sample. Default 5000.
+#' @param seed Seed of the subsample, of the fit's SOM and of the evaluation's SOM.
+#'   Default 473.
 #'
 #' @return A Shiny app object (\code{shiny::shinyApp()}). Print it or pass it to
 #'   \code{shiny::runApp()}. It needs the shiny, bslib and ggplot2 packages.
@@ -115,8 +115,9 @@
 #'     columns = bn_columns(aliquot = "aliquot")
 #'   ))
 #' }
-#' @seealso \code{\link{bn_check}}, \code{\link{bn_fit}},
-#'   \code{\link{bn_evaluate}}, \code{\link{bn_control}}
+#' @seealso \code{\link{bn_check}} and \code{\link{bn_control}} before it,
+#'   \code{\link{bn_fit}} for the full fit, \code{\link{bn_evaluate}} for the
+#'   scores the app shows.
 #' @export
 bn_explore <- function(
   x,

@@ -38,25 +38,26 @@
 
 #' Plot a check, a result or an evaluation
 #'
-#' \code{\link[ggplot2]{autoplot}} methods for the result objects of the
-#' lifecycle. Each takes \code{type} and returns a ggplot with
+#' \code{\link[ggplot2]{autoplot}} methods for the three result objects of the
+#' lifecycle. Each takes \code{type} and returns a ggplot built with
 #' \code{ggplot2::theme_bw()}, so you can add layers and scales. They need the
 #' ggplot2 package.
 #'
+#' @details
+#' Plot types by object:
 #' \describe{
-#'   \item{\code{bn_check}}{\code{"bridges"}: a tile per batch and reference
-#'     id, filled by the cells measured (grey: not measured).
-#'     \code{"noise"}: \code{loo_z} per batch and marker.
-#'     \code{"cells"}: cells per reference sample with the \code{min_cells}
-#'     line.}
-#'   \item{\code{bn_result}}{\code{"coverage"}: the share of each batch's cells
-#'     by final action (see \code{\link{bn_evaluate}}).}
-#'   \item{\code{bn_evaluation}}{\code{"emd"}: bridge EMD per marker, batch
-#'     pair and arm, one panel per reference id. \code{"variance"}: percent of
-#'     variance per component, arm and feature set. \code{"coverage"}: as for a
+#'   \item{\code{bn_check}}{\code{"bridges"} (default): a tile per batch and
+#'     reference id, filled by the cells measured; grey means not measured.
+#'     \code{"noise"}: \code{loo_z} per batch and marker. \code{"cells"}: cells per
+#'     reference sample, with the \code{min_cells} line.}
+#'   \item{\code{bn_result}}{\code{"coverage"} (default): the share of each batch's
+#'     cells by final action; see \code{\link{bn_evaluate}}.}
+#'   \item{\code{bn_evaluation}}{\code{"emd"} (default): bridge EMD per marker,
+#'     batch pair and arm, one panel per reference id. \code{"variance"}: percent
+#'     of variance per component, arm and feature set. \code{"coverage"}: as for a
 #'     \code{bn_result}. \code{"holdout"}: M1 of the held-out reference ids,
-#'     uncorrected and refit. \code{"mad"}: the MAD of each label, batch and
-#'     marker before and after the correction, with the identity line.}
+#'     uncorrected and refit. \code{"mad"}: the MAD of each label, batch and marker
+#'     before and after the correction, with the identity line.}
 #' }
 #'
 #' @name bridgenorm-autoplot
@@ -67,7 +68,9 @@
 #' \method{autoplot}{bn_result}(object, type = "coverage", ...)
 #'
 #' \method{autoplot}{bn_evaluation}(object, type = c("emd", "variance", "coverage", "holdout", "mad"), ...)
-#' @param object A \code{bn_check}, \code{bn_result} or \code{bn_evaluation}.
+#' @param object A \code{bn_check} from \code{\link{bn_check}}, a \code{bn_result}
+#'   from \code{\link{bn_apply}} or a \code{bn_evaluation} from
+#'   \code{\link{bn_evaluate}}.
 #' @param type The plot to draw; see Details. The first value is the default.
 #' @param ... Not used.
 #' @return A ggplot object.
@@ -77,17 +80,18 @@
 #'   chk <- bn_check(cells, anchor = "b1", columns = bn_columns(aliquot = "aliquot"))
 #'   ggplot2::autoplot(chk, type = "bridges")
 #' }
-#' @seealso \code{\link{bn_check}}, \code{\link{bn_apply}},
-#'   \code{\link{bn_evaluate}}
+#' @seealso \code{\link{bn_check}}, \code{\link{bn_apply}} and
+#'   \code{\link{bn_evaluate}} make the objects. \code{\link{bridgenorm-print}}
+#'   prints them.
 NULL
 
 #' Print a bridgenorm object
 #'
-#' Every object of the lifecycle prints a short summary: \code{bn_columns},
-#' \code{bn_check}, the frozen models of \code{\link{bn_fit}}, the
-#' \code{bn_result} of \code{\link{bn_apply}} and the \code{bn_evaluation} of
-#' \code{\link{bn_evaluate}}. Printing changes nothing. Use \code{$} to reach
-#' the tables; each help page lists them under Value.
+#' Every object of the lifecycle prints a short summary: \code{bn_columns}, the
+#' \code{bn_check} of \code{\link{bn_check}}, the frozen models of
+#' \code{\link{bn_fit}}, the \code{bn_result} of \code{\link{bn_apply}} and the
+#' \code{bn_evaluation} of \code{\link{bn_evaluate}}. Printing changes nothing. Use
+#' \code{$} to reach the tables; each function's help page lists them under Value.
 #'
 #' @name bridgenorm-print
 #' @aliases print.bn_columns print.bn_check print.bn_node_quantile_model print.bn_paired_model print.bn_result print.bn_evaluation
@@ -104,14 +108,14 @@ NULL
 #'
 #' \method{print}{bn_evaluation}(x, ...)
 #' @param x The object to print.
-#' @param ... Passed to the printing of the tables inside (\code{bn_check});
-#'   otherwise not used.
+#' @param ... Passed to the printing of the tables inside a \code{bn_check} or
+#'   \code{bn_evaluation}; otherwise not used.
 #' @return \code{x}, invisibly.
 #' @example inst/examples/bn-toy.R
 #' @examples
 #' chk <- bn_check(cells, anchor = "b1", columns = bn_columns(aliquot = "aliquot"))
 #' print(chk)
-#' @seealso \code{\link{bridgenorm-autoplot}}
+#' @seealso \code{\link{bridgenorm-autoplot}} for the plots.
 NULL
 
 autoplot.bn_check <- function(

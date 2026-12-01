@@ -2,7 +2,7 @@
 % Please edit documentation in R/explore.R
 \name{bn_explore}
 \alias{bn_explore}
-\title{Explore settings on a subsample in a Shiny app}
+\title{Try settings on a subsample in a Shiny app}
 \usage{
 bn_explore(
   x,
@@ -22,39 +22,38 @@ bn_explore(
 \item{x}{Data frame with one row per cell, as for \code{\link{bn_fit}}.}
 
 \item{markers, anchor, transform, cluster_markers, grid}{As for
-\code{\link{bn_fit}}. \code{cluster_markers} and \code{grid} have no
-default here.}
+\code{\link{bn_fit}}. \code{cluster_markers} and \code{grid} have no default.}
 
-\item{columns}{Column names of \code{x}, from \code{\link{bn_columns}}.}
+\item{columns}{Names of the columns of \code{x}, from \code{\link{bn_columns}}.}
 
-\item{control}{The starting values of the sidebar. In the sidebar
-\code{quantile_probs} is a count of evenly spaced probabilities between
-0.025 and 0.975.}
+\item{control}{The starting values of the sidebar, from
+\code{\link{bn_control}}. In the sidebar, \code{quantile_probs} is a count of
+evenly spaced probabilities between 0.025 and 0.975.}
 
-\item{covariates}{\code{NULL}, or sample-level columns for the variance
-report; see \code{\link{bn_evaluate}}.}
+\item{covariates}{\code{NULL} (default), or sample-level columns for the
+variance report; see \code{\link{bn_evaluate}}.}
 
-\item{cells_per_sample}{Cells kept per sample.}
+\item{cells_per_sample}{Most cells kept per sample. Default 5000.}
 
-\item{seed}{Seed of the subsample, of the fit's self-organising map and of
-the evaluation's map.}
+\item{seed}{Seed of the subsample, of the fit's SOM and of the evaluation's SOM.
+Default 473.}
 }
 \value{
 A Shiny app object (\code{shiny::shinyApp()}). Print it or pass it to
   \code{shiny::runApp()}. It needs the shiny, bslib and ggplot2 packages.
 }
 \description{
-Opens an app that fits, applies and evaluates a model on a subsample of
-\code{x}, so you can try settings before the full fit. A sidebar holds the
-\code{\link{bn_control}} settings; the \emph{Refit} button refits with them.
-Tabs show the \code{\link{bn_check}} plots, the action coverage, the bridge
-EMD and the batch variance, as \code{\link{bn_evaluate}} reports them. The
-app prints the exact \code{bn_control()} call to copy into your script.
+\code{bn_explore()} opens an app that fits, applies and evaluates a model on a
+subsample of \code{x}, so you can try settings before the full fit. A sidebar
+holds the \code{\link{bn_control}} settings, and the Refit button refits with
+them. Tabs show the \code{\link{bn_check}} plots, the action coverage, the
+bridge EMD and the batch variance, as \code{\link{bn_evaluate}} reports them.
+The app prints the exact \code{bn_control()} call to copy into your script.
 }
 \details{
 The app refits on up to \code{cells_per_sample} cells per sample, drawn with
-\code{seed}, so its numbers differ from a fit on all cells. Use it to see
-what a setting does, then fit on the full data.
+\code{seed}, so its numbers differ from a fit on all cells. Use it to see what a
+setting does, then fit on the full data.
 }
 \examples{
 # Two batches, each with two bridge wells (aliquots) of one reference donor and one study
@@ -86,6 +85,7 @@ if (interactive() && requireNamespace("shiny", quietly = TRUE)) {
 }
 }
 \seealso{
-\code{\link{bn_check}}, \code{\link{bn_fit}},
-  \code{\link{bn_evaluate}}, \code{\link{bn_control}}
+\code{\link{bn_check}} and \code{\link{bn_control}} before it,
+  \code{\link{bn_fit}} for the full fit, \code{\link{bn_evaluate}} for the
+  scores the app shows.
 }

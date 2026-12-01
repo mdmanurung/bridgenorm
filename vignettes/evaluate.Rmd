@@ -1,32 +1,56 @@
 ---
-title: "Evaluate a correction"
-output: rmarkdown::html_vignette
+title: "5 Evaluating a correction"
+output:
+  rmarkdown::html_vignette:
+    toc: true
+    toc_depth: 3
 vignette: >
-  %\VignetteIndexEntry{Evaluate a correction}
+  %\VignetteIndexEntry{5 Evaluating a correction}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
 
 ```{r setup, include = FALSE}
-knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 3.2)
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", message = FALSE, fig.width = 7, fig.height = 3.2)
 ```
 
-After this article you can score a correction on bridge and study samples, test it on held-out bridge samples and compare it with other tools.
+# 5 Evaluating a correction
 
-`bn_evaluate()` sets no thresholds and raises no flags. Each section below says which direction is better.
+What you will learn in this chapter:
+
+- which four kinds of scores `bn_evaluate()` reports, and which direction is better for each;
+- why the held-out bridge EMD is the primary score, and how to compute it with `holdout`;
+- how to read the batch share of the variance next to the share of your covariates;
+- three caveats of the EMD reduction, each shown on a synthetic example whose numbers print;
+- how to score other tools with a named list of corrected tables.
+
+The question that we answer here is whether the correction removed the batch effect without removing anything else. `bn_evaluate()` gives numbers, and it sets no thresholds and raises no flags. Each section therefore says which direction is better, and the reader reads every score against the uncorrected arm and against the plots. Figure 5.1 gives the picture of the four scores that the chapter covers.
+
+```{r schematic, echo = FALSE, out.width = "100%", fig.cap = "Figure 5.1: **The four scores of bn_evaluate().** Panel A holds a bridge donor out of the fit. Panel B is the EMD reduction per batch pair and marker, and panel C the MAD score, both from cyCombine. Panel D is the share of variance that batch and covariates explain.", fig.alt = "Schematic with four panels. A: a bridge donor R3 is held out, the model is refitted without it, applied to it and scored with M1. B: EMD reduction, two distributions of two batches that overlap after correction. C: MAD score, the spread of a marker before and after, where a lost spread is shown as a narrower peak. D: stacked bars of batch, covariate and remaining variance before and after, where the batch share falls."}
+knitr::include_graphics("../man/figures/schematic-evaluate.svg")
+```
+
+## 5.1 Load the data
+
+We start by loading the packages. The data are simulated. Each of two batches holds three bridge donors (R1 to R3) and four study samples, and every sample has 300 cells. Marker `M` is 1 higher in batch b2, and study samples at timepoint t2 are 0.2 higher. The table `cells` has these columns:
+
+- `sample_id`, `batch`, `reference_id`, `aliquot`: the design, as in chapter 3;
+- `timepoint`: a sample-level covariate of the study samples, t1 or t2;
+- `Lin`: a marker that separates two cell states, a low and a high one;
+- `M`: the marker with the batch effect and a small effect of the timepoint.
 
 ```{r library}
 suppressPackageStartupMessages({
   library(bridgenorm)
   library(dplyr)
+  library(purrr)
+  library(tidyr)
   library(ggplot2)
 })
 theme_set(theme_bw(base_size = 9))
 ```
 
-## Data and model
-
-Each of two batches holds three bridge donors (R1 to R3) and four study samples, 300 cells each. Marker `M` is 1 higher in batch b2, and study samples at timepoint t2 are 0.2 higher.
+The table `slots` lists the seven samples of a batch: three bridge donors and four study samples. Every sample has 150 cells in the low state and 150 in the high state of `Lin`.
 
 ```{r simulate}
 set.seed(11)
@@ -37,14 +61,18 @@ slots <- tibble(
   timepoint = c(NA, NA, NA, "t1", "t1", "t2", "t2")
 )
 
-cells <- tidyr::expand_grid(batch = c("b1", "b2"), slots) |>
+cells <- expand_grid(batch = c("b1", "b2"), slots) |>
   mutate(sample_id = paste(slot, batch, sep = "_")) |>
   reframe(
     Lin = c(rnorm(150, 1, 0.2), rnorm(150, 4, 0.2)),
     M = c(rnorm(150, 2, 0.3), rnorm(150, 1, 0.3)) + (batch == "b2") + 0.2 * (timepoint %in% "t2"),
     .by = c(sample_id, batch, reference_id, aliquot, timepoint)
   )
+```
 
+We then fit the model on the bridge cells, with b1 as the anchor, and apply it to every cell. We use `train_cells = 300` and `rlen = 20` to suit the small data. Chapter 4 explains the other arguments.
+
+```{r model}
 cols <- bn_columns(aliquot = "aliquot")
 model <- bn_fit(
   cells,
@@ -60,78 +88,282 @@ model <- bn_fit(
 res <- bn_apply(model, cells)
 ```
 
-`covariates` names sample-level columns that enter the variance model next to the batch. The arms are `uncorrected` and `bridgenorm`.
+## 5.2 The scores
+
+`bn_evaluate()` reports four kinds of scores. The most important one is the earth mover's distance (EMD) of bridge samples that the correction did not see. The EMD is a distance between two distributions of a marker. As with most metrics, it has advantages and disadvantages, which we discuss for each score.
+
+### 5.2.1 Held-out bridge EMD
+
+The EMD is counted in bins of width 0.1. For each reference id that two or more batches measure, `bn_evaluate()` bins the marker values per batch and sums the absolute differences between the cumulative bin masses of two batches. It does this for every marker and every pair of batches. The same donor should look alike in every batch, so a lower EMD is better.
+
+$$EMD_{a,b,j} = \sum\limits_{k=1}^{K}\left|F_{a,j}(k) - F_{b,j}(k)\right|$$
+
+Where K is the number of bins of width 0.1 and F is the share of the cells of a batch that lie up to bin k, for marker j. We summarise the distances with the score M1, which is the median over markers of the largest EMD over batch pairs:
+
+$$M1 = \mathrm{median}_{j=1}^{m} \left( \max_{(a,b)} EMD_{a,b,j} \right)$$
+
+Where m is the number of markers and (a, b) runs over the pairs of batches. The score is given per reference id, and `overall` is the median over reference ids.
+
+Why do we hold bridge samples out? Because a correction is fitted on bridge cells, so the EMD of those cells says how well the fit reproduces its own input. With `holdout`, `bn_evaluate()` refits the model without every sample of the chosen reference ids and corrects them as if they were study cells. A bridge left out of the fit is a blinded control: it is the same material in every batch, so the true difference between batches is known to be technical, and the correction never saw it. We use it as the primary metric, as CytoNorm does (Van Gassen et al. 2020, doi:10.1002/cyto.a.23904).
+
+This holds a potential for problems. A bridge that you reuse over many tuning rounds stops being held out, and a holdout needs another donor in the fit, so it fails with one bridge donor.
+
+### 5.2.2 EMD reduction and MAD score
+
+To compare with other reports, `bn_evaluate()` also gives the two scores of cyCombine (Pedersen et al. 2022, doi:10.1038/s41467-022-29383-5). They use all cells of the table. First, the EMD reduction:
+
+$$EMD_{reduction} = \frac{\sum\limits_{i=1}^{n}(EMD_{before_i} - EMD_{after_i})}{\sum\limits_{i=1}^{n}EMD_{before_i}}$$
+
+Where n is the number of comparisons, which is the number of batch pairs times the number of markers. All cells of a batch count as one label. Pairs whose EMD is below `emd_limit` (2 by default) both before and after are left out. A value of 1 means that the correction removed all of the EMD, 0 means none, and a negative value means that the batches moved apart.
+
+The second score is the MAD score. It quantifies the variability of each marker before and after the correction, to detect systemic information loss:
+
+$$MAD_{score} = \mathrm{median}_{i=1}^{n} (|MAD_{before_i} - MAD_{after_i}|)$$
+
+Where n is the number of comparisons, which is the number of populations (or one, if the data have no population column) times the number of markers times the number of batches, and MAD is the median absolute deviation. Because the score measures the change of spread, the ideal correction has a small MAD score. A large score means that the spread changed, which is also expected when batches had different spreads before.
+
+### 5.2.3 Variance shares
+
+The last kind of score uses study samples. For features per sample, such as marker medians per population, `bn_evaluate()` splits the variance into the share that batch explains, the share of each covariate, their overlap and the rest. A good correction lowers the batch share and leaves the covariate shares unchanged or higher.
+
+Table 5.1 summarises the scores.
+
+```{r table-scores, echo = FALSE}
+tibble::tribble(
+  ~Score, ~`Cells used`, ~`Better when`, ~`Where in the result`,
+  "Held-out bridge EMD, M1", "bridge samples left out of the fit", "lower", "`holdout`",
+  "Bridge EMD, M1", "bridge cells of the fit", "lower", "`emd`, `m1`",
+  "EMD reduction", "all cells", "higher", "`cycombine`",
+  "MAD score", "all cells", "lower", "`cycombine`, `mad`",
+  "Variance shares", "study samples", "batch lower, covariates not lower", "`variance`"
+) |>
+  knitr::kable(caption = "Table 5.1: **The scores of bn_evaluate().** Each score with the cells that it uses, the direction that is better and the part of the result that holds it.")
+```
+
+## 5.3 Example: bn_evaluate()
+
+### 5.3.1 Quick start
+
+The argument `covariates` names sample-level columns that enter the variance model next to the batch. The arms of the result are `uncorrected` and `bridgenorm`.
 
 ```{r evaluate}
 ev <- bn_evaluate(cells, res, covariates = "timepoint")
 ev
 ```
 
-## Bridge EMD
+The printed output gives the M1 score per arm, the two cyCombine scores and the variance shares. We now go through the parts in the order of the discussion above.
 
-The earth mover's distance (EMD) measures how far apart two batches' distributions of a marker are, in bins of 0.1. `ev$emd` compares every pair of batches for each donor measured in two or more. The same donor should look alike in every batch, so lower is better.
+### 5.3.2 Bridge EMD
 
-`ev$m1` condenses it: per reference id, the median over markers of the largest pair distance, and the median over reference ids as `overall`. Lower is better.
+`ev$emd` compares every pair of batches for each donor that two or more batches measure. `ev$m1` condenses it to the score M1 per reference id and `overall`. Lower is better for both.
 
-```{r emd}
+```{r emd, fig.cap = "Figure 5.2: **Bridge EMD per donor and marker.** The EMD between the two batches for each marker, one panel per reference id, coloured by arm, uncorrected or corrected.", fig.alt = "Dot plot of the bridge EMD per marker in three panels, one per reference id, for the uncorrected and the corrected arm. Marker M has an EMD near 10 before the correction and below 1 after it. Marker Lin is below 1 in both arms."}
 ev$m1
 autoplot(ev, type = "emd")
 ```
 
-These scores use the cells the model was fitted on, so they flatter the fit.
+From Figure 5.2, we observe the distances before and after the correction. These scores use the cells that the model was fitted on, so they flatter the fit. The reader should not stop here, and we turn to the held-out scores.
 
-## Held-out bridge samples
+### 5.3.3 Held-out bridge samples
 
-With `holdout`, `bn_evaluate()` refits the model without every sample of the named reference ids. It then corrects those samples as study cells and scores them with the same EMD and M1. This tests the correction on bridge material it never saw. It is the primary success metric, as the blinded control of CytoNorm is (Van Gassen et al. 2020, doi:10.1002/cyto.a.23904).
+With `holdout = "R3"`, the model is refitted without donor R3 and the donor is scored as a study sample. The refit model is stored as `ev_held$holdout_model`.
 
-```{r holdout}
+```{r holdout, fig.cap = "Figure 5.3: **Held-out bridge sample.** The M1 score of donor R3 before the correction and after the refit that never saw it.", fig.alt = "Plot of the M1 score of held-out donor R3 before correction and after the refit. The refit value is lower."}
 ev_held <- bn_evaluate(cells, res, holdout = "R3")
 ev_held$holdout
 autoplot(ev_held, type = "holdout")
 ```
 
-`m1_uncorrected` is the starting point and `m1_refit` the result. A refit value well below the uncorrected one means the correction transfers. The refit model is `ev_held$holdout_model`.
+The column `m1_uncorrected` is the starting point and `m1_refit` the result. From the numerical output, we observe that the M1 of donor R3 falls from `r sprintf("%.2f", ev_held$holdout$m1_uncorrected)` to `r sprintf("%.2f", ev_held$holdout$m1_refit)`. In the fit that saw it, the M1 of R3 was `r sprintf("%.2f", ev$m1$m1[ev$m1$arm == "bridgenorm" & ev$m1$reference_id %in% "R3"])`, so holding the donor out raises the score a little. The held-out value is the honest one, because the fit never saw the donor. A refit value well below the uncorrected one means that the correction transfers to material that it never saw. How low is low enough depends on your assay, and with one held-out donor the number is a single draw. The reader should hold out each donor in turn when the design has enough of them.
 
-A holdout needs another donor in the fit, so it fails with one bridge donor. Wells you reuse over many tuning rounds stop being held out.
+### 5.3.4 cyCombine scores
 
-## cyCombine scores
-
-`ev$cycombine` gives the two scores of cyCombine (Pedersen et al. 2022, doi:10.1038/s41467-022-29383-5). They use all cells of `x`, so you can compare with other reports.
+`ev$cycombine` gives the EMD reduction and the MAD score of the discussion above.
 
 ```{r cycombine}
 ev$cycombine
 ```
 
-- `emd_reduction`: the share of the between-batch EMD that the correction removed. 1 removes all of it, 0 none, and a negative value means the batches moved apart. It counts biological differences between batches as batch effect.
-- `mad_score`: the median absolute change in a marker's median absolute deviation. A value near 0 means the spread was kept. A large value means the spread changed, which is expected when batches had different spreads.
+From the numerical output, the EMD reduction is `r round(ev$cycombine$emd_reduction, 3)` and the MAD score is `r format(ev$cycombine$mad_score, digits = 2, scientific = FALSE)`. The reduction counts a biological difference between batches as batch effect, because it uses all cells. `autoplot(ev, type = "mad")` shows the MAD before and after for each batch and marker.
 
-```{r mad}
+```{r mad, fig.cap = "Figure 5.4: **Spread before and after.** The median absolute deviation of each marker and batch before (x axis) and after (y axis) the correction, coloured by marker and shaped by batch; the dashed line means no change.", fig.alt = "Scatter plot of the median absolute deviation before and after correction, with a dashed diagonal. The points for markers Lin and M of both batches lie on the diagonal."}
 autoplot(ev, type = "mad")
 ```
 
-## Batch variance
+### 5.3.5 Batch variance
 
-For study samples, `ev$variance` splits the variance of per-sample features into the share explained by batch, by each covariate, by their overlap (`shared`) and by the rest (`residual`). The feature sets are marker medians per population (`pop_median`) or per SOM node (`node_median`), and cell shares per node (`node_freq`). `delta` is the change in `percent` from the uncorrected arm.
+For study samples, `ev$variance` splits the variance of per-sample features into the share explained by batch, by each covariate, by their overlap (`shared`) and by the rest (`residual`). The feature sets are marker medians per population (`pop_median`) or per SOM node (`node_median`), and cell shares per node (`node_freq`). The column `delta` is the change in `percent` from the uncorrected arm.
 
-```{r variance}
+```{r variance, fig.cap = "Figure 5.5: **Variance shares.** The percent of the variance of per-sample features explained by batch, timepoint, their overlap (shared) and the residual, in one panel per feature set, for the uncorrected and the corrected arm.", fig.alt = "Stacked bars of the percent of variance in three panels (node_freq, node_median, pop_median), uncorrected and corrected. The batch share is large for the uncorrected arm in every panel and small for the corrected arm."}
 ev$variance |>
   filter(feature_set == "pop_median", component %in% c("batch", "timepoint"))
 autoplot(ev, type = "variance")
 ```
 
-A good correction lowers the batch share and leaves the covariate shares unchanged or higher. A lower covariate share suggests that biology was removed too. The batch share does not reach 0, because samples differ by chance.
+```{r variance-values, include = FALSE}
+v <- ev$variance |>
+  filter(feature_set == "pop_median", component %in% c("batch", "timepoint")) |>
+  select(arm, component, percent) |>
+  pivot_wider(names_from = c(arm, component), values_from = percent)
+```
 
-## Action coverage
+From the numerical output, the batch share falls from about `r round(v$uncorrected_batch, 1)` to about `r round(v$bridgenorm_batch, 1)` percent, and the share of the timepoint rises from about `r round(v$uncorrected_timepoint, 1)` to about `r round(v$bridgenorm_timepoint, 1)` percent. A lower covariate share would suggest that biology was removed too. The batch share does not reach 0, because samples differ by chance, and with four study samples per batch these shares are noisy. The reader must keep in mind that the feature sets are rough summaries, and that a high covariate share can also come from a covariate that is confounded with the batch.
 
-`autoplot(ev, type = "coverage")` repeats `autoplot(res)`. It shows the share of each batch's cells that took a quantile map, a node shift or no correction. A batch with a large raw share was barely corrected.
+### 5.3.6 Action coverage
 
-```{r coverage}
+`autoplot(ev, type = "coverage")` repeats `autoplot(res)` from chapter 4. It shows the share of each batch's cells that took a quantile map, a node shift or no correction. A batch with a large raw share was barely corrected.
+
+```{r coverage, fig.cap = "Figure 5.6: **Action coverage.** The share of each batch's cells that took a quantile map, a node shift or no correction.", fig.alt = "Stacked bar per batch showing the share of cells that took a quantile map, a node shift or no correction."}
 autoplot(ev, type = "coverage")
 ```
 
-## Compare other tools
+## 5.4 Take a detour: EMD caveats
 
-Pass a named list of corrected cell tables instead of `res`. Each name is an arm. Each table needs the rows and columns of `x`, in the same order, and `columns` names them. Join the output of CytoNorm or cyCombine back to the cell table first.
+We will look at three caveats of the EMD reduction:
+
+1. global versus population-wise EMD;
+2. small batch effects give a low reduction;
+3. systemic information loss gives a high reduction.
+
+Each caveat is shown with a small synthetic example of two batches and one marker, named `exp`. Because the examples hold one bridge donor, `bn_evaluate()` also gives a bridge EMD for them, which is the same distance as the EMD of all cells.
+
+```{r caveat-setup}
+cols_exp <- bn_columns() # one donor, R1, in both batches
+design_exp <- tibble(sample_id = c("r_b1", "r_b2"), batch = c("b1", "b2"), reference_id = "R1")
+```
+
+### 5.4.1 Global versus population-wise EMD
+
+The EMD reduction treats all cells of a batch as one label. This assumes that the mix of cell populations is the same in every batch. If it is not, the global EMD finds a difference where the populations themselves agree. We show this with two batches in which every population has the same distribution, but population A makes up 70% of batch b1 and 40% of batch b2. No correction is applied.
+
+```{r caveat-global}
+set.seed(6)
+composition <- design_exp |>
+  mutate(n_a = c(3500, 2000), n_b = c(1500, 3000)) |>
+  reframe(
+    exp = c(rnorm(n_a, 1, 0.4), rnorm(n_b, 4, 0.4)),
+    pop = rep(c("A", "B"), c(n_a, n_b)),
+    .by = c(sample_id, batch, reference_id)
+  )
+
+# The EMD of all cells, then of each population on its own.
+emd_global <- bn_evaluate(composition, list(none = composition), columns = cols_exp, markers = "exp")$emd
+emd_pop <- composition |>
+  group_split(pop) |>
+  set_names(c("A", "B")) |>
+  map(\(d) bn_evaluate(d, list(none = d), columns = cols_exp, markers = "exp")$emd) |>
+  list_rbind(names_to = "population")
+
+cat("The EMD of all cells is", round(emd_global$emd[1], 2), "\n")
+emd_pop |>
+  filter(arm == "uncorrected") |>
+  select(population, emd) |>
+  mutate(emd = round(emd, 2))
+```
+
+The global EMD is `r round(emd_global$emd[1], 2)`, but the EMD within each population is `r round(emd_pop$emd[emd_pop$arm == "uncorrected" & emd_pop$population == "A"], 2)` and `r round(emd_pop$emd[emd_pop$arm == "uncorrected" & emd_pop$population == "B"], 2)`, so the batches differ only in their mix of populations. The bridge EMD is protected against this, because the same donor is expected to have the same composition in every batch. The EMD reduction is not, because it uses all cells, study samples included. We therefore recommend reading the reduction next to the held-out bridge EMD, and, if your data have labels, comparing populations as above.
+
+A second problem arises when cells are clustered before the EMD is computed. If the clusters are still driven by batch, each of them holds mostly cells of one batch, and an EMD per cluster rests on few cells from some batches. `bn_evaluate()` does not cluster before it computes an EMD, so this case does not arise for its bridge EMD.
+
+### 5.4.2 Small batch effects give a low reduction
+
+The reduction is a relative measure. When the batch effect is small, there is little to remove, so the reduction is small even for a correction that does no harm. Imagine two batches without any batch effect, which differ only by sampling noise, and a tool that changes the values very little.
+
+```{r caveat-small, message = TRUE}
+set.seed(8)
+no_effect <- design_exp |>
+  reframe(
+    exp = c(rnorm(2500, 1, 0.5), rnorm(2500, 5, 1)),
+    .by = c(sample_id, batch, reference_id)
+  )
+tool_small <- mutate(no_effect, exp = exp + rnorm(n(), 0, 0.05))
+
+bn_evaluate(no_effect, list(tool = tool_small), columns = cols_exp, markers = "exp")$cycombine
+```
+
+In the printed output, `emd_reduction` is `NA` and the message says why: no batch pair has an EMD of 2 or more before or after. By default, `bn_evaluate()` leaves such pairs out, because they are already close. If we set `emd_limit = 0`, the pair counts.
+
+```{r caveat-small-limit}
+small_limit <- bn_evaluate(no_effect, list(tool = tool_small), columns = cols_exp, markers = "exp", emd_limit = 0)$cycombine
+small_limit
+```
+
+The reduction is now `r round(small_limit$emd_reduction, 3)`, although nothing is wrong. A tool should not correct data without a batch effect, so a low reduction can be a mark of quality. At first glance, it looks like a tool that does not perform. When you compare several tools on the same data, this is not a large problem. In a real analysis, the reduction should not stand alone: one should always inspect some plots, to judge whether batch correction is necessary and whether it worked.
+
+### 5.4.3 Systemic information loss gives a high reduction
+
+The last case is a tricky one. Imagine two batches whose positive peak sits at different places, and two tools that correct them. Tool 1 aligns the peak, but the batches differ in the share of cells in it (20% against 30%), so most of the EMD stays. Tool 2 collapses all cells of both batches onto the same single peak and removes the variation that the marker carried.
+
+```{r caveat-loss}
+set.seed(21)
+peaks <- design_exp |>
+  mutate(n_low = c(4000, 3500), n_high = c(1000, 1500), peak = c(6.5, 4.5))
+
+loss_before <- peaks |>
+  reframe(
+    exp = c(rnorm(n_low, 1, 0.5), rnorm(n_high, peak, 1)),
+    .by = c(sample_id, batch, reference_id)
+  )
+tool_1 <- peaks |>
+  mutate(peak = 5.5) |>
+  reframe(
+    exp = c(rnorm(n_low, 1, 0.5), rnorm(n_high, peak, 1)),
+    .by = c(sample_id, batch, reference_id)
+  )
+tool_2 <- mutate(loss_before, exp = rnorm(n(), 1, 0.5))
+
+loss <- bn_evaluate(
+  loss_before,
+  list(tool_1 = tool_1, tool_2 = tool_2),
+  columns = cols_exp,
+  markers = "exp"
+)
+```
+
+Figure 5.7 shows the marker before the correction and after each tool.
+
+```{r caveat-loss-plot, fig.cap = "Figure 5.7: **Information loss in a synthetic example.** Density of marker exp in two batches, coloured by batch, before correction and after tool 1 and tool 2.", fig.alt = "Density of marker exp in two batches before correction and after tool 1 and tool 2. Before correction the batches have a high peak at different places. After tool 1 the high peaks coincide. After tool 2 both batches have one low peak and no high peak."}
+list(uncorrected = loss_before, tool_1 = tool_1, tool_2 = tool_2) |>
+  list_rbind(names_to = "arm") |>
+  mutate(arm = factor(arm, levels = c("uncorrected", "tool_1", "tool_2"))) |>
+  ggplot(aes(exp, colour = batch)) +
+  geom_density() +
+  facet_wrap(vars(arm), nrow = 1) +
+  labs(x = "exp", y = "Density", colour = "Batch")
+```
+
+We calculate the EMD between the two batches for both tools.
+
+```{r caveat-loss-emd}
+loss_emd <- loss$emd |>
+  select(arm, emd) |>
+  mutate(emd = round(emd, 2))
+loss_emd
+```
+
+Tool 1 leaves an EMD of `r loss_emd$emd[loss_emd$arm == "tool_1"]`, much larger than the `r loss_emd$emd[loss_emd$arm == "tool_2"]` of tool 2. Looking at Figure 5.7, this is only because tool 2 has removed all of the variation that the marker carried. The EMD reduction rewards it (see the scores below). This is yet another reason to inspect some plots when you correct batches. The MAD score is meant to detect such a case, because it compares the spread of the marker before and after. We print the MAD per batch and the scores.
+
+```{r caveat-loss-mad}
+loss$mad |>
+  mutate(across(c(uncorrected, corrected), \(v) round(v, 2)))
+loss_scores <- loss$cycombine |>
+  mutate(across(where(is.numeric), \(v) round(v, 3)))
+loss_scores
+```
+
+```{r loss-values, include = FALSE}
+loss_mad <- loss$mad |>
+  filter(arm == "tool_2") |>
+  arrange(batch)
+```
+
+Here, the MAD score is efficient in detecting the information loss of tool 2. From the numerical output, its MAD moves from `r round(loss_mad$uncorrected[1], 2)` to `r round(loss_mad$corrected[1], 2)` and from `r round(loss_mad$uncorrected[2], 2)` to `r round(loss_mad$corrected[2], 2)` in the two batches. Its score of `r loss_scores$mad_score[loss_scores$arm == "tool_2"]` is much higher than the `r loss_scores$mad_score[loss_scores$arm == "tool_1"]` of tool 1, while its EMD reduction of `r loss_scores$emd_reduction[loss_scores$arm == "tool_2"]` is the higher one, against `r loss_scores$emd_reduction[loss_scores$arm == "tool_1"]` for tool 1. Tool 1 has a MAD score close to 0, which fits the idea that it removes the batch effect and keeps the variation. For real data, we recommend reading the EMD reduction and the MAD score together, and the held-out bridge EMD next to them. The reader must keep in mind that a high MAD score also arises when a correction rightly changes a spread that differed between batches, so the plots decide.
+
+## 5.5 Comparing other tools
+
+To compare other tools, we pass a named list of corrected cell tables instead of `res`. Each name is an arm. Each table needs the rows and columns of `x`, in the same order, and `columns` names them. Join the output of CytoNorm or cyCombine back to the cell table first.
+
+We use the paired-shift baseline, `method = "paired"`, as a second arm. It fits one shift per batch and marker, and chapter 4 describes it.
 
 ```{r list}
 paired <- bn_fit(
@@ -150,21 +382,16 @@ ev_arms <- bn_evaluate(
 ev_arms$m1
 ```
 
-Coverage and holdout need a `bn_result`, so they are `NULL` for a list.
+In the printed output, we get one M1 score per arm and reference id. Coverage and holdout need a `bn_result`, so they are `NULL` for a list. Chapter 8 uses the same idea at scale, on simulated data with a known truth.
 
-## Explore settings
+## 5.6 FAQ
 
-`bn_explore()` opens a Shiny app that refits on up to 5,000 cells per sample. Change the settings, press Refit and read the plots. The app prints the `bn_control()` call to copy. Its numbers come from a subsample. This article does not run it.
+**Which score should I report?** The held-out bridge EMD first, because the correction never saw those cells. Report the EMD reduction and the MAD score next to it when you want to compare with other reports, and the variance shares when your study has covariates.
 
-```{r explore, eval = FALSE}
-shiny::runApp(bn_explore(
-  cells,
-  markers = c("Lin", "M"),
-  anchor = "b1",
-  transform = list(name = "asinh", cofactor = 5),
-  cluster_markers = "Lin",
-  grid = c(2, 1),
-  columns = cols,
-  covariates = "timepoint"
-))
-```
+**Does a low EMD mean that the correction is right?** No. It means that bridge samples line up. Section 5.4 shows how a correction can lower the EMD by removing variation, so inspect the plots too.
+
+**Why is `emd_reduction` `NA`?** Because no batch pair had an EMD of `emd_limit` (2 by default) or more before or after. The message of `bn_evaluate()` says so. Lower `emd_limit` if you want such pairs to count.
+
+**Why does the holdout fail?** The refit needs at least one other reference id, so a holdout fails with one bridge donor.
+
+**Next:** chapter 6 corrects batches that arrive later with a frozen model.

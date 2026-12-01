@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 425" width="980" height="425" font-family="Helvetica, Arial, sans-serif" font-size="12">
+  <title>The four scores of bn_evaluate()</title>
+  <desc>A: a bridge donor is held out, the model is refitted without it, the donor is corrected as study cells and scored with the bridge EMD summary M1. B: the EMD reduction compares the EMD of every batch pair and marker before and after correction. C: the MAD score is the median absolute change in the spread of a marker per batch, which shows information loss. D: variance shares split the variance of study-sample features into batch, covariates and the rest, before and after correction.</desc>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#444"/>
+    </marker>
+  </defs>
+  <rect width="980" height="425" fill="#ffffff"/>
+
+  <!-- Panel A: hold out a bridge donor -->
+  <rect x="10" y="10" width="234" height="352" rx="10" fill="#fafafa" stroke="#ccc"/>
+  <text x="25" y="35" font-weight="bold" font-size="14" fill="#222">A  Hold out a bridge donor</text>
+  <text x="25" y="53" fill="#555">refit without it, apply, score it</text>
+  <rect x="28" y="70" width="54" height="30" rx="5" fill="#7b5ea7"/>
+  <rect x="88" y="70" width="54" height="30" rx="5" fill="#7b5ea7"/>
+  <rect x="148" y="70" width="54" height="30" rx="5" fill="#ffffff" stroke="#7b5ea7" stroke-width="2" stroke-dasharray="5,3"/>
+  <text x="55" y="90" text-anchor="middle" fill="#fff" font-size="11">donor R1</text>
+  <text x="115" y="90" text-anchor="middle" fill="#fff" font-size="11">donor R2</text>
+  <text x="175" y="90" text-anchor="middle" fill="#4a3a6b" font-size="11">donor R3</text>
+  <path d="M85,100 L85,124" stroke="#444" stroke-width="2" fill="none" marker-end="url(#arr)"/>
+  <rect x="28" y="128" width="114" height="28" rx="6" fill="#ede7f6" stroke="#7b5ea7" stroke-width="2"/>
+  <text x="85" y="146" text-anchor="middle" fill="#4a3a6b" font-size="11">refit without R3</text>
+  <path d="M180,100 L180,124" stroke="#444" stroke-width="2" stroke-dasharray="4,3" fill="none" marker-end="url(#arr)"/>
+  <rect x="152" y="128" width="72" height="28" rx="6" fill="#e5f0f8" stroke="#0072B2" stroke-width="2"/>
+  <text x="188" y="146" text-anchor="middle" fill="#00507d" font-size="11">apply</text>
+  <path d="M142,142 L148,142" stroke="#444" stroke-width="2" fill="none"/>
+  <path d="M188,156 L188,176" stroke="#444" stroke-width="2" fill="none" marker-end="url(#arr)"/>
+  <rect x="148" y="180" width="76" height="26" rx="6" fill="#e6f4ef" stroke="#009E73" stroke-width="2"/>
+  <text x="186" y="197" text-anchor="middle" font-family="Menlo, Consolas, monospace" font-weight="bold" fill="#00654a" font-size="11">score M1</text>
+  <text x="28" y="188" fill="#555" font-size="11">R3 is never in</text>
+  <text x="28" y="202" fill="#555" font-size="11">the fit.</text>
+  <text x="25" y="226" fill="#333">The model is refitted without</text>
+  <text x="25" y="242" fill="#333">all samples of the donor, which</text>
+  <text x="25" y="258" fill="#333">is then corrected as study cells.</text>
+  <text x="25" y="282" fill="#555" font-size="11">M1: median over markers of the</text>
+  <text x="25" y="296" fill="#555" font-size="11">largest EMD over batch pairs.</text>
+  <text x="25" y="310" fill="#555" font-size="11">Lower is better.</text>
+
+  <!-- Panel B: EMD reduction -->
+  <rect x="252" y="10" width="234" height="352" rx="10" fill="#fafafa" stroke="#ccc"/>
+  <text x="267" y="35" font-weight="bold" font-size="14" fill="#222">B  EMD reduction</text>
+  <text x="267" y="53" fill="#555">per batch pair and marker</text>
+  <line x1="266" y1="190" x2="356" y2="190" stroke="#888"/>
+  <line x1="380" y1="190" x2="470" y2="190" stroke="#888"/>
+  <path d="M270,190 C 285,190 288,100 297,100 C 306,100 309,190 324,190" stroke="#D55E00" stroke-width="2.5" fill="none"/>
+  <path d="M298,190 C 313,190 316,100 325,100 C 334,100 337,190 352,190" stroke="#0072B2" stroke-width="2.5" fill="none"/>
+  <path d="M384,190 C 399,190 402,100 411,100 C 420,100 423,190 438,190" stroke="#D55E00" stroke-width="2.5" fill="none"/>
+  <path d="M388,190 C 403,190 406,100 415,100 C 424,100 427,190 442,190" stroke="#0072B2" stroke-width="2.5" fill="none" stroke-dasharray="5,3"/>
+  <path d="M358,140 L376,140" stroke="#444" stroke-width="2" fill="none" marker-end="url(#arr)"/>
+  <text x="311" y="206" text-anchor="middle" fill="#555" font-size="11">before</text>
+  <text x="425" y="206" text-anchor="middle" fill="#555" font-size="11">after</text>
+  <text x="267" y="226" fill="#333">EMD: how far apart two batches</text>
+  <text x="267" y="242" fill="#333">are in a marker, in bins of 0.1.</text>
+  <text x="267" y="258" fill="#333">All cells of a batch count once.</text>
+  <text x="267" y="282" font-family="Menlo, Consolas, monospace" fill="#222" font-size="10.5">(Σ before − Σ after) / Σ before</text>
+  <text x="267" y="300" fill="#555" font-size="11">1 removes all, 0 none, below 0</text>
+  <text x="267" y="314" fill="#555" font-size="11">the batches moved apart.</text>
+  <text x="267" y="328" fill="#555" font-size="11">Higher is better.</text>
+
+  <!-- Panel C: MAD score -->
+  <rect x="494" y="10" width="234" height="352" rx="10" fill="#fafafa" stroke="#ccc"/>
+  <text x="509" y="35" font-weight="bold" font-size="14" fill="#222">C  MAD score</text>
+  <text x="509" y="53" fill="#555">spread per batch, before vs after</text>
+  <line x1="508" y1="190" x2="590" y2="190" stroke="#888"/>
+  <line x1="610" y1="190" x2="714" y2="190" stroke="#888"/>
+  <path d="M512,190 C 530,190 534,110 548,110 C 562,110 566,190 584,190" stroke="#9e9e9e" stroke-width="2.5" fill="none"/>
+  <line x1="530" y1="150" x2="566" y2="150" stroke="#555" stroke-width="1.2"/>
+  <line x1="530" y1="145" x2="530" y2="155" stroke="#555" stroke-width="1.2"/>
+  <line x1="566" y1="145" x2="566" y2="155" stroke="#555" stroke-width="1.2"/>
+  <text x="548" y="168" text-anchor="middle" fill="#555" font-size="11">spread</text>
+  <path d="M614,190 C 632,190 636,110 650,110 C 664,110 668,190 686,190" stroke="#0072B2" stroke-width="2.5" fill="none"/>
+  <path d="M640,190 C 648,190 650,86 656,86 C 662,86 664,190 672,190" stroke="#D55E00" stroke-width="2.5" fill="none"/>
+  <text x="549" y="206" text-anchor="middle" fill="#555" font-size="11">before</text>
+  <text x="662" y="206" text-anchor="middle" fill="#555" font-size="11">after</text>
+  <text x="692" y="140" fill="#0072B2" font-size="11">kept</text>
+  <text x="662" y="80" fill="#D55E00" font-size="11" text-anchor="middle">lost</text>
+  <text x="509" y="226" fill="#333">MAD: the spread of a marker in</text>
+  <text x="509" y="242" fill="#333">one batch and population. The</text>
+  <text x="509" y="258" fill="#333">score is the median change.</text>
+  <text x="509" y="282" font-family="Menlo, Consolas, monospace" fill="#222" font-size="10.5">median |MAD before − after|</text>
+  <text x="509" y="300" fill="#555" font-size="11">Near 0: the spread was kept.</text>
+  <text x="509" y="314" fill="#555" font-size="11">High: the spread changed, often</text>
+  <text x="509" y="328" fill="#555" font-size="11">because information was lost.</text>
+
+  <!-- Panel D: variance shares -->
+  <rect x="736" y="10" width="234" height="352" rx="10" fill="#fafafa" stroke="#ccc"/>
+  <text x="751" y="35" font-weight="bold" font-size="14" fill="#222">D  Variance shares</text>
+  <text x="751" y="53" fill="#555">batch and covariates, study samples</text>
+  <line x1="756" y1="190" x2="888" y2="190" stroke="#888"/>
+  <line x1="756" y1="190" x2="756" y2="66" stroke="#888"/>
+  <rect x="768" y="135" width="40" height="55" fill="#d9d9d9"/>
+  <rect x="768" y="127" width="40" height="8" fill="#0072B2"/>
+  <rect x="768" y="66" width="40" height="61" fill="#D55E00"/>
+  <rect x="832" y="135" width="40" height="55" fill="#d9d9d9"/>
+  <rect x="832" y="70" width="40" height="65" fill="#0072B2"/>
+  <rect x="832" y="66" width="40" height="4" fill="#D55E00"/>
+  <text x="788" y="206" text-anchor="middle" fill="#555" font-size="11">before</text>
+  <text x="852" y="206" text-anchor="middle" fill="#555" font-size="11">after</text>
+  <rect x="898" y="90" width="9" height="9" fill="#D55E00"/><text x="912" y="98" fill="#555" font-size="11">batch</text>
+  <rect x="898" y="108" width="9" height="9" fill="#0072B2"/><text x="912" y="116" fill="#555" font-size="11">covariate</text>
+  <rect x="898" y="126" width="9" height="9" fill="#d9d9d9"/><text x="912" y="134" fill="#555" font-size="11">the rest</text>
+  <text x="751" y="226" fill="#333">The variance of per-sample</text>
+  <text x="751" y="242" fill="#333">features is split into batch,</text>
+  <text x="751" y="258" fill="#333">covariates and the rest.</text>
+  <text x="751" y="282" fill="#555" font-size="11">A good correction lowers the</text>
+  <text x="751" y="296" fill="#555" font-size="11">batch share and keeps the</text>
+  <text x="751" y="310" fill="#555" font-size="11">covariate shares. Bars are</text>
+  <text x="751" y="324" fill="#555" font-size="11">illustrative.</text>
+
+  <text x="490" y="390" text-anchor="middle" fill="#444" font-size="11.5">The held-out bridge EMD (A) is the primary metric. B and C follow cyCombine and use all cells; D uses study samples only.</text>
+  <text x="490" y="409" text-anchor="middle" fill="#444" font-size="11.5">No score has a threshold, so read each against the uncorrected arm and inspect the plots.</text>
+</svg>

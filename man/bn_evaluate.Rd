@@ -74,8 +74,8 @@ batches. Variance scores say how much of the variation between study samples
 batch still explains. The held-out bridge EMD, from \code{holdout}, is the
 primary success metric. The function reports numbers and sets no threshold or
 flag. Plot the parts with \code{\link[ggplot2]{autoplot}}; see
-\code{\link{bridgenorm-autoplot}}. The article "Evaluate a correction" walks
-through each part.
+\code{\link{bridgenorm-autoplot}}. Chapter 5 of the guide, "Evaluating a
+correction", walks through each part.
 }
 \details{
 \strong{Arms.} \code{"uncorrected"} is \code{x} itself. With a

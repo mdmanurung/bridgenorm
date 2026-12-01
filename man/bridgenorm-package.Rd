@@ -36,8 +36,8 @@ Settings that depend on your data (anchor, transform, cluster markers, SOM
 grid, seed) have no default. The other settings have benchmarked defaults in
 \code{\link{bn_control}}; check them on new data.
 
-The articles at \url{https://mdmanurung.github.io/bridgenorm/} walk through
-the lifecycle on simulated data.
+The guide at \url{https://mdmanurung.github.io/bridgenorm/} walks through
+the lifecycle chapter by chapter, on simulated data.
 }
 \references{
 Van Gassen S et al. 2020. CytoNorm: a normalization algorithm for cytometry

@@ -7,14 +7,16 @@ urls:
   reference: https://mdmanurung.github.io/bridgenorm/man
   article: https://mdmanurung.github.io/bridgenorm/vignettes
 articles:
-- title: Articles, in reading order
+- title: The guide, in chapter order
   contents:
   - bridgenorm
   - check
+  - fit
   - evaluate
   - frozen-model
   - goal-distribution
   - compare
+  - session
 reference:
 - title: Set up
   desc: Name the columns of the cell table and hold the tuning settings.

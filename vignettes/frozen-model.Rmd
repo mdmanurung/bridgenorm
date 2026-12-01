@@ -1,8 +1,11 @@
 ---
-title: "Frozen models and late batches"
-output: rmarkdown::html_vignette
+title: "6 Frozen models and late batches"
+output:
+  rmarkdown::html_vignette:
+    toc: true
+    toc_depth: 3
 vignette: >
-  %\VignetteIndexEntry{Frozen models and late batches}
+  %\VignetteIndexEntry{6 Frozen models and late batches}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
@@ -11,9 +14,25 @@ vignette: >
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 3)
 ```
 
-After this article you can correct batches that arrive after the fit, with quantile maps, without changing any earlier result.
+# 6 Frozen models and late batches
 
-A fitted model is frozen: its effects never change. When a new batch arrives, apply the saved model to it. Earlier batches keep their corrected values, so interim analyses stay valid.
+What you will learn in this chapter:
+
+- why a fitted model is frozen, and what its digest protects;
+- how to save a model and apply it to batches that arrive later, first with node shifts;
+- how `bn_extend()` adds quantile maps for late batches without changing earlier results;
+- how the error of the three routes compares with a refit on all batches;
+- which caveats apply to longitudinal studies.
+
+The question that we answer here is how to correct a batch that you measure after the fit, while every number that you reported from earlier batches stays the same. The principle is that a fitted model never changes. When a new batch arrives, you apply the saved model to it. Earlier batches keep their corrected values, so interim analyses stay valid.
+
+Why do we freeze the model? Because a refit on all batches is free to change the correction of the early batches, and with it every number that you have reported from them. A frozen model rules this out by design. The model carries a digest. `bn_apply()` and `bn_extend()` check it and refuse a model that was changed after the fit.
+
+The functions are demonstrated on simulated data with five batches. Each batch holds two bridge wells of one donor and two study samples. Batches b4 and b5 arrive later. Each batch shifts and stretches marker `M` per cell state, and the column `truth` holds the batch-free value, so we can measure the error of every correction. This is only possible in a simulation, and real data have no truth column.
+
+## 6.1 Load the data
+
+First we load the packages, then we simulate the data. The effects table gives each batch a shift and a stretch per cell state, and the anchor b1 has none. The first three batches are the early ones. The table `cells` that we obtain has the columns `sample_id`, `batch`, `reference_id`, `aliquot`, and the markers `Lin` and `M`. The table `sim` also holds `truth`.
 
 ```{r library}
 suppressPackageStartupMessages({
@@ -22,10 +41,6 @@ suppressPackageStartupMessages({
   library(tidyr)
 })
 ```
-
-## Data
-
-Five batches each hold two bridge wells of one donor and two study samples. Batches b4 and b5 arrive later. Each batch shifts and stretches marker `M` per cell state. `truth` is the batch-free value.
 
 ```{r simulate}
 set.seed(3)
@@ -55,7 +70,11 @@ cells <- select(sim, sample_id, batch, reference_id, aliquot, Lin, M)
 early <- cells$batch %in% c("b1", "b2", "b3")
 ```
 
-## Fit and save
+## 6.2 Example: a frozen model
+
+### 6.2.1 Fit and save the model
+
+We fit the model on the early batches only. The function `fit_model()` holds the settings, because we use it twice: here, and for the refit at the end. We use `train_cells = 300` and `rlen = 50` to suit the small data. After the fit, we correct the early batches to get the interim result, and we save the model to a file.
 
 ```{r fit}
 fit_model <- function(x) {
@@ -78,9 +97,15 @@ path <- tempfile(fileext = ".rds")
 saveRDS(model, path)
 ```
 
-## Apply to later batches
+`saveRDS()` stores the model, and `readRDS()` gives it back with its digest. We check that a round trip changes nothing.
 
-Read the model back and apply it to all five batches. The model has no effect for b4 and b5, so `bn_apply()` estimates node shifts from their bridge wells against the anchor summaries in the model, without shrinkage.
+```{r save}
+identical(readRDS(path), model)
+```
+
+### 6.2.2 Apply the model to later batches
+
+We read the model back and apply it to all five batches. The model has no effect for b4 and b5, so `bn_apply()` estimates node shifts from their bridge wells against the anchor summaries in the model, without shrinkage.
 
 ```{r later}
 model <- readRDS(path)
@@ -92,11 +117,11 @@ later$actions |>
 identical(later$x$M[early], interim$x$M)
 ```
 
-The early batches keep their interim values. `later$model` holds the new effects under a new digest and records the old one as `parent_digest`.
+From the printed output, we observe the reason `estimated_new_batch` for b4 and b5, and the final `TRUE`, which means that the early batches keep their interim values. `later$model` holds the new effects under a new digest and records the old one as `parent_digest`.
 
-## Add quantile maps
+### 6.2.3 Add quantile maps with bn_extend()
 
-Node shifts fix the location of a distribution but not its shape. `bn_extend()` builds quantile maps for the new batches with the model's own settings. Pass the anchor's bridge cells as used in the fit, plus those of the new batches. The function rebuilds the anchor's tables and stops if they differ from the frozen ones.
+Node shifts fix the location of a distribution but not its shape. `bn_extend()` builds quantile maps for the new batches with the model's own settings. We pass the anchor's bridge cells as used in the fit, plus those of the new batches. The function rebuilds the anchor's tables and stops if they differ from the frozen ones, so a wrong anchor file is caught.
 
 ```{r extend}
 extended <- bn_extend(model, cells)
@@ -109,24 +134,50 @@ ext$actions |>
 identical(ext$x$M[early], interim$x$M)
 ```
 
-A new batch gets maps only if its bridge donors equal the anchor's. Otherwise it keeps node shifts and a warning names it. For models other than `method = "node_quantile"` with `target = "anchor"`, refit on all batches.
+From the printed output, b4 and b5 are listed as extended batches, and their pass-2 reason is now `node_quantile`, a quantile map. The early batches again keep their values.
 
-## Compare with a refit
+> **Note:** A new batch gets maps only if its bridge donors, counted with at least `min_cells` cells per aliquot, equal the anchor's. Otherwise it keeps node shifts, and a warning names it. If no new batch qualifies, `bn_extend()` stops.
 
-The table gives the mean absolute error of study cells against `truth`, per batch. A refit on all five batches would change the early batches.
+### 6.2.4 Comparing with a refit
+
+Next we compare the error of the three routes. Table 6.1 gives the mean absolute error of study cells against `truth`, per batch, for no correction, the frozen model, the extended model and a refit on all five batches.
 
 ```{r compare}
 refit <- bn_apply(fit_model(cells), cells)
+refit_keeps_early <- identical(refit$x$M[early], interim$x$M)
+refit_keeps_early
 
-sim |>
+errors <- sim |>
   mutate(uncorrected = M, frozen = later$x$M, extended = ext$x$M, refit = refit$x$M) |>
   filter(is.na(reference_id)) |>
   summarise(across(c(uncorrected, frozen, extended, refit), \(v) mean(abs(v - truth))), .by = batch) |>
   mutate(across(-batch, \(v) round(v, 3)))
+errors |>
+  knitr::kable(caption = "Table 6.1: **Error of study cells against the truth.** The mean absolute error per batch for no correction, the frozen model with node shifts, the extended model with quantile maps and a refit on all batches. Lower is better.")
 ```
 
-## Advice for longitudinal studies
+```{r compare-values, include = FALSE}
+err <- \(b, col) errors[[col]][errors$batch == b]
+```
 
-- Use one bridge lot. Drift in the bridge material reads as batch effect and appears as a change over time in every study sample. The [compare article](compare.html) shows this.
-- Spread each subject's visits over batches, and keep a batch term downstream. A correction lowers between-batch noise but does not remove it.
-- Refit on all batches for the final analysis if earlier corrections may change.
+From Table 6.1, the error of b4 and b5 falls from `r err("b4", "uncorrected")` and `r err("b5", "uncorrected")` without correction to `r err("b4", "frozen")` and `r err("b5", "frozen")` with node shifts, and to `r err("b4", "extended")` and `r err("b5", "extended")` with quantile maps, which is `r if (all(errors$extended[4:5] == errors$refit[4:5])) "the same as" else "close to"` the refit. The early batches b2 and b3 stay at `r err("b2", "extended")` and `r err("b3", "extended")`. The value of `refit_keeps_early` above shows that in this simulation the refit `r if (refit_keeps_early) "also gives" else "does not give"` the early batches the values of the interim result. A frozen model guarantees this, and a refit does not. These numbers come from one simulation, and the reader must keep in mind that the gap between the routes depends on how much the shape of the distributions differs between batches.
+
+## 6.3 Take a detour: caveats for longitudinal studies
+
+`bn_extend()` supports only models fitted with `method = "node_quantile"` and `target = "anchor"`. For other models, we recommend a refit on all batches.
+
+For longitudinal studies, we recommend the following.
+
+1. Use one bridge lot. Drift in the bridge material reads as batch effect and appears as a change over time in every study sample. Chapter 8 shows this on simulated data.
+2. Spread each subject's visits over batches, and keep a batch term downstream. A correction lowers between-batch noise but does not remove it.
+3. Refit on all batches for the final analysis if earlier corrections may change.
+
+## 6.4 FAQ
+
+**Can I change a setting of a saved model?** No. A changed model fails the digest check. Fit a new model with the new setting.
+
+**Does `bn_apply()` use the bridge cells of a known batch again?** No. For a known batch it uses the frozen effect, and reference cells in the new table are not used again.
+
+**What does a new batch without a shared donor get?** It abstains and keeps its original values, and `bn_apply()` records the reason `no_bridging_reference`.
+
+**Next:** chapter 7 maps the batches to a goal distribution instead of one anchor batch.

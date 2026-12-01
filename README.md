@@ -56,14 +56,18 @@ bn_evaluate(cells, res) # 4. score before and after
 
 `autoplot()` draws `bn_check()`, `bn_apply()` and `bn_evaluate()` results.
 
-## Articles
+## The guide
 
-- [Get started](https://mdmanurung.github.io/bridgenorm/vignettes/bridgenorm.html): fit, apply, read the actions, save a model.
-- [Check your bridges](https://mdmanurung.github.io/bridgenorm/vignettes/check.html): read `bn_check()` and choose an anchor.
-- [Evaluate a correction](https://mdmanurung.github.io/bridgenorm/vignettes/evaluate.html): read `bn_evaluate()`, test on held-out bridges.
-- [Frozen models and late batches](https://mdmanurung.github.io/bridgenorm/vignettes/frozen-model.html): correct batches that arrive later.
-- [Map to a goal distribution](https://mdmanurung.github.io/bridgenorm/vignettes/goal-distribution.html): correct toward chosen batches.
-- [Compare with CytoNorm and cyCombine](https://mdmanurung.github.io/bridgenorm/vignettes/compare.html): simulated scores against a known truth.
+The vignettes form one numbered guide. Read it in this order.
+
+1. [bridgenorm guide](https://mdmanurung.github.io/bridgenorm/vignettes/bridgenorm.html): the preamble, the input data, the methods, and a quick start of the whole lifecycle (chapters 1 and 2).
+2. [Checking the bridges](https://mdmanurung.github.io/bridgenorm/vignettes/check.html): read `bn_check()` and choose an anchor (chapter 3).
+3. [Fitting and applying a correction](https://mdmanurung.github.io/bridgenorm/vignettes/fit.html): choose the settings on a held-out bridge, fit, apply, read the actions (chapter 4).
+4. [Evaluating a correction](https://mdmanurung.github.io/bridgenorm/vignettes/evaluate.html): the scores of `bn_evaluate()`, held-out bridges and EMD caveats (chapter 5).
+5. [Frozen models and late batches](https://mdmanurung.github.io/bridgenorm/vignettes/frozen-model.html): correct batches that arrive later (chapter 6).
+6. [Mapping to a goal distribution](https://mdmanurung.github.io/bridgenorm/vignettes/goal-distribution.html): correct toward chosen batches (chapter 7).
+7. [Comparison with CytoNorm and cyCombine](https://mdmanurung.github.io/bridgenorm/vignettes/compare.html): simulated scores against a known truth (chapter 8).
+8. [Session information and references](https://mdmanurung.github.io/bridgenorm/vignettes/session.html) (chapter 9).
 
 ## Cite
 

@@ -16,7 +16,7 @@ First release. bridgenorm corrects cytometry batch effects with bridge samples. 
 
 ## Documentation
 
-* Six articles follow one reading path: Get started, Check your bridges, Evaluate a correction, Frozen models and late batches, Map to a goal distribution, and Compare with CytoNorm and cyCombine.
+* The articles form one numbered guide in nine chapters: the guide itself (introduction and quick start), Checking the bridges, Fitting and applying a correction, Evaluating a correction, Frozen models and late batches, Mapping to a goal distribution, Comparison with CytoNorm and cyCombine, and Session information and references. Each chapter opens with what you will learn.
 * The compare article states the measured trade-off. On simulated data CytoNorm leaves a lower held-out bridge EMD in most replicates, and bridgenorm is closer to the simulated truth in 15 to 21 of 30.
 
 ## Speed

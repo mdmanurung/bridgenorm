@@ -1,8 +1,11 @@
 ---
-title: "Check your bridges"
-output: rmarkdown::html_vignette
+title: "3 Checking the bridges"
+output:
+  rmarkdown::html_vignette:
+    toc: true
+    toc_depth: 3
 vignette: >
-  %\VignetteIndexEntry{Check your bridges}
+  %\VignetteIndexEntry{3 Checking the bridges}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
@@ -11,7 +14,28 @@ vignette: >
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 3)
 ```
 
-After this article you can read the three tables of `bn_check()` and choose an anchor batch before you fit.
+# 3 Checking the bridges
+
+What you will learn in this chapter:
+
+- how to read the three tables of `bn_check()`: bridges, reference cells and bridge noise;
+- how to choose the anchor batch before you fit;
+- how to spot a design in which a batch cannot be corrected;
+- why a batch that the check calls bridged can still stay raw in the fit.
+
+The question that we answer here is whether your design can support a correction, and which batch should set the scale. We ask it before any fit, because every fit maps all batches onto the anchor, and a batch without a usable bridge stays raw. `bn_check()` looks at the bridge samples only. It estimates nothing, it applies no threshold, and it never chooses the anchor for you.
+
+The function is demonstrated on a simulated data set of four batches. Every batch has two bridge wells, and the design has two faults, which we will find with the check. Batch b3 measured a different donor than the others, so it shares no donor with them. One well of batch b2 has only 30 cells.
+
+## 3.1 Load the data
+
+We start by loading the packages. Then we create the data. The design table lists one row per bridge well. Marker `M` carries a shift per batch, and we draw the cells of each well from a normal distribution around it. The table `cells` that we obtain has these columns:
+
+- `sample_id`: the sample, here the batch and the well;
+- `batch`: the batch, b1 to b4;
+- `reference_id`: the bridge donor, donor1 or donor2;
+- `aliquot`: the bridge well, a1 or a2;
+- `M`: the marker, on a transformed scale.
 
 ```{r library}
 suppressPackageStartupMessages({
@@ -21,10 +45,6 @@ suppressPackageStartupMessages({
 })
 theme_set(theme_bw(base_size = 9))
 ```
-
-## Data
-
-Four batches have a bridge design with two faults. Batch b3 measured a different donor, so it shares none with the others. One well of batch b2 has only 30 cells.
 
 ```{r data}
 set.seed(4)
@@ -40,7 +60,10 @@ design <- tribble(
   "b4",   "donor1",      "a1",     200,
   "b4",   "donor1",      "a2",     200
 ) |>
-  mutate(sample_id = paste(batch, aliquot, sep = "_"), batch_shift = c(b1 = 0, b2 = 0.4, b3 = -0.3, b4 = 0.1)[batch])
+  mutate(
+    sample_id = paste(batch, aliquot, sep = "_"),
+    batch_shift = c(b1 = 0, b2 = 0.4, b3 = -0.3, b4 = 0.1)[batch]
+  )
 
 # One row per cell; marker M carries a shift per batch.
 cells <- design |>
@@ -49,35 +72,45 @@ cells <- design |>
     .by = c(sample_id, batch, reference_id, aliquot, n_cells, batch_shift)
   ) |>
   select(sample_id, batch, reference_id, aliquot, M)
+```
 
+## 3.2 Example: bn_check()
+
+### 3.2.1 Quick start
+
+We run `bn_check()` with b1 as the anchor. The argument `markers` is optional: without it, the function skips the noise table. Because the data have an aliquot column, we tell `bn_columns()` about it once.
+
+```{r check}
 cols <- bn_columns(aliquot = "aliquot")
 chk <- bn_check(cells, anchor = "b1", markers = "M", columns = cols)
 chk
 ```
 
-`markers` is optional. Without it `bn_check()` skips the noise table.
+The printed output holds the three tables that we go through one by one: the bridges, the reference cells and the noise. `autoplot()` draws each of them, with `type = "bridges"`, `"cells"` or `"noise"`.
 
-## Bridges
+### 3.2.2 Bridges
 
-`chk$bridges` has one row per non-anchor batch. A batch is `bridged` when it measures a reference id that the anchor also measures. A link through a third batch does not count. An unbridged batch stays raw. Here b3 is unbridged.
+`chk$bridges` has one row per non-anchor batch. A batch is `bridged` when it measures a reference id that the anchor also measures. A link through a third batch does not count, because the correction maps each batch directly onto the anchor. A batch that is not bridged stays raw in the correction. Here b3 is not bridged. Figure 3.1 shows the same table as a tile plot.
 
-```{r bridges}
+```{r bridges, fig.cap = "Figure 3.1: **Bridges per batch.** Each tile is the number of cells of one reference id in one batch, and grey tiles mean that the reference id was not measured in the batch.", fig.alt = "Tile plot of reference ids by batch. Each tile shows the number of cells of one reference id in one batch, and grey tiles mean not measured. Batch b3 holds only donor2, and the other batches hold only donor1."}
 autoplot(chk, type = "bridges")
 ```
 
-Each tile shows the cells of one reference id in one batch, and grey means not measured.
+From Figure 3.1, we observe that batch b3 has no tile in the row of the anchor's donor, which is why it is not bridged. This is the first thing to look at in every design, because no choice of settings can repair it afterwards.
 
-## Cells
+### 3.2.3 Cells
 
-`chk$cells` has one row per reference sample. `meets_min_cells` says whether the sample reaches `min_cells` (50 by default, set in `bn_control()`). `bn_fit()` leaves smaller samples out, so a batch that shows as bridged here can be unbridged in the fit.
+`chk$cells` has one row per reference sample. The column `meets_min_cells` says whether the sample reaches `min_cells`, which is 50 by default and is set in `bn_control()`. The column states a fact and sets no threshold. `bn_fit()` leaves smaller samples out, so a batch that shows as bridged here can be unbridged in the fit. Section 3.3 returns to this point.
 
-```{r cells}
+```{r cells, fig.cap = "Figure 3.2: **Cells per reference sample.** Bars show the number of cells of each bridge sample, one panel per batch, coloured by reference id; the dashed line is `min_cells`.", fig.alt = "Bar plot of the number of cells per reference sample, one panel per batch, with a dashed line at the minimum cell count of 50. The well a2 of batch b2 falls below the line."}
 chk$cells |>
   filter(!meets_min_cells)
 autoplot(chk, type = "cells")
 ```
 
-## Noise
+The printed table lists the one sample below `min_cells`, the 30-cell well of b2, and Figure 3.2 shows the same fact as a short bar.
+
+### 3.2.4 Bridge noise
 
 `chk$noise` has one row per batch, population and marker. It shows how much the bridge samples vary, using only samples that meet `min_cells`.
 
@@ -85,24 +118,135 @@ autoplot(chk, type = "cells")
 chk$noise
 ```
 
+The columns are read as follows.
+
 - `n_references`, `n_aliquots`: the donors and aliquots behind the row.
 - `replicate_sd`: the spread between aliquots of one donor in one batch. It is `NA` when no donor has two aliquots in the batch.
 - `cell_sd`: the mean over aliquots of the SD of their cells.
-- `loo_z`: how far the batch's donor mean lies from the same donor's mean in the other batches, in units of their spread. It needs a donor measured in at least three batches, so it is `NA` for b3.
+- `loo_z`: how far the batch's donor mean lies from the same donor's mean in the other batches, in units of their spread. A donor needs two other batches, so `loo_z` is `NA` for b3.
 
-A large `replicate_sd` means the wells of one donor disagree within a batch. A large `loo_z` means the batch sits far from the others. Here b2 has the largest `loo_z` because it carries the largest shift. The check sets no threshold.
+From the numerical output, we observe that b2 has the largest `loo_z`, `r round(chk$noise$loo_z[chk$noise$batch == "b2"], 2)`, because it carries the largest shift. Its `replicate_sd` is `NA`, because only one of its two wells reaches `min_cells`. A large `replicate_sd` would mean that the wells of one donor disagree within a batch, and a large `loo_z` that the batch sits far from the others. The check sets no threshold, so the reader judges the numbers against each other. These criteria are subjective, and with a few wells per batch the spread itself is a noisy estimate. Figure 3.3 plots `loo_z` per batch.
 
-```{r noise-plot}
+```{r noise-plot, fig.cap = "Figure 3.3: **Bridge donor mean against the other batches.** The leave-one-batch-out z score of marker M per batch, from blue (below the other batches) to red (above); grey means that it is not available.", fig.alt = "Heat map of the leave-one-batch-out z score of marker M for batches b1 to b4. Batch b2 is dark red, b1 and b4 are pale blue and b3 is grey."}
 autoplot(chk, type = "noise")
 ```
 
-## Choose the anchor
+### 3.2.5 Choose the anchor
 
-`bn_check()` never picks the anchor. The bridges table depends on the anchor, so run it for each candidate. A good anchor has these properties.
+`bn_check()` never picks the anchor. The bridges table depends on the anchor, so we recommend running the check once for each candidate. A good anchor has these properties.
 
 - Every other batch is bridged to it.
-- Its bridge samples meet `min_cells` and agree with each other (low `replicate_sd`).
+- Its bridge samples meet `min_cells` and agree with each other, which shows as a low `replicate_sd`.
 - Its `loo_z` is small, so it is not an outlier among the batches.
-- Its scale is the one you want for downstream gates and thresholds.
+- Its scale is the one that you want for downstream gates and thresholds.
 
-Then go to [Get started](bridgenorm.html) and fit.
+Why does the last point matter? Because the correction maps every batch onto the anchor, so every corrected value is on the anchor's scale. A gate that you set on another batch would then sit in the wrong place. In this design, b1 is a sensible anchor: b2 and b4 share its donor, and its two wells hold 200 cells each. No other candidate would help b3, because donor2 is measured in b3 only. The reader must keep in mind that the properties above can pull in different directions, and that the choice of the anchor is yours.
+
+## 3.3 Take a detour: faulty bridges
+
+We will look at two faults of a design:
+
+1. a bridge well with too few cells;
+2. a batch whose bridge donor differs from the anchor's.
+
+Both are shown on small synthetic data sets with three batches and two cell states each. In the first, the only bridge well of b2 has 30 cells. In the second, both wells of b3 hold another donor. Each well that is not small has 150 cells.
+
+```{r caveat-data}
+set.seed(7)
+
+synthetic <- bind_rows(
+  too_small = tribble(
+    ~batch, ~reference_id, ~aliquot, ~n_cells,
+    "b1",   "donor1",      "a1",     150,
+    "b1",   "donor1",      "a2",     150,
+    "b2",   "donor1",      "a1",     30,
+    "b3",   "donor1",      "a1",     150,
+    "b3",   "donor1",      "a2",     150
+  ),
+  other_donor = tribble(
+    ~batch, ~reference_id, ~aliquot, ~n_cells,
+    "b1",   "donor1",      "a1",     150,
+    "b1",   "donor1",      "a2",     150,
+    "b2",   "donor1",      "a1",     150,
+    "b2",   "donor1",      "a2",     150,
+    "b3",   "donor2",      "a1",     150,
+    "b3",   "donor2",      "a2",     150
+  ),
+  .id = "case"
+) |>
+  mutate(sample_id = paste(case, batch, aliquot, sep = "_")) |>
+  reframe(
+    Lin = c(rnorm(n_cells / 2, 1, 0.2), rnorm(n_cells / 2, 4, 0.2)),
+    M = rnorm(n_cells, 2, 0.3) + 0.4 * (batch == "b2"),
+    .by = c(case, sample_id, batch, reference_id, aliquot, n_cells)
+  )
+```
+
+We will fit a model on each data set to see what the fit does with the fault. The function `fit_synthetic()` holds the settings, because we use it twice. The argument `cluster_markers` names the marker that defines the cell states, and `grid = c(2, 1)` is a SOM of two nodes, which suits two cell states. We shorten the SOM training with `rlen = 20`. Chapter 4 explains these choices.
+
+```{r caveat-fit-fn}
+fit_synthetic <- function(x) {
+  bn_fit(
+    x,
+    markers = c("Lin", "M"),
+    anchor = "b1",
+    transform = list(name = "asinh", cofactor = 5),
+    cluster_markers = "Lin",
+    grid = c(2, 1),
+    seed = 1,
+    columns = cols,
+    control = bn_control(rlen = 20) # shortened for the small data
+  )
+}
+```
+
+### 3.3.1 A well with too few cells
+
+In the first data set, the table of bridges calls b2 bridged, because it measures the anchor's donor. The table of cells shows that its only well does not reach `min_cells`.
+
+```{r caveat-small}
+too_small <- filter(synthetic, case == "too_small")
+small_chk <- bn_check(too_small, anchor = "b1", markers = "M", columns = cols)
+small_chk$bridges
+small_chk$cells |>
+  select(batch, reference_id, aliquot, n_cells, meets_min_cells)
+```
+
+The check passes b2, but `bn_fit()` leaves out wells below `min_cells`. We fit the model and count the reasons that `bn_apply()` records per batch and pass.
+
+```{r caveat-small-fit}
+res_small <- bn_apply(fit_synthetic(too_small), too_small)
+res_small$actions |>
+  count(batch, pass, reason_code)
+```
+
+From the numerical output, we observe that b2 has the reason `unbridged_at_fit` in both passes, and the message of `bn_apply()` says that its values are unchanged. So a batch that the check shows as bridged can stay raw in the fit. We therefore recommend reading the table of bridges together with the table of cells, and fixing every sample that fails `min_cells` before you fit.
+
+### 3.3.2 A batch with another bridge donor
+
+For a batch with another bridge donor, we use the second data set. Here the table of bridges shows b3 as not bridged, and its two wells are of no use for the correction.
+
+```{r caveat-donor}
+other_donor <- filter(synthetic, case == "other_donor")
+bn_check(other_donor, anchor = "b1", markers = "M", columns = cols)$bridges
+
+res_donor <- bn_apply(fit_synthetic(other_donor), other_donor)
+res_donor$actions |>
+  count(batch, pass, reason_code)
+```
+
+The count shows the same reason, `unbridged_at_fit`, for b3, and a correction for b2. If you can, add a well of the anchor's donor to such a batch. Methods that learn from study samples can correct a batch without a bridge, but they may remove biology along with the batch effect (chapter 8).
+
+> **Note:** By default, a fit leaves an unbridged batch raw and flags it. With `bn_control(unbridged = "stop")`, the fit refuses to run instead, which is useful in a pipeline that must not continue silently.
+
+## 3.4 FAQ
+
+**Can the anchor be a batch that has a smaller bridge than the others?** The check does not forbid it, but the anchor's bridge cells set the target of every other batch. A small anchor bridge is likely to give a noisy target, so prefer an anchor whose wells reach `min_cells` comfortably.
+
+**Do I need markers for the check?** No. Without `markers`, `bn_check()` returns the bridges and the cells, and `noise` is `NULL`.
+
+**Why does the check not flag problems for me?** Because the right limits depend on your assay. The tables state facts, and you decide.
+
+**What if every batch has a different donor?** Then no batch is bridged to the anchor, and every batch stays raw. A design needs at least one donor that the anchor and the batch share.
+
+**Next:** chapter 4 fits the model on the batches that pass the check.

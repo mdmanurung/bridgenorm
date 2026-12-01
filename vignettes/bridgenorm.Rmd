@@ -1,8 +1,11 @@
 ---
-title: "Get started"
-output: rmarkdown::html_vignette
+title: "bridgenorm guide"
+output:
+  rmarkdown::html_vignette:
+    toc: true
+    toc_depth: 3
 vignette: >
-  %\VignetteIndexEntry{Get started}
+  %\VignetteIndexEntry{bridgenorm guide}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
@@ -11,7 +14,194 @@ vignette: >
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 3)
 ```
 
-After this article you can fit a bridgenorm model, correct cells with it, read what was done and save the model.
+# Preamble
+
+This guide is for people who measured the same bridge sample in every batch of a cytometry study and now want to remove the batch effect in R. We assume that you can read a data frame, that you have gated, compensated or unmixed, and transformed your cells already, and that you are happy with the tidyverse. We do not assume any knowledge of self-organising maps or of the metrics that we use to score a correction, because we explain both along the way.
+
+The below methods will be covered:
+
+- `bn_check()` reads the bridges, the reference cells and the bridge noise of your design, before any fit (chapter 3).
+- `bn_fit()` learns a frozen correction from bridge cells only, and `bn_apply()` corrects every cell with it (chapter 4).
+- `bn_evaluate()` scores a correction, also on bridge samples that the correction never saw (chapter 5).
+- `bn_extend()` corrects batches that arrive after the fit without changing earlier results (chapter 6).
+- `bn_fit(target = "virtual")` maps all batches to a goal distribution instead of one anchor batch (chapter 7).
+- A comparison of bridgenorm, CytoNorm and cyCombine on simulated data with a known truth (chapter 8).
+
+This guide is not exhaustive. Every argument of every function is described in its help page, for example `?bn_fit`. If you have a question that the guide does not answer, or if you find an error, please open an issue at <https://github.com/mdmanurung/bridgenorm/issues>.
+
+## Contents
+
+The guide has nine chapters, and each chapter is its own page.
+
+1. **Introduction** (this page): input data, methods, outline.
+2. **Let's get started** (this page): installation, loading the package, uploading data, quick start.
+3. [**Checking the bridges**](check.html): load the data, `bn_check()`, choose the anchor, a detour on faulty bridges.
+4. [**Fitting and applying a correction**](fit.html): load the data, parameter choice, final model, apply, read the actions, the paired baseline.
+5. [**Evaluating a correction**](evaluate.html): the metrics, held-out bridge samples, variance shares, a detour on EMD caveats, other tools.
+6. [**Frozen models and late batches**](frozen-model.html): save the model, apply it to later batches, extend it with quantile maps.
+7. [**Mapping to a goal distribution**](goal-distribution.html): the three targets, density plots, distance to the goal, quantile maps.
+8. [**Comparison with CytoNorm and cyCombine**](compare.html): metrics, tools, results per metric, the trade-off, the limits.
+9. [**Session information and references**](session.html).
+
+# 1 Introduction
+
+bridgenorm removes technical batch effects from cytometry data with the help of bridge samples. A bridge sample is reference material from one donor that you measure in every batch. Because the donor is the same, any difference between the bridge cells of two batches is technical, and the correction learns it from those cells alone. We map every batch onto an anchor batch, and we freeze the fitted model, so a batch that arrives later never changes a number that you have already reported.
+
+bridgenorm is built around looking before and after a correction. The function `bn_check()` shows whether the design can support a correction, and `bn_evaluate()` and its plots show whether the correction worked. Figure 1.1 maps the chapters of this guide onto that lifecycle.
+
+```{r guide-map, echo = FALSE, out.width = "100%", fig.cap = "Figure 1.1: **Map of the guide.** The chapters on the lifecycle of bridgenorm: chapter 3 checks the bridges, chapter 4 fits and applies, chapter 5 evaluates, and chapters 6 to 8 extend this path.", fig.alt = "Diagram of the chapters of the guide placed on the bridgenorm lifecycle. Chapter 3 is bn_check(), chapter 4 is bn_fit() and bn_apply(), chapter 5 is bn_evaluate(). Chapter 6 on bn_extend(), chapter 7 on the goal distribution and chapter 8 on the comparison with other tools branch off the lifecycle. Chapters 1 and 2 introduce the package and chapter 9 holds the session information."}
+knitr::include_graphics("../man/figures/schematic-guide.svg")
+```
+
+## 1.1 Input data
+
+Your data must meet the requirements below before you give them to bridgenorm.
+
+**Types of data.** The package takes one row per cell and one numeric column per marker, for example from conventional or spectral flow cytometry. The benchmarks behind the default settings covered spectral and conventional flow cytometry only, and mass cytometry is untested.
+
+**Transformation.** The package does not transform your values. The argument `transform` of `bn_fit()` only records the scale that you used, for example `list(name = "asinh", cofactor = 5)`. If more than 1% of the cells of a marker lie above 100 in absolute value, `bn_fit()` warns that the data may be untransformed.
+
+**Gating and compensation.** The package does not compensate, unmix or gate. We assume that you did this beforehand, and that every cell in the table is a cell that you want to correct.
+
+**Data format.** The table needs a sample id, a batch and a reference id, which is the bridge donor and is `NA` for study cells. An aliquot, the bridge well, and a population label are optional. Batch, reference id and aliquot must be constant within a sample, and marker values must be finite. Columns that you do not name pass through untouched.
+
+**Bridge design.** Every batch should measure the same donor as the anchor, and a bridge sample needs at least 50 cells to count (`min_cells`, set in `bn_control()`). A batch without a shared donor stays raw, and chapter 3 shows how to find such batches before the fit.
+
+**Covariates.** Study samples never enter a fit, so a covariate cannot shape the correction. You can still name sample-level covariates in `bn_evaluate()`, to check that the correction keeps them (chapter 5).
+
+## 1.2 Methods
+
+### 1.2.1 Some background knowledge
+
+The terms below are used throughout the guide.
+
+Bridge sample: reference material from one donor, measured in every batch. It is stored under a reference id, and it can have several aliquots (wells) per batch.
+
+Study sample: a sample of your experiment. It has no reference id, it is corrected, and it never enters a fit.
+
+Anchor: the batch that sets the target scale. Every corrected value is on the scale of the anchor, unless you choose a goal distribution (chapter 7).
+
+Bridged batch: a batch that measures a reference id that the anchor also measures. A bridged batch can be corrected. A batch that is not bridged stays raw.
+
+Cell state: the kind of cell that a marker pattern describes. A batch effect can differ between cell states, so the correction works within them.
+
+SOM node: a self-organising map (SOM) is trained on the cluster markers of the bridge cells and groups cells of one state in one node. The correction is estimated per batch and per node.
+
+Node shift: the difference between the bridge-donor mean of a batch and that of the anchor in a node. It fixes the location of a distribution.
+
+Quantile map: a curve that sends the quantiles of a batch to those of the anchor in a node. It fixes the shape of a distribution as well as its location.
+
+Frozen model: a fitted model that never changes. It carries a digest, and `bn_apply()` and `bn_extend()` refuse a model that was changed after the fit.
+
+Earth mover's distance (EMD): a distance between two distributions of a marker. A lower EMD between the same bridge donor in two batches means that the batches agree better.
+
+Held-out bridge: a bridge donor that the correction was refitted without. It is the fairest test of the correction, and chapter 5 explains it.
+
+Abstain: to keep the original value. A cell that cannot be corrected abstains, and `bn_apply()` records why.
+
+### 1.2.2 Overview
+
+Figure 1.2 shows the lifecycle with the functions that you will meet. The design holds the same bridge donor in every batch. `bn_check()` reports the bridges, `bn_fit()` learns a frozen model from the bridge cells, `bn_apply()` corrects every cell, and `bn_evaluate()` scores the result. `bn_extend()` adds late batches, and `bn_explore()` tries settings on a subsample.
+
+```{r workflow, echo = FALSE, out.width = "100%", fig.cap = "Figure 1.2: **The lifecycle of bridgenorm.** Panel A shows the design, with the same bridge donor (purple) in every batch next to the study samples (grey). Panel B shows the functions in the order of use.", fig.alt = "Workflow diagram. Panel A shows three batches, each with one purple bridge sample and three grey study samples. Panel B shows bn_check(), bn_fit(), bn_apply() and bn_evaluate() in a row, a frozen model below bn_fit() that feeds bn_apply(), bn_extend() adding to the frozen model, and bn_explore() as a Shiny app."}
+knitr::include_graphics("../man/figures/schematic-workflow.svg")
+```
+
+Table 1.1 lists the main functions with what they return.
+
+```{r table-functions, echo = FALSE}
+tibble::tribble(
+  ~Function, ~Returns, ~Chapter,
+  "`bn_columns()`", "the names of your columns", "2",
+  "`bn_control()`", "the tuning settings of the fit", "4",
+  "`bn_check()`", "tables of bridges, reference cells and noise", "3",
+  "`bn_fit()`", "a frozen model", "4, 7",
+  "`bn_apply()`", "the corrected cells and a record of every action", "4",
+  "`bn_evaluate()`", "scores before and after, also on held-out bridges", "5",
+  "`bn_extend()`", "a model with quantile maps for late batches", "6",
+  "`bn_explore()`", "a Shiny app for trying settings on a subsample", "4"
+) |>
+  knitr::kable(caption = "Table 1.1: **Main functions of bridgenorm.** Each function with what it returns and the chapter where we use it.")
+```
+
+How does the fit work? Figure 1.3 shows the two passes of `bn_fit()`. It works on bridge cells only.
+
+1. Pass 1 assigns the cells to the nodes of a SOM and fits a paired shift per batch and node. The shift is the batch's bridge-donor mean minus the anchor's.
+2. Pass 2 repeats this on the shifted cells. It then stores the quantiles of every marker per batch and node.
+
+Each node's quantiles are pulled toward the batch-wide map, in proportion to how few bridge cells the node has. This is the shrinkage set by `shrink_k`. At apply time, a cell goes to its nearest node and its value is mapped from the batch's quantiles to the anchor's. A batch without a map takes the node shift, and a batch without a bridge stays raw.
+
+```{r method, echo = FALSE, out.width = "100%", fig.cap = "Figure 1.3: **The two passes inside bn_fit().** Panels A and B show the SOM nodes of pass 1 and pass 2 with anchor (orange) and batch (blue) bridge cells. Panels C and D show a quantile map and the shrinkage of a small node.", fig.alt = "Four panels. A: pass 1 places bridge cells of the anchor and of a batch in nodes of a SOM grid. B: pass 2 refits on the shifted cells. C: a quantile map moves the quantile curve of a batch onto the curve of the anchor. D: the curve of a small node is pulled toward the batch-wide curve."}
+knitr::include_graphics("../man/figures/schematic-method.svg")
+```
+
+A paired-shift baseline is included. It is the model that `bn_fit(method = "paired")` fits, with one shift per batch and marker and no SOM, and chapter 4 shows how to use it as a reference.
+
+### 1.2.3 Key publications
+
+The package follows the methods of the publications below, and the references page of chapter 9 lists them in full. No method paper for bridgenorm exists yet, so cite the software with `citation("bridgenorm")`.
+
+Held-out bridge scoring: Van Gassen et al. (2020) describe CytoNorm, and `bn_evaluate()` follows its scoring on bridge samples that were left out.
+
+EMD reduction and MAD score: Pedersen et al. (2022) describe cyCombine and define the two scores that `bn_evaluate()` also reports.
+
+Rearrangement of quantile curves: Chernozhukov, Fernandez-Val and Galichon (2010) describe the rearrangement of a curve that is not monotone by sorting it, which `bn_fit()` does for each shrunk quantile table.
+
+Self-organising maps: the package trains the SOM with the kohonen package (Wehrens and Kruisselbrink 2018).
+
+## 1.3 Outline of this guide
+
+Chapter 2: install the package, load your data and run a quick start.
+
+Chapter 3: checking the bridges before the fit.
+
+Chapter 4: fitting and applying a correction.
+
+Chapter 5: evaluating a correction.
+
+Chapter 6: frozen models and late batches.
+
+Chapter 7: mapping to a goal distribution.
+
+Chapter 8: comparison with CytoNorm and cyCombine.
+
+Chapter 9: session information and references.
+
+Every method chapter follows the same plan:
+
+- the kind of question that the chapter answers;
+- the simulated data that illustrate it;
+- the principle behind the functions;
+- a quick start that calls the main functions with their key arguments;
+- optional detours, extra plots and caveats, for readers who want more;
+- a short FAQ.
+
+Each chapter also opens with a short list of what you will learn.
+
+## 1.4 Other methods not covered in this guide
+
+Three topics are not covered here. First, the correction of a batch without a bridge: bridgenorm leaves it raw, and chapter 8 describes tools that learn from study samples instead and what they risk. Second, mass cytometry, which was not part of the benchmarks. Third, the Shiny app of `bn_explore()`, which we describe in chapter 4 but do not run in this guide, because it needs an interactive session.
+
+# 2 Let's get started
+
+What you will learn in this chapter:
+
+- how to install bridgenorm and load it with the packages that this guide uses;
+- how to shape your cell table and name its columns once;
+- how to run the whole lifecycle on a toy data set, from the check to the evaluation.
+
+## 2.1 Installation
+
+bridgenorm is installed from GitHub. The package needs `kohonen` for the SOM, and `ggplot2`, `shiny` and `bslib` are suggested for the plots and the app. The code of this guide also uses `tidyr` and `purrr`.
+
+```{r install, eval = FALSE}
+install.packages("remotes")
+remotes::install_github("mdmanurung/bridgenorm")
+```
+
+## 2.2 Load the package
+
+We load bridgenorm and the tidyverse packages that the guide uses. We set one ggplot2 theme for all figures. `library(tidyverse)` works as well.
 
 ```{r library}
 suppressPackageStartupMessages({
@@ -23,7 +213,7 @@ suppressPackageStartupMessages({
 theme_set(theme_bw(base_size = 9))
 ```
 
-## Shape your data
+## 2.3 Upload data
 
 Pass one data frame with one row per cell. It needs:
 
@@ -31,9 +221,7 @@ Pass one data frame with one row per cell. It needs:
 - a sample id, a batch and a reference id, the bridge donor (`NA` for study cells);
 - optionally an aliquot (the bridge well) and a population label.
 
-Batch, reference id and aliquot must be constant within a sample. Other columns pass through untouched.
-
-The toy data hold two batches. Each has two bridge wells of one donor and one study sample. Marker `M` is 0.5 higher in batch b2, and `Lin` separates two cell states.
+The toy data of the package hold two batches. Each has two bridge wells of one donor and one study sample. Marker `M` is 0.5 higher in batch b2, and `Lin` separates two cell states. The script creates the table `cells`.
 
 ```{r data}
 source(system.file("examples/bn-toy.R", package = "bridgenorm")) # creates `cells`
@@ -44,24 +232,35 @@ cells |>
 If your columns have other names, say so once with `bn_columns()`. The model stores the names, so later calls need no columns argument.
 
 ```{r columns}
-cols <- bn_columns(sample = "sample_id", batch = "batch", reference = "reference_id", aliquot = "aliquot")
+cols <- bn_columns(
+  sample = "sample_id",
+  batch = "batch",
+  reference = "reference_id",
+  aliquot = "aliquot"
+)
 ```
 
-## Fit
+## 2.4 Quick start in bridgenorm
 
-Check the bridges first with `bn_check()` and choose the anchor, the batch that sets the target scale. [Check your bridges](check.html) shows how.
+The quick start follows the lifecycle with the minimal code. Chapters 3 to 5 repeat each step on a larger data set and explain the choices.
+
+We check the bridges first and choose the anchor, the batch that sets the target scale. Here we take b1.
+
+```{r quick-check}
+bn_check(cells, anchor = "b1", markers = "M", columns = cols)
+```
 
 `bn_fit()` needs five choices that depend on your data, so they have no default.
 
 - `anchor`: the batch every other batch is mapped onto.
 - `transform`: the scale of your values. It is recorded and never applied.
-- `cluster_markers`: the markers that define cell states on a self-organising map (SOM).
+- `cluster_markers`: the markers that define cell states on the SOM.
 - `grid`: the SOM size.
 - `seed`: the seed of the SOM.
 
-Every marker in `markers` is corrected, whether it clusters or not. All other settings live in `bn_control()`.
+Every marker in `markers` is corrected, whether it clusters or not. All other settings live in `bn_control()`, and here we shorten the SOM training with `rlen = 20` to suit the toy data.
 
-```{r fit}
+```{r quick-fit}
 model <- bn_fit(
   cells,
   markers = c("Lin", "M"),
@@ -71,76 +270,48 @@ model <- bn_fit(
   grid = c(2, 1),
   seed = 1,
   columns = cols,
-  control = bn_control(rlen = 20) # shortened for the toy data
+  control = bn_control(rlen = 20)
 )
 model
 ```
 
-## Apply
+`bn_apply()` corrects every cell, study cells included. The table `res$x` keeps the input's rows, order and columns. Figure 2.1 shows marker `M` in the study cells before and after the correction.
 
-`bn_apply()` corrects every cell, study cells included. `res$x` keeps the input's rows, order and columns.
-
-```{r apply}
+```{r quick-apply}
 res <- bn_apply(model, cells)
 
-cells |>
+study_m <- cells |>
   mutate(corrected = res$x$M) |>
   filter(is.na(reference_id)) |>
   select(batch, uncorrected = M, corrected) |>
   pivot_longer(c(uncorrected, corrected), names_to = "stage", values_to = "M") |>
-  mutate(stage = factor(stage, levels = c("uncorrected", "corrected"))) |>
-  ggplot(aes(M, colour = batch)) +
+  mutate(stage = factor(stage, levels = c("uncorrected", "corrected")))
+```
+
+```{r quick-plot, fig.cap = "Figure 2.1: **Study cells before and after the correction.** Density of marker M in the study cells of the toy data, coloured by batch, uncorrected on the left and corrected on the right.", fig.alt = "Density plots of marker M in two panels, uncorrected and corrected. The curves of batches b1 and b2 are apart before the correction and overlap after it."}
+ggplot(study_m, aes(M, colour = batch)) +
   geom_density() +
   facet_wrap(vars(stage)) +
   labs(x = "M in study cells", y = "Density", colour = "Batch")
 ```
 
-After the correction the two batches overlap.
+From Figure 2.1, we observe that the two batches overlap after the correction. The table `res$actions` has one row per pass, batch, node and marker. The column `action` says what was done and `reason` says why. We count the reasons per batch.
 
-## Read the actions
-
-`res$actions` has one row per pass, batch, node and marker. `action` says what was done and `reason` says why. `abstain` means the original value was kept. `bn_apply()` also prints a message when a whole batch stays raw.
-
-```{r actions}
+```{r quick-actions}
 res$actions |>
   count(batch, reason_code)
 ```
 
-`autoplot(res)` shows the share of each batch's cells that took a quantile map, a node shift or no correction.
+Every row applied an effect here. An `abstain` row would mean that the original value was kept, and `bn_apply()` also prints a message when a whole batch stays raw. Chapter 4 explains every reason code.
 
-```{r coverage}
-autoplot(res)
+Finally, `bn_evaluate()` scores the correction before and after. Here we only print the summary. Chapter 5 shows how to read it, and how to test the correction on bridge samples that the fit never saw.
+
+```{r quick-evaluate}
+bn_evaluate(cells, res)
 ```
 
-To score the correction, see [Evaluate a correction](evaluate.html).
+> **Note:** The toy data are too small for the scores to mean much. The batch share of the variance is 100% in both arms, for example, because each batch holds one study sample. The toy data show the calls, and we use larger simulated data from chapter 3 on.
 
-## Save the model
+## 2.5 Where to go next
 
-The model is frozen. `saveRDS()` stores it, and `bn_apply()` and `bn_extend()` check its digest and refuse a model changed after the fit.
-
-```{r save}
-path <- tempfile(fileext = ".rds")
-saveRDS(model, path)
-identical(readRDS(path), model)
-```
-
-## How it works
-
-`bn_fit()` works on bridge cells only, in two passes.
-
-1. Pass 1 assigns cells to the nodes of a SOM and fits a paired shift per batch and node. The shift is the batch's bridge-donor mean minus the anchor's.
-2. Pass 2 repeats this on the shifted cells. It then stores each node's marker quantiles per batch.
-
-Each node's quantiles are pulled toward the batch-wide map, in proportion to how few bridge cells the node has. This is the shrinkage set by `shrink_k`.
-
-At apply time, a cell goes to its nearest node and its value is mapped from the batch's quantiles to the anchor's. The map fixes the shape of a distribution as well as its location. A batch without a map takes the node shift, and a batch without a bridge stays raw.
-
-![The two passes inside bn_fit()](../man/figures/schematic-method.svg){width=100%}
-
-The paired-shift baseline, `bn_fit(method = "paired")`, fits one shift per batch and marker with no SOM.
-
-## Next
-
-- [Check your bridges](check.html): choose the anchor.
-- [Evaluate a correction](evaluate.html): score the result, also on held-out bridge samples.
-- [Frozen models and late batches](frozen-model.html): correct batches that arrive later.
+If you are starting with your own data, read chapter 3 next and check your bridges before you fit anything. If you already have a model, chapter 5 shows how to score it, and chapter 6 how to correct batches that you measure later.

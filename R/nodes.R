@@ -1,7 +1,7 @@
 # Node-level correction (internal): .bn_fit_nodes(), the pass-1 and pass-2 model of bn_fit(), and its apply path.
 #
 
-.bn_node_schema_version <- "bn_node_model/2"
+.bn_node_schema_version <- "bn_node_model/4"
 
 #' Fit a node-level batch-correction model
 #'
@@ -15,12 +15,12 @@
 #' Steps, all on reference cells only:
 #' \enumerate{
 #'   \item A global model is fitted with the given \code{population} labels:
-#'     paired shift always (for mapping), plus the chosen \code{method} (for
+#'     paired shift always (for the map), plus the chosen \code{method} (for
 #'     the fallback).
-#'   \item Mapping markers are pre-shifted by the global paired shift, so the
+#'   \item Cluster markers are pre-shifted by the global paired shift, so the
 #'     map learns cell states rather than batches.
 #'   \item Up to \code{train_cells} cells per reference sample, drawn with
-#'     \code{seed}, train a \code{kohonen::som()} on the standardised mapping
+#'     \code{seed}, train a \code{kohonen::som()} on the standardised cluster
 #'     markers (\code{grid}, \code{rlen}).
 #'   \item Every reference cell is assigned to its nearest node, and the chosen
 #'     \code{method} is fitted with the node labels as populations.
@@ -49,7 +49,7 @@
 #' @param method Only \code{"paired"}.
 #' @param eb_settings Only \code{NULL}.
 #' @param grid SOM grid as \code{c(xdim, ydim)}.
-#' @param mapping_markers Markers that define cell state for the map; each
+#' @param cluster_markers Markers that define cell state for the map; each
 #'   must be one of \code{markers}, so it is pre-shifted.
 #' @param train_cells Maximum training cells per reference sample.
 #' @param rlen Number of SOM training passes (\code{kohonen::som}).
@@ -59,7 +59,7 @@
 #' @return A \code{bn_node_model}: a list with \code{schema_version},
 #'   \code{method}, \code{settings}, \code{markers}, \code{transform},
 #'   \code{anchor}, \code{map} (\code{centre}, \code{scale}, \code{nodes},
-#'   \code{labels}, \code{mapping_markers}), \code{global_paired},
+#'   \code{labels}, \code{cluster_markers}), \code{global_paired},
 #'   \code{global} and \code{local} (frozen \code{bn_model}s),
 #'   \code{software}, \code{created} and \code{digest}.
 #' @noRd
@@ -75,7 +75,7 @@
   method,
   eb_settings,
   grid,
-  mapping_markers,
+  cluster_markers,
   train_cells,
   rlen,
   seed,
@@ -83,7 +83,8 @@
   fallback,
   sample_ids = NULL,
   target = "anchor",
-  goal_batches = NULL
+  goal_batches = NULL,
+  keep = NULL
 ) {
   .bn_stop_missing(c(
     x = missing(x),
@@ -97,7 +98,7 @@
     method = missing(method),
     eb_settings = missing(eb_settings),
     grid = missing(grid),
-    mapping_markers = missing(mapping_markers),
+    cluster_markers = missing(cluster_markers),
     train_cells = missing(train_cells),
     rlen = missing(rlen),
     seed = missing(seed),
@@ -160,7 +161,7 @@
   ) {
     stop("'seed' must be one whole number.", call. = FALSE)
   }
-  absent <- setdiff(mapping_markers, colnames(x))
+  absent <- setdiff(cluster_markers, colnames(x))
   if (length(absent) > 0) {
     stop(
       "Cluster marker(s) not in 'x': ",
@@ -169,8 +170,8 @@
       call. = FALSE
     )
   }
-  # The pre-shift corrects `markers` only, so a mapping marker outside them would be mapped raw.
-  uncorrected <- setdiff(mapping_markers, markers)
+  # The pre-shift corrects `markers` only, so a cluster marker outside them would be mapped raw.
+  uncorrected <- setdiff(cluster_markers, markers)
   if (length(uncorrected) > 0) {
     stop(
       "Every one of 'cluster_markers' must be in 'markers', so the map sees pre-shifted values; not in 'markers': ",
@@ -206,15 +207,21 @@
   global_paired <- fit_one("paired", pop_ref, unbridged, "stop")
 
   # Map: trained on reference cells after the global paired shift.
-  mapped_ref <- .bn_node_mapping_data(
+  mapping_ref <- .bn_node_mapping_data(
     global_paired,
     x_ref,
     samples,
     pop_ref,
-    mapping_markers,
+    cluster_markers,
     transform,
     ids_ref
-  )$x
+  )
+  mapped_ref <- mapping_ref$x
+  # A caller that applies this model to the same cells next (keep, an environment) takes the global result over.
+  if (!is.null(keep)) {
+    keep$global <- mapping_ref$global
+  }
+  rm(mapping_ref)
   # Seed the draw and the SOM, then give the caller back their random number stream.
   had_seed <- exists(".Random.seed", envir = globalenv(), inherits = FALSE)
   if (had_seed) {
@@ -249,7 +256,7 @@
   scaled <- scale(mapped_ref[train_rows, , drop = FALSE])
   if (!all(is.finite(scaled))) {
     stop(
-      "A mapping marker has zero variance in the training cells.",
+      "A cluster marker has zero variance in the training cells.",
       call. = FALSE
     )
   }
@@ -264,11 +271,14 @@
     scale = attr(scaled, "scaled:scale"),
     nodes = som$codes[[1]],
     labels = paste0("SOM", seq_len(nrow(som$codes[[1]]))),
-    mapping_markers = mapping_markers
+    cluster_markers = cluster_markers
   )
 
   # Node fits: every reference cell labelled by its nearest node.
   node_ref <- map$labels[.bn_node_nearest(mapped_ref, map)]
+  if (!is.null(keep)) {
+    keep$nodes <- node_ref
+  }
   # Node fits abstain on batches without node summaries; the fallback covers them.
   local <- fit_one(method, node_ref, "abstain", "drop")
 
@@ -305,20 +315,21 @@
     ),
     class = c("bn_node_model", "bn_model")
   )
-  # Stored only when given, so fits without a goal keep their 1.0.0 layout and digest.
+  # Stored only when given, so fits without a goal have no goal field.
   model$settings$goal_batches <- goal_batches
   model$digest <- .bn_digest(model)
   model
 }
 
-# Mapping markers after the global paired shift; cells the global model abstains on stay raw.
-# Returns the mapped matrix (x) and the global paired model as bn_apply() returned it (model).
+# Cluster markers after the global paired shift; cells the global model abstains on stay raw.
+# Returns the mapped matrix (x), the global paired model as bn_apply() returned it (model) and the whole global
+# result (global).
 .bn_node_mapping_data <- function(
   global_paired,
   x,
   samples,
   population,
-  mapping_markers,
+  cluster_markers,
   transform,
   sample_ids
 ) {
@@ -332,13 +343,13 @@
     sample_ids = sample_ids
   )
   out <- if (is.matrix(res$x)) {
-    res$x[, mapping_markers, drop = FALSE]
+    res$x[, cluster_markers, drop = FALSE]
   } else {
-    as.matrix(as.data.frame(res$x)[mapping_markers])
+    as.matrix(as.data.frame(res$x)[cluster_markers])
   }
   storage.mode(out) <- "double"
   # The global model comes back too: it may carry effects of a batch estimated just now.
-  list(x = out, model = res$model)
+  list(x = out, model = res$model, global = res)
 }
 
 # Index of the nearest node for each row of `mapped` (squared Euclidean distance, ties to the first node).
@@ -396,36 +407,38 @@
   population,
   transform,
   unsupported,
-  sample_ids
+  sample_ids,
+  keep = NULL
 ) {
   .bn_validate_node(model)
   d <- .bn_cells(x, samples, population, model$markers, sample_ids)
   ids <- d$cells$sample_id
-  mapping <- .bn_node_mapping_data(
-    model$global_paired,
-    x,
-    samples,
-    population,
-    model$map$mapping_markers,
-    transform,
-    ids
-  )
-  nodes <- model$map$labels[.bn_node_nearest(mapping$x, model$map)]
+  if (is.null(keep)) {
+    mapping <- .bn_node_mapping_data(
+      model$global_paired,
+      x,
+      samples,
+      population,
+      model$map$cluster_markers,
+      transform,
+      ids
+    )
+    nodes <- model$map$labels[.bn_node_nearest(mapping$x, model$map)]
+    # The mapping applied the global model to these same cells with the same arguments: keep that result.
+    global <- mapping$global
+  } else {
+    # The fit of this model on these same cells already applied the global model and found the nodes.
+    stopifnot("kept nodes match the rows of x" = length(keep$nodes) == nrow(x))
+    mapping <- list(model = keep$global$model)
+    nodes <- keep$nodes
+    global <- keep$global
+  }
 
   local <- .bn_apply(
     model$local,
     x,
     samples,
     nodes,
-    transform,
-    "abstain",
-    sample_ids = ids
-  )
-  global <- .bn_apply(
-    model$global_paired,
-    x,
-    samples,
-    population,
     transform,
     "abstain",
     sample_ids = ids
@@ -443,28 +456,46 @@
   # Cells whose (batch, node, marker) has no local effect take the global value (fallback "global").
   actions <- local$actions
   abstained <- actions$action == "abstain"
-  act_key <- paste(
-    actions$batch,
-    actions$population,
-    actions$marker,
-    sep = "\r"
-  )
+  n_markers <- length(model$markers)
   if (model$settings$fallback == "global") {
-    global_key <- paste(
-      global$actions$batch,
-      global$actions$population,
-      global$actions$marker,
-      sep = "\r"
+    # Action rows are grouped by (batch, population) with markers in model order (see .bn_apply_effects), so one
+    # integer group index per cell gives the row of every marker.
+    stopifnot(
+      "action rows hold the markers in model order" = identical(
+        actions$marker,
+        rep(model$markers, length.out = nrow(actions))
+      ) &&
+        identical(
+          global$actions$marker,
+          rep(model$markers, length.out = nrow(global$actions))
+        )
+    )
+    first_row <- \(a) (seq_len(nrow(a) %/% n_markers) - 1L) * n_markers + 1L
+    local_first <- first_row(actions)
+    global_first <- first_row(global$actions)
+    local_group <- match(
+      paste(d$cells$batch, nodes, sep = "\r"),
+      paste(
+        actions$batch[local_first],
+        actions$population[local_first],
+        sep = "\r"
+      )
+    )
+    global_group <- match(
+      paste(d$cells$batch, d$cells$population, sep = "\r"),
+      paste(
+        global$actions$batch[global_first],
+        global$actions$population[global_first],
+        sep = "\r"
+      )
     )
     # Count, per action row, its cells and those that took the global effect (decided per cell population).
     n_row <- integer(nrow(actions))
     n_global <- integer(nrow(actions))
-    for (m in model$markers) {
-      i <- match(paste(d$cells$batch, nodes, m, sep = "\r"), act_key)
-      g <- match(
-        paste(d$cells$batch, d$cells$population, m, sep = "\r"),
-        global_key
-      )
+    for (j in seq_len(n_markers)) {
+      m <- model$markers[[j]]
+      i <- (local_group - 1L) * n_markers + j
+      g <- (global_group - 1L) * n_markers + j
       use_global <- abstained[i] &
         !is.na(g) &
         global$actions$action[g] == "apply"

@@ -1,9 +1,7 @@
 # Frozen model: fields, digest, validation and print.
-#
-# Ported from SpectraWeaveR R/corrector.R (frozen model, digest, save and load).
 
 # Version tag of the frozen model layout; bump when fields change.
-.bn_schema_version <- "bn_paired_model/3"
+.bn_schema_version <- "bn_paired_model/4"
 
 # Fields every frozen model carries.
 .bn_model_fields <- c(

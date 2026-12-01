@@ -1,4 +1,4 @@
-# Purpose: Peak memory and run time of bn_apply() on simulated cells, for the NEWS 1.2.0 numbers (2.0.0 API).
+# Purpose: Peak memory and run time of bn_apply() on simulated cells, for the memory number in README.md.
 #          4 batches with one bridge sample each (5,000 cells) and one study sample each (n_cells / 4), 10 markers,
 #          four cell states, an 8x8 grid on all markers.
 # Run:     /usr/bin/time -v Rscript tools/bench-memory.R <installed|dev> <n_cells>

@@ -1,8 +1,6 @@
 # Input checks, the per-cell table and the anchor bridge.
 #
-# Ported from SpectraWeaveR R/corrector.R (.sw_stop_missing, .sw_check_transform,
-# .sw_corrector_cells). The sample table replaces sw_sample_manifest(): a sample is a
-# reference when its reference_id is not NA.
+# A sample is a reference when its reference_id is not NA.
 
 # Stop naming every required argument the caller left out.
 .bn_stop_missing <- function(flags) {

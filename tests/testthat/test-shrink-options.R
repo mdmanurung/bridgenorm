@@ -27,7 +27,7 @@ test_that("the value target gives finite, monotone tables for anchor and virtual
       expect_true(all(is.finite(q)))
       expect_false(any(apply(q, 2, is.unsorted)))
     }
-    out <- bn_apply_v1(m, d$x, d$samples, rep("T", nrow(d$x)))$x
+    out <- apply_cells(m, d$x, d$samples, rep("T", nrow(d$x)))$x
     expect_true(all(is.finite(out$M)))
   }
 })

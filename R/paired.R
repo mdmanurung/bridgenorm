@@ -51,7 +51,12 @@
     sample_ids,
     "bn_fit"
   )
-  s <- .bn_summaries(com$d$xm, com$d$cells, as.integer(min_cells))
+  s <- .bn_summaries(
+    com$d$xm,
+    com$d$cells,
+    as.integer(min_cells),
+    with_var = FALSE
+  )
   if (nrow(s$summ) == 0) {
     stop("No reference summary has at least min_cells cells.", call. = FALSE)
   }

@@ -2,68 +2,67 @@
 % Please edit documentation in R/api.R
 \name{bn_check}
 \alias{bn_check}
-\title{Check bridges and reference noise before a fit}
+\title{Check bridges, reference cells and reference noise before a fit}
 \usage{
 bn_check(
   x,
   anchor,
   markers = NULL,
-  sample_col = "sample_id",
-  batch_col = "batch",
-  reference_col = "reference_id",
-  aliquot_col = NULL,
-  population_col = NULL,
-  min_cells = 50
+  columns = bn_columns(),
+  control = bn_control(),
+  ...
 )
 }
 \arguments{
-\item{x}{Data frame, one row per cell, marker values already transformed.
-Besides the markers it holds, per cell, the sample id, the batch and the
-reference id (the bridge donor; \code{NA} for study cells), and
-optionally the aliquot and the population. Batch, reference id and
-aliquot must be constant within a sample.}
+\item{x}{Data frame with one row per cell and transformed marker values.
+Per cell it also holds the sample id, the batch and the reference id (the
+bridge donor; \code{NA} for study cells), and optionally the aliquot and
+the population. Batch, reference id and aliquot must be constant within a
+sample.}
 
 \item{anchor}{The anchor batch to check bridges against.}
 
-\item{markers}{\code{NULL} (bridges only), or marker columns for the noise
-report.}
+\item{markers}{\code{NULL} (bridges and cells only), or marker columns for
+the noise report.}
 
-\item{sample_col, batch_col, reference_col}{Columns of \code{x} with the
-sample id, the batch and the reference id.}
+\item{columns}{Column names of \code{x}, from \code{\link{bn_columns}}.}
 
-\item{aliquot_col}{\code{NULL}, or the column with the aliquot (bridge
-well) of each reference sample. Without it all cells of one reference in
-one batch form one summary.}
+\item{control}{Settings from \code{\link{bn_control}}; only
+\code{min_cells} is used here.}
 
-\item{population_col}{\code{NULL} (one population), or the column with
-population labels frozen before correction. With \code{"paired"},
-effects are fitted per population. With \code{"node_quantile"}, effects
-are fitted per SOM node; population labels set the batch-wide shift that
-a node without its own effect falls back to.}
-
-\item{min_cells}{Minimum cells per aliquot in the noise report.}
+\item{...}{Not used. It catches the old \code{min_cells} argument and
+stops with a hint.}
 }
 \value{
-A list of class \code{bn_check} with \code{bridges} and
-  \code{noise} (\code{NULL} without \code{markers}), both tibbles.
+A list of class \code{bn_check} with \code{bridges}, \code{cells}
+  and \code{noise} (\code{NULL} without \code{markers}), all tibbles.
 }
 \description{
-Two reports to choose the anchor batch and spot bad bridge samples. It
-never chooses the anchor itself.
+Run this before \code{\link{bn_fit}}. Three reports show which batches share
+a bridge donor with the anchor, how many cells each reference sample has and
+how noisy the bridge samples are, so you can choose the anchor and spot bad
+bridge samples. The function never chooses the anchor.
+\code{\link[ggplot2]{autoplot}} draws each report.
 }
 \details{
 \code{bridges}: one row per non-anchor batch with
 \code{n_shared_with_anchor}, \code{shared_ids} (comma-separated) and
 \code{bridged}. A batch is bridged when one of its reference samples has a
-reference id that is also measured in the anchor batch; connection through
-other batches does not count. \code{\link{bn_fit}} uses the same rule but
-counts only reference samples with at least \code{min_cells} cells, so a
-batch bridged here can still be unbridged in the fit.
+reference id that is also measured in the anchor batch. A link through other
+batches does not count. \code{\link{bn_fit}} counts only reference samples
+with at least \code{control$min_cells} cells, so a batch bridged here can be
+unbridged in the fit.
+
+\code{cells}: one row per reference sample with its \code{batch},
+\code{reference_id}, \code{aliquot} (\code{NA} without an aliquot column),
+\code{n_cells} and \code{meets_min_cells}, whether \code{n_cells} is at
+least \code{control$min_cells}. It states a fact and sets no threshold of
+its own.
 
 \code{noise}: one row per batch, population and marker:
 \describe{
   \item{\code{n_references}, \code{n_aliquots}}{Reference donors and
-    aliquots with at least \code{min_cells} cells.}
+    aliquots with at least \code{control$min_cells} cells.}
   \item{\code{replicate_sd}}{Pooled within-donor SD of aliquot means:
     \eqn{\sqrt{\sum (m_a - \bar m_r)^2 / (n_{aliquots} - n_{references})}}.
     \code{NA} when no donor has two aliquots in the batch.}
@@ -71,7 +70,7 @@ batch bridged here can still be unbridged in the fit.
   \item{\code{loo_z}}{Leave-one-batch-out z of the batch's donor mean,
     averaged over donors: (donor mean in the batch - its mean over the other
     batches) / its SD over the other batches. A donor needs two other
-    batches; \code{NA} when none has.}
+    batches; \code{NA} if no donor has them.}
 }
 A donor mean is the equal-weight mean of its aliquot means.
 }
@@ -92,8 +91,18 @@ cells <- samples |>
     M = c(rnorm(200, 2, 0.3), rnorm(200, 1, 0.3)) + 0.5 * (batch == "b2"),
     .by = c(sample_id, batch, reference_id, aliquot)
   )
-bn_check(cells, anchor = "b1", markers = "M", aliquot_col = "aliquot")
+chk <- bn_check(
+  cells,
+  anchor = "b1",
+  markers = "M",
+  columns = bn_columns(aliquot = "aliquot")
+)
+chk
+if (requireNamespace("ggplot2", quietly = TRUE)) {
+  ggplot2::autoplot(chk, type = "cells")
+}
 }
 \seealso{
-\code{\link{bn_fit}}
+\code{\link{bn_columns}}, \code{\link{bn_control}},
+  \code{\link{bn_fit}}, \code{\link{bridgenorm-autoplot}}
 }

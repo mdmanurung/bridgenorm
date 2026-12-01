@@ -1,11 +1,11 @@
-# The 2.0.0 API: one cell table, column names as arguments, bn_control(), bn_check().
+# The API: one cell table, column names as arguments, bn_control(), bn_check().
 
 toy_cells <- function() {
   d <- guard_sim()
-  v1_cells(d$x, d$samples, rep("T", nrow(d$x)))
+  build_cells(d$x, d$samples, rep("T", nrow(d$x)))
 }
 
-toy_fit <- function(cells, ...) {
+toy_fit <- function(cells, columns = bn_columns(aliquot = "aliquot"), ...) {
   bn_fit(
     cells,
     markers = c("S", "M"),
@@ -14,7 +14,7 @@ toy_fit <- function(cells, ...) {
     cluster_markers = "S",
     grid = c(2, 1),
     seed = 1,
-    aliquot_col = "aliquot",
+    columns = columns,
     control = bn_control(train_cells = 300, rlen = 50),
     ...
   )
@@ -49,20 +49,25 @@ test_that("other column names give the same correction", {
     cluster_markers = "S",
     grid = c(2, 1),
     seed = 1,
-    sample_col = "cell_sample",
-    batch_col = "run",
-    reference_col = "donor",
-    aliquot_col = "well",
+    columns = bn_columns(
+      sample = "cell_sample",
+      batch = "run",
+      reference = "donor",
+      aliquot = "well"
+    ),
     control = bn_control(train_cells = 300, rlen = 50)
   )
   expect_identical(b$columns$batch, "run")
   expect_identical(bn_apply(b, renamed)$x$M, bn_apply(a, cells)$x$M)
 })
 
-test_that("population_col = NULL is one population", {
+test_that("population = NULL is one population", {
   cells <- toy_cells()
   one <- toy_fit(cells)
-  labelled <- toy_fit(cells, population_col = "population")
+  labelled <- toy_fit(
+    cells,
+    columns = bn_columns(aliquot = "aliquot", population = "population")
+  )
   expect_identical(bn_apply(one, cells)$x$M, bn_apply(labelled, cells)$x$M)
   expect_identical(one$pass1$global_paired$population_levels, "all")
 })
@@ -70,12 +75,15 @@ test_that("population_col = NULL is one population", {
 test_that("input errors name the problem", {
   cells <- toy_cells()
   expect_error(toy_fit(as.matrix(cells[c("S", "M")])), "must be a data frame")
-  expect_error(toy_fit(cells, batch_col = "run"), "not in 'x': run")
+  expect_error(
+    toy_fit(cells, columns = bn_columns(batch = "run")),
+    "not in 'x': run"
+  )
   split <- cells
   split$batch[split$sample_id == "s1_b2"][1] <- "b3"
   expect_error(toy_fit(split), "more than one batch.*s1_b2")
   expect_error(
-    toy_fit(cells, population_col = "M"),
+    toy_fit(cells, columns = bn_columns(population = "M")),
     "both as marker and as sample information"
   )
   expect_error(
@@ -114,7 +122,7 @@ test_that("method = \"paired\" fits the paired baseline", {
     anchor = "b1",
     transform = TF,
     method = "paired",
-    aliquot_col = "aliquot"
+    columns = bn_columns(aliquot = "aliquot")
   )
   expect_s3_class(p, "bn_paired_model")
   res <- bn_apply(p, cells)
@@ -138,7 +146,12 @@ test_that("a model without column names or with a broken digest is refused", {
 
 test_that("bn_check() reports bridges, and noise when markers are given", {
   cells <- toy_cells()
-  chk <- bn_check(cells, anchor = "b1", markers = "M", aliquot_col = "aliquot")
+  chk <- bn_check(
+    cells,
+    anchor = "b1",
+    markers = "M",
+    columns = bn_columns(aliquot = "aliquot")
+  )
   expect_s3_class(chk, "bn_check")
   expect_identical(chk$bridges$batch, c("b2", "b3"))
   expect_true(all(chk$bridges$bridged))
@@ -150,7 +163,7 @@ test_that("bn_check() reports bridges, and noise when markers are given", {
 test_that("bn_extend() refuses anchor cells that change the batch-wide curve only", {
   skip_if_not_installed("kohonen")
   e <- extend_setup()
-  cells <- v1_cells(e$x, e$samples, e$pop)
+  cells <- build_cells(e$x, e$samples, e$pop)
   ext <- bn_extend(e$model, cells)
   expect_identical(ext$settings$extended_batches, "b3")
   expect_false(is.null(e$model$target_curve))

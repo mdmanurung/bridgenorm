@@ -1,8 +1,8 @@
-# bn_fit_paired_v1(): effects against a hand computation, abstention and integration.
+# fit_paired_cells(): effects against a hand computation, abstention and integration.
 
 paired_sim_fit <- function(s, meta = s$meta, unbridged = "stop", ...) {
   x <- s$x[s$x$sample_id %in% meta$sample_id, ]
-  bn_fit_paired_v1(
+  fit_paired_cells(
     x,
     meta,
     population = rep("T", nrow(x)),
@@ -45,7 +45,7 @@ test_that("a batch sharing no reference with the anchor is abstained or stops", 
 test_that("integrating a paired model subtracts its effects", {
   s <- bn_sim()
   m <- paired_sim_fit(s)
-  res <- bn_apply_v1(
+  res <- apply_cells(
     m,
     s$x,
     s$meta,

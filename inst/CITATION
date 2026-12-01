@@ -1,3 +1,4 @@
+# Method paper: add a second bibentry here (and cite it first) once the paper is published.
 bibentry(
   bibtype = "Manual",
   title = "bridgenorm: Cytometry Batch Correction from Bridge Samples",

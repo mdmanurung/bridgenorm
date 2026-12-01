@@ -1,8 +1,6 @@
 # Reference summaries and paired effects for new batches.
 #
-# Ported from SpectraWeaveR R/corrector_paired_shift.R (.sw_ps_summaries,
-# .sw_ps_donor_level, .sw_ps_effects). Cells are measurements, not replicates:
-# the replicate unit is the reference aliquot.
+# Cells are measurements, not replicates: the replicate unit is the reference aliquot.
 
 # Columns every effects table must have.
 .bn_effect_cols <- c(
@@ -45,8 +43,8 @@
 }
 
 # Aliquot summaries in long form, plus the summaries below min_cells.
-# value = mean of the cells; var_mean = var(cells) / n, the known sampling variance.
-.bn_summaries <- function(xm, cells, min_cells) {
+# value = mean of the cells; var_mean = var(cells) / n, the known sampling variance, computed only with with_var.
+.bn_summaries <- function(xm, cells, min_cells, with_var = TRUE) {
   markers <- colnames(xm)
   ref <- cells[cells$is_reference, , drop = FALSE]
   empty <- tibble::tibble(
@@ -90,19 +88,8 @@
     return(list(summ = empty, excluded = excluded))
   }
 
-  # Mean of sorted values, so a summary does not depend on row order.
-  means <- do.call(
-    rbind,
-    lapply(groups[keep], function(ii) {
-      apply(xm[ii, , drop = FALSE], 2, function(v) mean(sort(v)))
-    })
-  )
-  var_means <- do.call(
-    rbind,
-    lapply(groups[keep], function(ii) {
-      apply(xm[ii, , drop = FALSE], 2, stats::var) / length(ii)
-    })
-  )
+  # Mean of sorted values, so a summary does not depend on row order; the kernel sums as mean() does.
+  means <- bn_sorted_means(xm, unname(groups[keep]))
   k <- which(keep)
   n_m <- length(markers)
   summ <- tibble::tibble(
@@ -112,9 +99,17 @@
     population = rep(info$population[k], each = n_m),
     marker = rep(markers, length(k)),
     value = as.vector(t(means)),
-    n_cells = rep(as.integer(n[k]), each = n_m),
-    var_mean = as.vector(t(var_means))
+    n_cells = rep(as.integer(n[k]), each = n_m)
   )
+  if (with_var) {
+    var_means <- do.call(
+      rbind,
+      lapply(groups[keep], function(ii) {
+        apply(xm[ii, , drop = FALSE], 2, stats::var) / length(ii)
+      })
+    )
+    summ$var_mean <- as.vector(t(var_means))
+  }
   list(summ = summ, excluded = excluded)
 }
 

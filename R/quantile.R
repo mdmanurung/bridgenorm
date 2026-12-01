@@ -1,7 +1,7 @@
 # Two-pass node correction with per-node quantile maps: bn_fit() and its apply path.
 #
 
-.bn_node_quantile_schema_version <- "bn_node_quantile_model/3"
+.bn_node_quantile_schema_version <- "bn_node_quantile_model/4"
 # The node-quantile fit on the internal input form; bn_fit() documents it.
 .bn_fit_quantile <- function(
   x,
@@ -11,7 +11,7 @@
   transform,
   anchor,
   grid,
-  mapping_markers,
+  cluster_markers,
   seed,
   min_cells = 50,
   unbridged = "abstain",
@@ -33,7 +33,7 @@
     transform = missing(transform),
     anchor = missing(anchor),
     grid = missing(grid),
-    mapping_markers = missing(mapping_markers),
+    cluster_markers = missing(cluster_markers),
     seed = missing(seed)
   ))
   if (
@@ -98,7 +98,7 @@
   x_ref <- x[ref_rows, , drop = FALSE]
   ids_ref <- d$cells$sample_id[ref_rows]
   pop_ref <- population[ref_rows]
-  fit_pass <- function(xp) {
+  fit_pass <- function(xp, keep) {
     .bn_fit_nodes(
       x = xp,
       samples = samples,
@@ -111,7 +111,7 @@
       method = "paired",
       eb_settings = NULL,
       grid = grid,
-      mapping_markers = mapping_markers,
+      cluster_markers = cluster_markers,
       train_cells = train_cells,
       rlen = rlen,
       seed = seed,
@@ -119,26 +119,33 @@
       fallback = fallback,
       sample_ids = ids_ref,
       target = target,
-      goal_batches = goal_batches
+      goal_batches = goal_batches,
+      keep = keep
     )
   }
-  integrate_pass <- function(m, xp) {
-    .bn_apply(
+  integrate_pass <- function(m, xp, keep) {
+    .bn_apply_nodes(
       m,
       xp,
       samples,
       pop_ref,
       transform = transform,
       unsupported = "abstain",
-      sample_ids = ids_ref
+      sample_ids = ids_ref,
+      keep = keep
     )
   }
 
-  # Pass 1 node shift, then pass 2 on the shifted reference cells.
-  pass1 <- fit_pass(x_ref)
-  x1 <- integrate_pass(pass1, x_ref)$x
-  pass2 <- fit_pass(x1)
-  nodes <- integrate_pass(pass2, x1)$nodes
+  # Pass 1 node shift, then pass 2 on the shifted reference cells. A fit has already applied its global model to
+  # its cells and assigned their nodes, so the integrate step takes those over (keep); pass 2 only needs its nodes.
+  keep1 <- new.env()
+  pass1 <- fit_pass(x_ref, keep1)
+  x1 <- integrate_pass(pass1, x_ref, keep1)$x
+  rm(keep1)
+  keep2 <- new.env()
+  pass2 <- fit_pass(x1, keep2)
+  nodes <- keep2$nodes
+  rm(keep2)
 
   # Quantiles per (batch, pass-2 node) with enough pooled reference cells.
   x1m <- .bn_marker_matrix(x1, markers)
@@ -148,7 +155,7 @@
   )
   n_cells <- lengths(groups)
   # A quantile map matches pooled reference distributions, so only batches whose reference donors are exactly
-  # the anchor's get tables; an unbridged or partly bridged batch keeps the pass-2 shift (heb 0.7.2).
+  # the anchor's get tables; an unbridged or partly bridged batch keeps the pass-2 shift.
   # Donors count only through aliquots with at least min_cells cells, the gate the shift passes use.
   ref_cells <- d$cells[ref_rows, ]
   big <- .bn_big_aliquot(ref_cells, min_cells)
@@ -179,7 +186,7 @@
   quantiles <- lapply(groups, q_table)
 
   # Target curves per node and batch-wide: the anchor's, or with target = "virtual" the equal-weight mean of the
-  # batches' curves (VR3) in each node the anchor has a table for.
+  # batches' curves in each node the anchor has a table for.
   ref_batch <- d$cells$batch[ref_rows]
   batch_q <- lapply(split(seq_along(ref_batch), ref_batch), q_table)
   node_of <- \(g) sub(".*\r", "", g)
@@ -217,7 +224,7 @@
     todo <- covered[sub("\r.*", "", covered) != anchor]
   }
 
-  # Shrink each node offset curve toward its batch-wide offset curve (TR3k); the anchor's own curves stay as
+  # Shrink each node offset curve toward its batch-wide offset curve; the anchor's own curves stay as
   # fitted when it is the target.
   k_marker <- if (identical(shrink_k, "eb")) {
     .bn_eb_shrink_k(
@@ -338,7 +345,7 @@
   )
 }
 
-# Shrink one (batch, node) table q with n cells toward its target (TR3k): weight n / (n + k) per marker on the
+# Shrink one (batch, node) table q with n cells toward its target: weight n / (n + k) per marker on the
 # node's own table, the rest on the batch-wide curve (value-matched or same-quantile, shrink_target). qa is the
 # target's table in that node; curve_target and curve_batch are the batch-wide tables.
 .bn_shrink_table <- function(
@@ -358,7 +365,7 @@
     qa + w * (q - qa) + (1 - w) * (curve_batch - curve_target)
   }
   # Sort each column (rearrangement): the mix of three monotone curves can cross itself, and a non-monotone
-  # table would swap the order of cells (heb 0.7.1).
+  # table would swap the order of cells.
   apply(out, 2, sort)
 }
 
@@ -455,8 +462,8 @@
   v <- .bn_marker_matrix(r1$x, model$markers)
   out <- .bn_marker_matrix(r2$x, model$markers)
 
-  # Quantile map where the cell's batch and the target both have quantiles in its pass-2 node. Models from
-  # 0.9.0 have no settings$target and map to the anchor.
+  # Quantile map where the cell's batch and the target both have quantiles in its pass-2 node. A model
+  # without settings$target maps to the anchor.
   target <- if (identical(model$settings$target, "virtual")) {
     .bn_virtual
   } else {

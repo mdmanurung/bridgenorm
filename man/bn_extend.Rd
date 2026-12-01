@@ -14,33 +14,32 @@ bn_extend(model, x)
 cells are used.}
 }
 \value{
-The extended model, with a new digest, \code{parent_digest} set to
-  the input's digest, and \code{settings$extended_batches} listing every
-  batch that got tables from \code{bn_extend()}. Apply it with
+The extended model, with a new digest, \code{parent_digest} set to the
+  input's digest, and \code{settings$extended_batches} listing every batch
+  that got tables from \code{bn_extend()}. Apply it with
   \code{\link{bn_apply}}.
 }
 \description{
-A batch that arrives after \code{\link{bn_fit}} gets node shifts only from
-\code{\link{bn_apply}}: its quantile maps need its bridge cells.
+\code{\link{bn_apply}} gives a batch that arrives after \code{\link{bn_fit}}
+node shifts only, because quantile maps need its bridge cells.
 \code{bn_extend()} builds those maps from the new batch's bridge cells and
-the anchor's, with the model's own settings, and returns an extended copy
-of the model. Tables, effects and corrections of the batches in the
-original fit do not change.
+the anchor's, with the model's own settings, and returns an extended copy of
+the model. Tables, effects and corrections of the batches in the original
+fit do not change.
 }
 \details{
-\code{x} must hold the bridge cells of the anchor batch as used in the fit,
-and of each new batch. Study cells in \code{x} are ignored. The anchor's
-node tables and its batch-wide curve are rebuilt from \code{x} and must
-equal the frozen ones, so a different anchor file is caught. A new batch
-gets tables only if its reference donors (aliquots with at least
-\code{min_cells} cells) equal the anchor's; otherwise it keeps node shifts
-and a warning names it. If no new batch qualifies, \code{bn_extend()}
-stops. As in the fit, a warning names batches whose donor cell shares
-differ from the anchor's by more than 10 percentage points.
+\code{x} must hold the anchor's bridge cells as used in the fit, plus those
+of each new batch. Study cells in \code{x} are ignored. The anchor's node
+tables and batch-wide curve are rebuilt from \code{x} and must equal the
+frozen ones, so a different anchor file is caught. A new batch gets tables
+only if its reference donors (aliquots with at least \code{min_cells} cells)
+equal the anchor's. Otherwise it keeps node shifts and a warning names it.
+If no new batch qualifies, \code{bn_extend()} stops. As in the fit, a
+warning names batches whose donor cell shares differ from the anchor's by
+more than 10 percentage points.
 
-Supported models: \code{method = "node_quantile"} with
-\code{target = "anchor"}. Other models stop with an error; refit on all
-batches instead.
+It supports \code{method = "node_quantile"} with \code{target = "anchor"}.
+Other models stop with an error; refit on all batches instead.
 }
 \examples{
 # Two batches, each with two bridge wells (aliquots) of one reference donor and one study
@@ -67,7 +66,7 @@ model <- bn_fit(
   cluster_markers = "Lin",
   grid = c(2, 1),
   seed = 1,
-  aliquot_col = "aliquot",
+  columns = bn_columns(aliquot = "aliquot"),
   control = bn_control(rlen = 20)
 )
 # Batch b3 arrives later: here a copy of b2 with M shifted by 0.3 more.
@@ -82,5 +81,6 @@ res <- bn_apply(extended, cells_all)
 table(res$actions$batch, res$actions$reason_code)
 }
 \seealso{
-\code{\link{bn_fit}}, \code{\link{bn_apply}}
+\code{\link{bn_fit}}, \code{\link{bn_apply}},
+  \code{\link{bn_evaluate}}
 }

@@ -239,8 +239,21 @@ lg |>
   knitr::kable(col.names = c("Method", "t3 effect / truth", "Noise SD", "Paired t, t3", "Held-out EMD"))
 ```
 
-Every method keeps the time effect, including no correction, because each subject's visits sit in different batches and batch effects largely cancel in the mean change. Uncorrected data carry more noise and a lower paired t. bridgenorm and CytoNorm cut the noise and raise the t. CytoNorm has the lower mean held-out EMD and the higher mean paired t, and bridgenorm the slightly lower noise, so neither tool wins across scores.
+Every method keeps the time effect, including no correction, because each subject's visits sit in different batches and batch effects largely cancel in the mean change. Uncorrected data carry more noise and a lower paired t. bridgenorm and CytoNorm cut the noise and raise the t. CytoNorm has the lower mean held-out EMD and the higher mean paired t, and bridgenorm the slightly lower noise, 
 
+
+```{r wins}
+lg_better <- lg |>
+  select(batch_effect, seed, som_seed, method, all_of(names(lg_metrics))) |>
+  filter(method %in% c("bridgenorm", "CytoNorm_default", "CytoNorm_8x8", "CytoNorm_anchor")) |>
+  pivot_longer(all_of(names(lg_metrics)), names_to = "metric", values_to = "score") |>
+  pivot_wider(names_from = method, values_from = score) |>
+  pivot_longer(starts_with("CytoNorm"), names_to = "competitor", values_to = "other") |>
+  mutate(better = if_else(metric == "t_t3", bridgenorm > other, bridgenorm < other)) |>
+  summarise(n_better = sum(better), .by = c(batch_effect, competitor, metric))
+```
+
+A method wins a comparison only when it is better in all `r lg_rep` replicates. In `r nrow(lg_better)` comparisons with the three CytoNorm settings, bridgenorm has `r sum(lg_better$n_better == lg_rep)` wins and `r sum(lg_better$n_better == 0)` losses, so neither tool wins across scores.
 
 ### Drift and confounded visits
 
@@ -269,6 +282,15 @@ dz |>
     labeller = labeller(design_label = label_wrap_gen(14))
   ) +
   labs(x = "Estimate (dashed line = truth)")
+```
+
+```{r designs-table}
+dz |>
+  filter(method %in% c("uncorrected", "bridgenorm", "CytoNorm_default")) |>
+  summarise(across(names(dz_scores), \(v) round(mean(v), 3)), .by = c(design, method)) |>
+  mutate(design = factor(designs[design], levels = designs), method = labels[method]) |>
+  arrange(design) |>
+  knitr::kable(col.names = c("Design", "Method", dz_scores))
 ```
 
 Correction removes instrument drift but not bridge drift. Bridge-based methods read bridge drift as batch effect and subtract it from study samples, so the M05 effect shrinks and M10 gains a false change. Confounding visit with batch makes this much worse. A batch term recovers part of the effect under bridge drift with staggered visits, and none when visit and batch are confounded. Protect the design: keep one bridge lot, check it for drift and spread each subject's visits over batches.

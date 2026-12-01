@@ -10,7 +10,7 @@ Use it when every batch holds the same bridge donor. Only bridge cells set the c
 
 Do not use it when:
 
-- a batch has no bridge sample or shares no donor with the anchor. That batch stays raw. A method that learns from study samples, such as cyCombine, can correct it but may remove biology.
+- a batch has no bridge sample or shares no donor with the anchor. It stays raw. Methods that learn from study samples, such as cyCombine, can correct it but may remove biology.
 - the bridge material drifts over time. bridgenorm reads the drift as batch effect and subtracts it from every study sample.
 - you work with mass cytometry, which is untested.
 
@@ -26,7 +26,7 @@ The toy data hold two batches, each with two bridge wells of one donor and one s
 
 ```r
 library(bridgenorm)
-source(system.file("examples/bn-toy.R", package = "bridgenorm")) # creates `cells`
+source(system.file("examples/bn-toy.R", package = "bridgenorm")) # makes `cells`
 cols <- bn_columns(aliquot = "aliquot")
 
 bn_check(cells, anchor = "b1", markers = "M", columns = cols) # 1. check the bridges
@@ -58,25 +58,23 @@ bn_evaluate(cells, res) # 4. score before and after
 
 ## Articles
 
-| Article | After it you can |
-|---|---|
-| [Get started](https://mdmanurung.github.io/bridgenorm/vignettes/bridgenorm.html) | Fit, apply, read the actions, save a model |
-| [Check your bridges](https://mdmanurung.github.io/bridgenorm/vignettes/check.html) | Read `bn_check()` and choose an anchor |
-| [Evaluate a correction](https://mdmanurung.github.io/bridgenorm/vignettes/evaluate.html) | Read `bn_evaluate()` and test on held-out bridges |
-| [Frozen models and late batches](https://mdmanurung.github.io/bridgenorm/vignettes/frozen-model.html) | Correct batches that arrive later |
-| [Map to a goal distribution](https://mdmanurung.github.io/bridgenorm/vignettes/goal-distribution.html) | Correct toward the mean of chosen batches |
-| [Compare with CytoNorm and cyCombine](https://mdmanurung.github.io/bridgenorm/vignettes/compare.html) | See simulated scores against a known truth |
+- [Get started](https://mdmanurung.github.io/bridgenorm/vignettes/bridgenorm.html): fit, apply, read the actions, save a model.
+- [Check your bridges](https://mdmanurung.github.io/bridgenorm/vignettes/check.html): read `bn_check()` and choose an anchor.
+- [Evaluate a correction](https://mdmanurung.github.io/bridgenorm/vignettes/evaluate.html): read `bn_evaluate()`, test on held-out bridges.
+- [Frozen models and late batches](https://mdmanurung.github.io/bridgenorm/vignettes/frozen-model.html): correct batches that arrive later.
+- [Map to a goal distribution](https://mdmanurung.github.io/bridgenorm/vignettes/goal-distribution.html): correct toward chosen batches.
+- [Compare with CytoNorm and cyCombine](https://mdmanurung.github.io/bridgenorm/vignettes/compare.html): simulated scores against a known truth.
 
 ## Cite
 
-No method paper exists yet. Cite the software with `citation("bridgenorm")`. `bn_evaluate()` scores held-out bridge samples as CytoNorm does (Van Gassen et al. 2020, doi:10.1002/cyto.a.23904) and reports the cyCombine scores (Pedersen et al. 2022, doi:10.1038/s41467-022-29383-5).
+No method paper exists yet; cite the software with `citation("bridgenorm")`. `bn_evaluate()` follows CytoNorm's held-out bridge scoring (Van Gassen et al. 2020, doi:10.1002/cyto.a.23904) and reports the cyCombine scores (Pedersen et al. 2022, doi:10.1038/s41467-022-29383-5).
 
 ## Limits
 
 - The defaults were tuned on held-out wells of two real data sets, one bridge donor each. The wells were reused in six or more rounds, so their scores are optimistic.
-- In simulations, CytoNorm leaves a lower held-out bridge EMD in most replicates. bridgenorm is closer to the simulated truth in 15 to 21 of 30 (compare article).
-- On one real spectral data set, the batch share of node medians is not reduced at 5,000 reference cells. Population medians and node frequencies are.
-- Quantile maps need a batch whose bridge donors equal the anchor's. Other bridged batches get node shifts, and `bn_fit()` warns which.
-- Within a node, the model assumes a monotone batch effect on each marker.
+- In simulations, CytoNorm leaves a lower held-out bridge EMD in most replicates, and bridgenorm is closer to the simulated truth in 15 to 21 of 30.
+- On one real spectral data set, the batch share of node medians is not reduced at 5,000 reference cells.
+- Quantile maps need bridge donors equal to the anchor's. Other bridged batches get node shifts.
+- Within a node, the batch effect is assumed monotone per marker.
 - Benchmarks covered spectral and conventional flow cytometry only.
-- `bn_apply()` peaks at 3.2 GB for 2 million cells, 10 markers and an 8 by 8 grid (`tools/bench-memory.R`). For more cells, apply batch by batch.
+- `bn_apply()` peaks at 3.2 GB for 2 million cells, 10 markers and an 8 by 8 grid. For more cells, apply batch by batch.

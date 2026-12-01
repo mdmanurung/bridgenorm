@@ -466,28 +466,46 @@
   # Cells whose (batch, node, marker) has no local effect take the global value (fallback "global").
   actions <- local$actions
   abstained <- actions$action == "abstain"
-  act_key <- paste(
-    actions$batch,
-    actions$population,
-    actions$marker,
-    sep = "\r"
-  )
+  n_markers <- length(model$markers)
   if (model$settings$fallback == "global") {
-    global_key <- paste(
-      global$actions$batch,
-      global$actions$population,
-      global$actions$marker,
-      sep = "\r"
+    # Action rows are grouped by (batch, population) with markers in model order (see .bn_apply_effects), so one
+    # integer group index per cell gives the row of every marker.
+    stopifnot(
+      "action rows hold the markers in model order" = identical(
+        actions$marker,
+        rep(model$markers, length.out = nrow(actions))
+      ) &&
+        identical(
+          global$actions$marker,
+          rep(model$markers, length.out = nrow(global$actions))
+        )
+    )
+    first_row <- \(a) (seq_len(nrow(a) %/% n_markers) - 1L) * n_markers + 1L
+    local_first <- first_row(actions)
+    global_first <- first_row(global$actions)
+    local_group <- match(
+      paste(d$cells$batch, nodes, sep = "\r"),
+      paste(
+        actions$batch[local_first],
+        actions$population[local_first],
+        sep = "\r"
+      )
+    )
+    global_group <- match(
+      paste(d$cells$batch, d$cells$population, sep = "\r"),
+      paste(
+        global$actions$batch[global_first],
+        global$actions$population[global_first],
+        sep = "\r"
+      )
     )
     # Count, per action row, its cells and those that took the global effect (decided per cell population).
     n_row <- integer(nrow(actions))
     n_global <- integer(nrow(actions))
-    for (m in model$markers) {
-      i <- match(paste(d$cells$batch, nodes, m, sep = "\r"), act_key)
-      g <- match(
-        paste(d$cells$batch, d$cells$population, m, sep = "\r"),
-        global_key
-      )
+    for (j in seq_len(n_markers)) {
+      m <- model$markers[[j]]
+      i <- (local_group - 1L) * n_markers + j
+      g <- (global_group - 1L) * n_markers + j
       use_global <- abstained[i] &
         !is.na(g) &
         global$actions$action[g] == "apply"

@@ -85,7 +85,8 @@
     s <- .bn_summaries(
       d$xm,
       d$cells[bridging, , drop = FALSE],
-      model$min_cells
+      model$min_cells,
+      with_var = FALSE
     )
     new_exc <- s$excluded
     if (nrow(s$summ) > 0) {
@@ -167,7 +168,8 @@
   # One integer code per (batch, population) pair, from match() on each column: no per-cell strings.
   b_code <- match(cells$batch, unique(cells$batch))
   p_u <- unique(cells$population)
-  pair <- as.double(b_code) + as.double(max(b_code, 0L)) * (match(cells$population, p_u) - 1)
+  pair <- as.double(b_code) +
+    as.double(max(b_code, 0L)) * (match(cells$population, p_u) - 1)
   first <- which(!duplicated(pair))
   groups <- cells[first, c("batch", "population")]
   ord <- order(groups$batch, groups$population)

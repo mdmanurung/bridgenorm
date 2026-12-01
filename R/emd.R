@@ -71,3 +71,47 @@
   }
   stats::median(worst, na.rm = TRUE)
 }
+
+# EMD reduction of cyCombine::evaluate_emd(): sum(uncorrected - corrected) / sum(uncorrected) over batch pairs x
+# markers, after dropping the pairs whose EMD is below `limit` both before and after. Unrounded.
+.bn_emd_reduction <- function(uncorrected, corrected, limit = 2) {
+  key <- function(d) paste(d$marker, d$batch_1, d$batch_2, sep = "\r")
+  m <- match(key(uncorrected), key(corrected))
+  unc <- uncorrected$emd
+  cor <- corrected$emd[m]
+  ok <- !is.na(unc) & !is.na(cor)
+  unc <- unc[ok]
+  cor <- cor[ok]
+  keep <- !(cor < limit & unc < limit)
+  sum(unc[keep] - cor[keep]) / sum(unc[keep])
+}
+
+# MAD (stats::mad) per label, batch and marker, as cyCombine::compute_mad(); `label` has one value per row.
+.bn_mad_table <- function(x, batch, label) {
+  batch <- as.character(batch)
+  label <- as.character(label)
+  groups <- split(
+    seq_along(batch),
+    list(label = label, batch = batch),
+    drop = TRUE,
+    sep = "\r"
+  )
+  rows <- lapply(names(groups), function(g) {
+    i <- groups[[g]]
+    parts <- strsplit(g, "\r", fixed = TRUE)[[1]]
+    tibble::tibble(
+      label = parts[[1]],
+      batch = parts[[2]],
+      marker = colnames(x),
+      mad = unname(apply(x[i, , drop = FALSE], 2, stats::mad))
+    )
+  })
+  dplyr::bind_rows(rows)
+}
+
+# MAD score of cyCombine::evaluate_mad() (no filter): the median over label x batch x marker of the absolute change.
+.bn_mad_score <- function(uncorrected, corrected) {
+  key <- function(d) paste(d$label, d$batch, d$marker, sep = "\r")
+  cor <- corrected$mad[match(key(uncorrected), key(corrected))]
+  stats::median(abs(uncorrected$mad - cor), na.rm = TRUE)
+}

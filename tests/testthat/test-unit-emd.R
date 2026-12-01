@@ -73,3 +73,77 @@ test_that("M1 is the median over markers of the worst batch pair", {
   # a is all NA and drops: worst 4 and 9, median 6.5
   expect_equal(.bn_m1(emd), 6.5)
 })
+
+test_that("the EMD reduction is worked by hand", {
+  unc <- data.frame(
+    marker = "m",
+    batch_1 = c("a", "a", "b"),
+    batch_2 = c("b", "c", "c"),
+    emd = c(10, 1, 4)
+  )
+  cor <- unc
+  cor$emd <- c(2, 1.5, 4)
+  # Pair a/c is below 2 before and after: dropped. Left: reductions 8 and 0 of 14: 8 / 14.
+  expect_equal(.bn_emd_reduction(unc, cor, limit = 2), 8 / 14)
+  # Without the filter: (8 - 0.5 + 0) / 15.
+  expect_equal(.bn_emd_reduction(unc, cor, limit = 0), 7.5 / 15)
+})
+
+test_that("the MAD score is the median absolute change of the MAD", {
+  # One label, two batches, one marker. MAD of 1,2,3,4,5 is 1.4826 * 1; of 10,20,30,40,50 it is 14.826.
+  m <- matrix(
+    c(1:5, 10 * (1:5), 1:5, 1:5),
+    ncol = 1,
+    dimnames = list(NULL, "m")
+  )
+  batch <- rep(c("a", "b"), each = 10)
+  label <- rep("all", 20)
+  unc <- .bn_mad_table(m, batch, label)
+  m2 <- m
+  m2[6:10] <- m2[6:10] / 10
+  cor <- .bn_mad_table(m2, batch, label)
+  # batch a: cells 1:5 and 6:10 together; hand value instead from stats::mad on the pooled cells.
+  expect_equal(unc$mad[unc$batch == "b"], stats::mad(c(1:5, 1:5)))
+  expect_equal(
+    .bn_mad_score(unc, cor),
+    abs(stats::mad(c(1:5, 10 * (1:5))) - stats::mad(c(1:5, 1:5))) / 2
+  )
+})
+
+test_that("the EMD reduction and MAD score match cyCombine's evaluate_emd and evaluate_mad", {
+  fx <- readRDS(test_path("fixtures", "cycombine_scores.rds"))
+  expect_true(is.character(fx$cycombine_version))
+  mk <- fx$markers
+  # cyCombine arranges by id; the fixture is already in id order.
+  one <- function(d) as.matrix(d[mk])
+  e_unc <- .bn_emd(one(fx$uncorrected), fx$uncorrected$batch)
+  e_cor <- .bn_emd(one(fx$corrected), fx$corrected$batch)
+  got <- .bn_emd_reduction(e_unc, e_cor, limit = 2)
+  # cyCombine returns the value rounded to 2 digits; the pair table carries its single-precision EMD.
+  expect_equal(round(got, 2), fx$emd$reduction)
+  ref <- fx$emd$emd
+  want <- sum(ref$Reduction[!(ref$Corrected < 2 & ref$Uncorrected < 2)]) /
+    sum(ref$Uncorrected[!(ref$Corrected < 2 & ref$Uncorrected < 2)])
+  expect_equal(got, want, tolerance = 1e-5)
+  # Pair by pair, the corrected and uncorrected EMD equal cyCombine's.
+  j <- merge(e_unc, ref, by = c("marker", "batch_1", "batch_2"))
+  expect_equal(j$emd, j$Uncorrected, tolerance = 1e-5)
+
+  m_unc <- .bn_mad_table(
+    one(fx$uncorrected),
+    fx$uncorrected$batch,
+    fx$uncorrected$label
+  )
+  m_cor <- .bn_mad_table(
+    one(fx$corrected),
+    fx$corrected$batch,
+    fx$corrected$label
+  )
+  expect_equal(round(.bn_mad_score(m_unc, m_cor), 2), fx$mad$score)
+  nm <- paste(m_unc$label, m_unc$batch, m_unc$marker, sep = ".")
+  expect_equal(
+    m_unc$mad,
+    unname(fx$mad$mad$Uncorrected[match(nm, fx$mad$mad$Name)]),
+    tolerance = 1e-12
+  )
+})

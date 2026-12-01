@@ -358,7 +358,8 @@ bn_evaluate <- function(
     stop("'holdout' must be reference ids (strings).", call. = FALSE)
   }
   holdout <- unique(holdout)
-  known <- unique(as.character(x[[cols$reference]]))
+  ref <- as.character(x[[cols$reference]])
+  known <- unique(ref)
   unknown <- setdiff(holdout, known)
   if (length(unknown) > 0) {
     stop(
@@ -367,6 +368,27 @@ bn_evaluate <- function(
         paste(unknown, collapse = ", "),
         paste(sort(stats::na.omit(known)), collapse = ", ")
       ),
+      call. = FALSE
+    )
+  }
+  n_batches <- tapply(
+    as.character(x[[cols$batch]]),
+    ref,
+    function(b) length(unique(b))
+  )
+  single <- holdout[n_batches[holdout] < 2]
+  if (length(single) > 0) {
+    stop(
+      sprintf(
+        "holdout reference id(s) measured in one batch only, so no batch pair can be scored: %s.",
+        paste(single, collapse = ", ")
+      ),
+      call. = FALSE
+    )
+  }
+  if (length(setdiff(stats::na.omit(known), holdout)) == 0) {
+    stop(
+      "holdout removes every reference id, so no bridge is left to fit on. Hold out fewer reference ids.",
       call. = FALSE
     )
   }

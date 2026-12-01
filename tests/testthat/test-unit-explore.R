@@ -105,3 +105,20 @@ test_that("bn_explore says which package is missing", {
     fixed = TRUE
   )
 })
+
+test_that("the server keeps custom quantile_probs, accepts shrink_k = eb and shows fit warnings", {
+  skip_if_not_installed("shiny")
+  skip_if_not_installed("bslib")
+  skip_if_not_installed("ggplot2")
+  args <- explore_args(eval_toy()$cells)
+  args$control <- bn_control(quantile_probs = c(0.1, 0.5, 0.9))
+  server <- do.call(.bn_explore_server, args)
+  shiny::testServer(server, {
+    session$setInputs(n_probs = 3, shrink_k = "eb", refit = 1)
+    f <- fit()
+    expect_identical(f$control$quantile_probs, c(0.1, 0.5, 0.9))
+    expect_identical(f$control$shrink_k, "eb")
+    expect_type(f$warnings, "character")
+    expect_type(output$fit_warnings, "character")
+  })
+})

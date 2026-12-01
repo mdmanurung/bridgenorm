@@ -16,7 +16,7 @@ First release. Eight functions follow one lifecycle: set up, check, fit, apply, 
 
 ## Speed
 
-* `bn_fit()` and `bn_apply()` are 2.47 times faster. On the EXV data, fit plus apply take 267 s instead of 658 s (median of 5 runs), and peak memory falls from 31.4 GB to 27.5 GB. Every corrected value is bitwise identical to the earlier build.
+* `bn_fit()` and `bn_apply()` are 2.47 times faster. On the EXV data, fit plus apply take 266.7 s instead of 658.4 s (median of 5 runs), and peak memory falls from 31.4 GB to 27.5 GB. Every corrected value is bitwise identical to the earlier build.
 
 ## Fixes
 

@@ -1,7 +1,7 @@
 # Two-pass node correction with per-node quantile maps: bn_fit() and its apply path.
 #
 
-.bn_node_quantile_schema_version <- "bn_node_quantile_model/1"
+.bn_node_quantile_schema_version <- "bn_node_quantile_model/4"
 # The node-quantile fit on the internal input form; bn_fit() documents it.
 .bn_fit_quantile <- function(
   x,

@@ -170,7 +170,11 @@ bn_explore <- function(
     sidebar = bslib::sidebar(
       width = 320,
       shiny::numericInput("min_cells", "min_cells", control$min_cells, min = 1),
-      shiny::numericInput("shrink_k", "shrink_k", control$shrink_k, min = 0),
+      shiny::textInput(
+        "shrink_k",
+        "shrink_k (a number, or eb)",
+        as.character(control$shrink_k)
+      ),
       shiny::selectInput(
         "shrink_target",
         "shrink_target",
@@ -214,7 +218,8 @@ bn_explore <- function(
           seed
         )
       ),
-      shiny::textOutput("digest")
+      shiny::textOutput("digest"),
+      shiny::verbatimTextOutput("fit_warnings")
     ),
     bslib::navset_card_tab(
       bslib::nav_panel(
@@ -256,12 +261,19 @@ bn_explore <- function(
         v <- input[[name]]
         if (is.null(v) || (length(v) == 1 && is.na(v))) start[[name]] else v
       }
+      # Custom probabilities stay until the user changes their number.
       n_probs <- input$n_probs
-      probs <- if (is.null(n_probs) || is.na(n_probs)) {
+      probs <- if (
+        is.null(n_probs) ||
+          is.na(n_probs) ||
+          n_probs == length(start$quantile_probs)
+      ) {
         start$quantile_probs
       } else {
         seq(0.025, 0.975, length.out = n_probs)
       }
+      k <- trimws(pick("shrink_k"))
+      shrink_k <- if (identical(k, "eb")) "eb" else as.numeric(k)
       bn_control(
         min_cells = pick("min_cells"),
         unbridged = pick("unbridged"),
@@ -269,7 +281,7 @@ bn_explore <- function(
         rlen = pick("rlen"),
         fallback = pick("fallback"),
         quantile_probs = probs,
-        shrink_k = pick("shrink_k"),
+        shrink_k = shrink_k,
         shrink_target = pick("shrink_target")
       )
     }
@@ -287,17 +299,24 @@ bn_explore <- function(
               columns = columns,
               control = ctl
             )
-            model <- suppressWarnings(bn_fit(
-              sub,
-              markers = markers,
-              anchor = anchor,
-              transform = transform,
-              cluster_markers = cluster_markers,
-              grid = grid,
-              seed = seed,
-              columns = columns,
-              control = ctl
-            ))
+            fit_warnings <- character(0)
+            model <- withCallingHandlers(
+              bn_fit(
+                sub,
+                markers = markers,
+                anchor = anchor,
+                transform = transform,
+                cluster_markers = cluster_markers,
+                grid = grid,
+                seed = seed,
+                columns = columns,
+                control = ctl
+              ),
+              warning = function(w) {
+                fit_warnings <<- c(fit_warnings, conditionMessage(w))
+                invokeRestart("muffleWarning")
+              }
+            )
             res <- suppressMessages(bn_apply(model, sub))
             ev <- suppressMessages(bn_evaluate(
               sub,
@@ -311,6 +330,7 @@ bn_explore <- function(
               model = model,
               result = res,
               evaluation = ev,
+              warnings = fit_warnings,
               error = NULL
             )
           },
@@ -328,6 +348,14 @@ bn_explore <- function(
       f
     }
     output$control_call <- shiny::renderText(control_call())
+    output$fit_warnings <- shiny::renderText({
+      w <- fit()$warnings
+      if (length(w) == 0) {
+        "No fit warnings."
+      } else {
+        paste("Fit warning:", w, collapse = "\n")
+      }
+    })
     output$digest <- shiny::renderText({
       f <- fit()
       if (is.null(f$error)) {

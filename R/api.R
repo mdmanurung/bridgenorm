@@ -476,6 +476,12 @@ bn_apply <- function(model, x, unsupported = "abstain") {
   .bn_check_model(model)
   inp <- .bn_input(x, model$columns, model$markers, fitted = TRUE)
   if (nrow(x) == 0) {
+    .bn_check_choice(
+      unsupported,
+      "unsupported",
+      c("abstain", "error"),
+      what = "bn_apply"
+    )
     return(.bn_empty_result(model, x))
   }
   res <- .bn_apply(

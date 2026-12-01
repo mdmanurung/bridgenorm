@@ -261,3 +261,19 @@ test_that("emd_limit changes which pairs enter the reduction", {
     is.nan(b$cycombine$emd_reduction) || is.na(b$cycombine$emd_reduction)
   )
 })
+
+test_that("holdout stops for an id measured in one batch, and when no bridge would remain", {
+  tt <- eval_toy()
+  one_batch <- tt$cells
+  one_batch$reference_id[
+    one_batch$reference_id %in% "R3" & one_batch$batch == "b2"
+  ] <- "R4"
+  expect_error(
+    bn_evaluate(one_batch, tt$res, holdout = "R4"),
+    "measured in one batch only"
+  )
+  expect_error(
+    bn_evaluate(tt$cells, tt$res, holdout = c("R1", "R2", "R3")),
+    "no bridge is left"
+  )
+})

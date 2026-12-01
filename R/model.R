@@ -1,7 +1,7 @@
 # Frozen model: fields, digest, validation and print.
 
 # Version tag of the frozen model layout; bump when fields change.
-.bn_schema_version <- "bn_paired_model/1"
+.bn_schema_version <- "bn_paired_model/4"
 
 # Fields every frozen model carries.
 .bn_model_fields <- c(

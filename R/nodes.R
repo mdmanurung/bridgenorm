@@ -1,7 +1,7 @@
 # Node-level correction (internal): .bn_fit_nodes(), the pass-1 and pass-2 model of bn_fit(), and its apply path.
 #
 
-.bn_node_schema_version <- "bn_node_model/1"
+.bn_node_schema_version <- "bn_node_model/4"
 
 #' Fit a node-level batch-correction model
 #'

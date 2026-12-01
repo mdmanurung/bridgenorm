@@ -83,6 +83,14 @@
   unc <- unc[ok]
   cor <- cor[ok]
   keep <- !(cor < limit & unc < limit)
+  # Nothing left to reduce (every pair below `limit` before and after, or no uncorrected distance): NA, not NaN.
+  if (!any(keep) || sum(unc[keep]) == 0) {
+    message(sprintf(
+      "EMD reduction is NA: no batch pair has an EMD of %s or more before or after correction.",
+      limit
+    ))
+    return(NA_real_)
+  }
   sum(unc[keep] - cor[keep]) / sum(unc[keep])
 }
 

@@ -80,7 +80,7 @@ test_that(".bn_freeze stores the fixed field list, sorted batches and population
   f <- u_paired_fit()$model
   expect_equal(names(f), .bn_model_fields)
   expect_s3_class(f, c("bn_paired_model", "bn_model"), exact = TRUE)
-  expect_equal(f$schema_version, "bn_paired_model/1")
+  expect_equal(f$schema_version, "bn_paired_model/4")
   expect_equal(f$method, "paired_shift")
   expect_equal(f$known_batches, c("b1", "b2", "b3", "b4"))
   expect_equal(f$population_levels, c("B", "T"))
@@ -117,7 +117,7 @@ test_that(".bn_validate accepts an intact model and names what is wrong with oth
   old$schema_version <- "bn_paired_model/0"
   expect_error(
     .bn_validate(old),
-    "Unsupported schema_version 'bn_paired_model/0'; this package reads 'bn_paired_model/1'.",
+    "Unsupported schema_version 'bn_paired_model/0'; this package reads 'bn_paired_model/4'.",
     fixed = TRUE
   )
   cols <- f

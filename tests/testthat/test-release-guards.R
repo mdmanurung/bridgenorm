@@ -148,8 +148,8 @@ test_that("every model shares the bn_model parent class and a fixed field list",
       "columns"
     )
   )
-  expect_identical(q$schema_version, "bn_node_quantile_model/1")
-  expect_identical(p$schema_version, "bn_paired_model/1")
+  expect_identical(q$schema_version, "bn_node_quantile_model/4")
+  expect_identical(p$schema_version, "bn_paired_model/4")
 })
 
 test_that("two fits on the same data give the same digest", {

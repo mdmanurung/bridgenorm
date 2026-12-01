@@ -411,7 +411,7 @@ test_that("the fitted model has the fields, settings and class of a node-quantil
       "columns"
     )
   )
-  expect_equal(m$schema_version, "bn_node_quantile_model/1")
+  expect_equal(m$schema_version, "bn_node_quantile_model/4")
   expect_equal(m$markers, c("Lin", "M"))
   expect_equal(m$anchor, "b1")
   expect_equal(m$transform, TF)
@@ -561,7 +561,7 @@ test_that("bn_validate refuses a quantile model with a changed table or schema",
   old$schema_version <- "bn_node_quantile_model/0"
   expect_error(
     .bn_validate_node_quantile(old),
-    "Unsupported schema_version 'bn_node_quantile_model/0'; this package reads 'bn_node_quantile_model/1'.",
+    "Unsupported schema_version 'bn_node_quantile_model/0'; this package reads 'bn_node_quantile_model/4'.",
     fixed = TRUE
   )
   inner <- m

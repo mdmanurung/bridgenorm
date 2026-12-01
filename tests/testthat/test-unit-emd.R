@@ -147,3 +147,14 @@ test_that("the EMD reduction and MAD score match cyCombine's evaluate_emd and ev
     tolerance = 1e-12
   )
 })
+
+test_that("the EMD reduction is NA with a message when every pair is below the limit", {
+  unc <- data.frame(marker = "m", batch_1 = "a", batch_2 = "b", emd = 1)
+  cor <- unc
+  cor$emd <- 0.5
+  expect_message(
+    got <- .bn_emd_reduction(unc, cor, limit = 2),
+    "EMD reduction is NA"
+  )
+  expect_identical(got, NA_real_)
+})

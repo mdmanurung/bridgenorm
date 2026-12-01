@@ -332,7 +332,7 @@ test_that("a node model refuses a changed map and applies with the fallback the 
   old$schema_version <- "bn_node_model/0"
   expect_error(
     .bn_validate_node(old),
-    "Unsupported schema_version 'bn_node_model/0'; this package reads 'bn_node_model/1'.",
+    "Unsupported schema_version 'bn_node_model/0'; this package reads 'bn_node_model/4'.",
     fixed = TRUE
   )
   expect_invisible(.bn_validate_node(m))

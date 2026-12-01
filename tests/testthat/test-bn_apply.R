@@ -105,3 +105,12 @@ test_that(".bn_bridges lists batches without a reference shared with the anchor"
   expect_equal(br$bridged, c(TRUE, FALSE))
   expect_equal(br$shared_ids, c("R2", ""))
 })
+
+test_that("bn_apply validates unsupported also on a zero-row table", {
+  cells <- eval_toy()$cells
+  model <- eval_toy()$res$model
+  expect_error(
+    bn_apply(model, cells[0, ], unsupported = "bogus"),
+    "unsupported"
+  )
+})

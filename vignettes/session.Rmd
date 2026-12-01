@@ -22,8 +22,11 @@ packageVersion("bridgenorm")
 
 ## 9.2 Session info
 
+The two lines that name the linear algebra libraries are left out, because they hold paths of the machine that built the guide.
+
 ```{r session}
-sessionInfo()
+info <- capture.output(sessionInfo())
+cat(info[!startsWith(info, "BLAS") & !startsWith(info, "LAPACK")], sep = "\n")
 ```
 
 # References

@@ -160,9 +160,9 @@ grid_means <- tune_grid |>
 unc <- mean(tune_grid$score_m1_uncorrected)
 ```
 
-From the numerical output (not shown here), we observe that every setting lowers the held-out M1 from `r round(unc, 2)` without correction to between `r round(min(grid_means$m1), 2)` and `r round(max(grid_means$m1), 2)`. The lowest mean is `r round(min(grid_means$m1), 2)`, for the grid `r grid_means$grid_label[which.min(grid_means$m1)]` with the cluster markers `r grid_means$cluster_label[which.min(grid_means$m1)]`. The differences between settings are small next to the correction itself, and the three donors of one setting differ about as much as the settings do. The reader must keep in mind that these criteria are subjective: with three donors, a difference of a few hundredths of a bin is noise. Prefer the setting that is simplest to explain when scores tie, and take a finer grid only when the score or the plots of the next sections show a gain. We choose the grid 3 by 3 with both cluster markers, because it has the lowest mean and because `Lin1` alone cannot separate states A and C, which have the same `Lin1` value.
+From the numerical output (not shown here), we observe that every setting lowers the held-out M1 from `r round(unc, 2)` without correction to between `r round(min(grid_means$m1), 2)` and `r round(max(grid_means$m1), 2)`. The lowest mean is `r round(min(grid_means$m1), 2)`, for the grid `r grid_means$grid_label[which.min(grid_means$m1)]` with the cluster markers `r grid_means$cluster_label[which.min(grid_means$m1)]`. The differences between settings are small next to the correction itself, and the three donors of one setting differ about as much as the settings do. Keep in mind that these criteria are subjective: with three donors, a difference of a few hundredths of a bin is noise. Prefer the setting that is simplest to explain when scores tie, and take a finer grid only when the score or the plots of the next sections show a gain. We choose the grid 3 by 3 with both cluster markers, because it has the lowest mean and because `Lin1` alone cannot separate states A and C, which have the same `Lin1` value.
 
-> **Note:** A grid that is too fine for your bridge cells stops the fit. Each aliquot summary of a node needs at least `min_cells` cells, and `bn_fit()` stops with the message "No reference summary has at least min_cells cells" when no node reaches it.
+> **Note:** A grid that is too fine for your bridge cells stops the fit. Each summary of a bridge aliquot in a node needs at least `min_cells` cells, and `bn_fit()` stops with the message "No reference summary has at least min_cells cells" when not one such summary reaches it, that is, when no node of any aliquot does.
 
 ### 4.3.2 Choose min_cells
 
@@ -259,7 +259,7 @@ From the numerical output (not shown here), the mean M1 over the five seeds rang
 
 ## 4.4 Final model
 
-Based on the tuning above, we fit the final model with the grid 3 by 3, both cluster markers, `min_cells` and `shrink_k` at their defaults and seed 1. We keep `train_cells = 300` and `rlen = 50` to suit the small data.
+With these results in hand, we fit the final model with the grid 3 by 3, both cluster markers, `min_cells` and `shrink_k` at their defaults and seed 1. We keep `train_cells = 300` and `rlen = 50` to suit the small data.
 
 ```{r final}
 model <- bn_fit(

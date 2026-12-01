@@ -35,7 +35,7 @@ The anchor still sets the bridges and the map. A goal batch is dropped if it is 
 
 ## 7.1 Load the data
 
-We start by loading the packages. Batches b1 to b3 (study 1) and b4 to b6 (study 2) each hold two bridge wells of one donor and two study samples. Study 2 reads marker `M` 0.6 higher in cell state A and 0.4 higher in state B, and each batch shifts and stretches `M` slightly. The goal is the mean of b4 to b6, and the anchor b1 lies outside it. The table `cells` has the columns `sample_id`, `batch`, `reference_id`, `aliquot` and the markers `Lin` and `M`.
+First we load the packages. Batches b1 to b3 (study 1) and b4 to b6 (study 2) each hold two bridge wells of one donor and two study samples. Study 2 reads marker `M` 0.6 higher in cell state A and 0.4 higher in state B, and each batch shifts and stretches `M` slightly. The goal is the mean of b4 to b6, and the anchor b1 lies outside it. The table `cells` has the columns `sample_id`, `batch`, `reference_id`, `aliquot` and the markers `Lin` and `M`.
 
 ```{r library}
 suppressPackageStartupMessages({
@@ -118,7 +118,7 @@ bridge_cells <- c(list(uncorrected = cells), map(models, \(m) bn_apply(m, cells)
 
 ### 7.2.2 Density of the bridge cells
 
-Let us have a look at the densities. Each curve in Figure 7.1 is one batch's bridge cells: study 1 in reds, study 2 in blues. The purple curve is the goal, the uncorrected cells of b4 to b6 with equal weight per batch.
+Next we examine the densities. Each curve in Figure 7.1 is one batch's bridge cells: study 1 in reds, study 2 in blues. The purple curve is the goal, the uncorrected cells of b4 to b6 with equal weight per batch.
 
 ```{r density, fig.height = 5, fig.cap = "Figure 7.1: **Bridge cells under three targets.** Density of marker M in the bridge cells of six batches, coloured by batch, in four panels: uncorrected, anchor target, all-batches target and study-2 target. The purple curve is the goal.", fig.alt = "Density of marker M in the bridge cells of six batches, in four panels: uncorrected, anchor target, all-batches target and study-2 target. A purple curve marks the goal, the mean of batches b4 to b6."}
 colours <- c(

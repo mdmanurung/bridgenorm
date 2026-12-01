@@ -90,7 +90,7 @@ res <- bn_apply(model, cells)
 
 ## 5.2 The scores
 
-`bn_evaluate()` reports four kinds of scores. The most important one is the earth mover's distance (EMD) of bridge samples that the correction did not see. The EMD is a distance between two distributions of a marker. As with most metrics, it has advantages and disadvantages, which we discuss for each score.
+`bn_evaluate()` reports four kinds of scores. The most important one is the earth mover's distance (EMD) of bridge samples that the correction did not see. The EMD is a distance between two distributions of a marker. Each score has strengths and limits, and we state both as we introduce it.
 
 ### 5.2.1 Held-out bridge EMD
 
@@ -98,15 +98,15 @@ The EMD is counted in bins of width 0.1. For each reference id that two or more 
 
 $$EMD_{a,b,j} = \sum\limits_{k=1}^{K}\left|F_{a,j}(k) - F_{b,j}(k)\right|$$
 
-Where K is the number of bins of width 0.1 and F is the share of the cells of a batch that lie up to bin k, for marker j. We summarise the distances with the score M1, which is the median over markers of the largest EMD over batch pairs:
+Here K is the count of bins of width 0.1 and F is the share of the cells of a batch that lie up to bin k, for marker j. We summarise the distances with the score M1, which is the median over markers of the largest EMD over batch pairs:
 
 $$M1 = \mathrm{median}_{j=1}^{m} \left( \max_{(a,b)} EMD_{a,b,j} \right)$$
 
-Where m is the number of markers and (a, b) runs over the pairs of batches. The score is given per reference id, and `overall` is the median over reference ids.
+Here m counts the markers and (a, b) runs over the pairs of batches. The score is given per reference id, and `overall` is the median over reference ids.
 
 Why do we hold bridge samples out? Because a correction is fitted on bridge cells, so the EMD of those cells says how well the fit reproduces its own input. With `holdout`, `bn_evaluate()` refits the model without every sample of the chosen reference ids and corrects them as if they were study cells. A bridge left out of the fit is a blinded control: it is the same material in every batch, so the true difference between batches is known to be technical, and the correction never saw it. We use it as the primary metric, as CytoNorm does (Van Gassen et al. 2020, doi:10.1002/cyto.a.23904).
 
-This holds a potential for problems. A bridge that you reuse over many tuning rounds stops being held out, and a holdout needs another donor in the fit, so it fails with one bridge donor.
+The held-out score has two limits. A bridge that you reuse over many tuning rounds stops being held out, and a holdout needs another donor in the fit, so it fails with one bridge donor.
 
 ### 5.2.2 EMD reduction and MAD score
 
@@ -114,13 +114,13 @@ To compare with other reports, `bn_evaluate()` also gives the two scores of cyCo
 
 $$EMD_{reduction} = \frac{\sum\limits_{i=1}^{n}(EMD_{before_i} - EMD_{after_i})}{\sum\limits_{i=1}^{n}EMD_{before_i}}$$
 
-Where n is the number of comparisons, which is the number of batch pairs times the number of markers. All cells of a batch count as one label. Pairs whose EMD is below `emd_limit` (2 by default) both before and after are left out. A value of 1 means that the correction removed all of the EMD, 0 means none, and a negative value means that the batches moved apart.
+Here n counts the comparisons, one for each batch pair and marker. All cells of a batch count as one label. Pairs whose EMD is below `emd_limit` (2 by default) both before and after are left out. A value of 1 means that the correction removed all of the EMD, 0 means none, and a negative value means that the batches moved apart.
 
-The second score is the MAD score. It quantifies the variability of each marker before and after the correction, to detect systemic information loss:
+The second score is the MAD score. It compares how widely each marker is spread before and after the correction, so that it can flag information that the correction destroyed:
 
 $$MAD_{score} = \mathrm{median}_{i=1}^{n} (|MAD_{before_i} - MAD_{after_i}|)$$
 
-Where n is the number of comparisons, which is the number of populations (or one, if the data have no population column) times the number of markers times the number of batches, and MAD is the median absolute deviation. Because the score measures the change of spread, the ideal correction has a small MAD score. A large score means that the spread changed, which is also expected when batches had different spreads before.
+Here n counts the comparisons, one for each population (or one in all, if the data have no population column), marker and batch, and MAD is the median absolute deviation. The score measures the change of spread, so a correction that keeps the spread has a MAD score near 0. A large score means that the spread changed, which is also expected when batches had different spreads before.
 
 ### 5.2.3 Variance shares
 
@@ -221,9 +221,9 @@ autoplot(ev, type = "coverage")
 
 We will look at three caveats of the EMD reduction:
 
-1. global versus population-wise EMD;
-2. small batch effects give a low reduction;
-3. systemic information loss gives a high reduction.
+1. a global EMD that counts every cell as one population;
+2. a weak batch effect, which leaves a low reduction;
+3. information loss, which can leave a high reduction.
 
 Each caveat is shown with a small synthetic example of two batches and one marker, named `exp`. Because the examples hold one bridge donor, `bn_evaluate()` also gives a bridge EMD for them, which is the same distance as the EMD of all cells.
 
@@ -232,7 +232,7 @@ cols_exp <- bn_columns() # one donor, R1, in both batches
 design_exp <- tibble(sample_id = c("r_b1", "r_b2"), batch = c("b1", "b2"), reference_id = "R1")
 ```
 
-### 5.4.1 Global versus population-wise EMD
+### 5.4.1 Counting every cell as one population
 
 The EMD reduction treats all cells of a batch as one label. This assumes that the mix of cell populations is the same in every batch. If it is not, the global EMD finds a difference where the populations themselves agree. We show this with two batches in which every population has the same distribution, but population A makes up 70% of batch b1 and 40% of batch b2. No correction is applied.
 
@@ -263,11 +263,11 @@ emd_pop |>
 
 The global EMD is `r round(emd_global$emd[1], 2)`, but the EMD within each population is `r round(emd_pop$emd[emd_pop$arm == "uncorrected" & emd_pop$population == "A"], 2)` and `r round(emd_pop$emd[emd_pop$arm == "uncorrected" & emd_pop$population == "B"], 2)`, so the batches differ only in their mix of populations. The bridge EMD is protected against this, because the same donor is expected to have the same composition in every batch. The EMD reduction is not, because it uses all cells, study samples included. We therefore recommend reading the reduction next to the held-out bridge EMD, and, if your data have labels, comparing populations as above.
 
-A second problem arises when cells are clustered before the EMD is computed. If the clusters are still driven by batch, each of them holds mostly cells of one batch, and an EMD per cluster rests on few cells from some batches. `bn_evaluate()` does not cluster before it computes an EMD, so this case does not arise for its bridge EMD.
+A second problem arises when cells are clustered before the EMD is computed. If the clusters are still driven by batch, each of them holds mostly cells of one batch, and the EMD of a cluster then rests on a handful of cells from some batches. `bn_evaluate()` does not cluster before it computes an EMD, so this case does not arise for its bridge EMD.
 
-### 5.4.2 Small batch effects give a low reduction
+### 5.4.2 Weak batch effects
 
-The reduction is a relative measure. When the batch effect is small, there is little to remove, so the reduction is small even for a correction that does no harm. Imagine two batches without any batch effect, which differ only by sampling noise, and a tool that changes the values very little.
+The reduction is a relative measure. When the batch effect is small, there is little to remove, so even a harmless correction gets a small reduction. Imagine two batches without any batch effect, which differ only by sampling noise, and a tool that changes the values very little.
 
 ```{r caveat-small, message = TRUE}
 set.seed(8)
@@ -288,11 +288,11 @@ small_limit <- bn_evaluate(no_effect, list(tool = tool_small), columns = cols_ex
 small_limit
 ```
 
-The reduction is now `r round(small_limit$emd_reduction, 3)`, although nothing is wrong. A tool should not correct data without a batch effect, so a low reduction can be a mark of quality. At first glance, it looks like a tool that does not perform. When you compare several tools on the same data, this is not a large problem. In a real analysis, the reduction should not stand alone: one should always inspect some plots, to judge whether batch correction is necessary and whether it worked.
+The reduction is now `r round(small_limit$emd_reduction, 3)`, although nothing is wrong. Data without a batch effect leave a good tool nothing to correct, so a low reduction there is expected. The same number would also describe a tool that fails, which is why the reduction needs company. Within one comparison on the same data the problem is small, because every tool faces the same effect. In a real analysis, plot the data to decide whether a correction is needed at all, and again to see whether it worked.
 
-### 5.4.3 Systemic information loss gives a high reduction
+### 5.4.3 Information loss
 
-The last case is a tricky one. Imagine two batches whose positive peak sits at different places, and two tools that correct them. Tool 1 aligns the peak, but the batches differ in the share of cells in it (20% against 30%), so most of the EMD stays. Tool 2 collapses all cells of both batches onto the same single peak and removes the variation that the marker carried.
+The third case needs a closer look. Imagine two batches whose positive peak sits at different places, and two tools that correct them. Tool 1 aligns the peak, but the batches differ in the share of cells in it (20% against 30%), so most of the EMD stays. Tool 2 collapses all cells of both batches onto the same single peak and removes the variation that the marker carried.
 
 ```{r caveat-loss}
 set.seed(21)
@@ -332,7 +332,7 @@ list(uncorrected = loss_before, tool_1 = tool_1, tool_2 = tool_2) |>
   labs(x = "exp", y = "Density", colour = "Batch")
 ```
 
-We calculate the EMD between the two batches for both tools.
+We compute the EMD of the two batches under each tool.
 
 ```{r caveat-loss-emd}
 loss_emd <- loss$emd |>
@@ -341,7 +341,7 @@ loss_emd <- loss$emd |>
 loss_emd
 ```
 
-Tool 1 leaves an EMD of `r loss_emd$emd[loss_emd$arm == "tool_1"]`, much larger than the `r loss_emd$emd[loss_emd$arm == "tool_2"]` of tool 2. Looking at Figure 5.7, this is only because tool 2 has removed all of the variation that the marker carried. The EMD reduction rewards it (see the scores below). This is yet another reason to inspect some plots when you correct batches. The MAD score is meant to detect such a case, because it compares the spread of the marker before and after. We print the MAD per batch and the scores.
+Tool 1 leaves an EMD of `r loss_emd$emd[loss_emd$arm == "tool_1"]`, much larger than the `r loss_emd$emd[loss_emd$arm == "tool_2"]` of tool 2. Figure 5.7 shows why: tool 2 flattened all of the variation that the marker carried. The EMD reduction rewards it, as the scores below show. A plot catches this at once. The MAD score is designed to catch it as well, because it compares the spread of the marker before and after. We print the MAD per batch and the scores.
 
 ```{r caveat-loss-mad}
 loss$mad |>
@@ -357,7 +357,7 @@ loss_mad <- loss$mad |>
   arrange(batch)
 ```
 
-Here, the MAD score is efficient in detecting the information loss of tool 2. From the numerical output, its MAD moves from `r round(loss_mad$uncorrected[1], 2)` to `r round(loss_mad$corrected[1], 2)` and from `r round(loss_mad$uncorrected[2], 2)` to `r round(loss_mad$corrected[2], 2)` in the two batches. Its score of `r loss_scores$mad_score[loss_scores$arm == "tool_2"]` is much higher than the `r loss_scores$mad_score[loss_scores$arm == "tool_1"]` of tool 1, while its EMD reduction of `r loss_scores$emd_reduction[loss_scores$arm == "tool_2"]` is the higher one, against `r loss_scores$emd_reduction[loss_scores$arm == "tool_1"]` for tool 1. Tool 1 has a MAD score close to 0, which fits the idea that it removes the batch effect and keeps the variation. For real data, we recommend reading the EMD reduction and the MAD score together, and the held-out bridge EMD next to them. The reader must keep in mind that a high MAD score also arises when a correction rightly changes a spread that differed between batches, so the plots decide.
+The MAD score flags the information loss of tool 2. From the numerical output, its MAD moves from `r round(loss_mad$uncorrected[1], 2)` to `r round(loss_mad$corrected[1], 2)` and from `r round(loss_mad$uncorrected[2], 2)` to `r round(loss_mad$corrected[2], 2)` in the two batches. Its score of `r loss_scores$mad_score[loss_scores$arm == "tool_2"]` is much higher than the `r loss_scores$mad_score[loss_scores$arm == "tool_1"]` of tool 1, while its EMD reduction of `r loss_scores$emd_reduction[loss_scores$arm == "tool_2"]` is the higher one, against `r loss_scores$emd_reduction[loss_scores$arm == "tool_1"]` for tool 1. The MAD score of tool 1 is near 0, so it kept the variation, although it removed less of the batch effect. For real data, we recommend reading the two cyCombine scores together, with the held-out bridge EMD next to them. The reader must keep in mind that a high MAD score also arises when a correction rightly changes a spread that differed between batches, so the plots decide.
 
 ## 5.5 Comparing other tools
 
@@ -382,7 +382,7 @@ ev_arms <- bn_evaluate(
 ev_arms$m1
 ```
 
-In the printed output, we get one M1 score per arm and reference id. Coverage and holdout need a `bn_result`, so they are `NULL` for a list. Chapter 8 uses the same idea at scale, on simulated data with a known truth.
+The printed result holds one M1 score per arm and reference id. Coverage and holdout need a `bn_result`, so they are `NULL` for a list. Chapter 8 uses the same idea at scale, on simulated data with a known truth.
 
 ## 5.6 FAQ
 

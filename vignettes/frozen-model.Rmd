@@ -32,7 +32,7 @@ The functions are demonstrated on simulated data with five batches. Each batch h
 
 ## 6.1 Load the data
 
-We start by loading the packages. Then we simulate the data. The effects table gives each batch a shift and a stretch per cell state, and the anchor b1 has none. The first three batches are the early ones. The table `cells` that we obtain has the columns `sample_id`, `batch`, `reference_id`, `aliquot`, and the markers `Lin` and `M`. The table `sim` also holds `truth`.
+First we load the packages, then we simulate the data. The effects table gives each batch a shift and a stretch per cell state, and the anchor b1 has none. The first three batches are the early ones. The table `cells` that we obtain has the columns `sample_id`, `batch`, `reference_id`, `aliquot`, and the markers `Lin` and `M`. The table `sim` also holds `truth`.
 
 ```{r library}
 suppressPackageStartupMessages({
@@ -140,7 +140,7 @@ From the printed output, b4 and b5 are listed as extended batches, and their pas
 
 ### 6.2.4 Comparing with a refit
 
-Let us have a look at the error of the three routes. Table 6.1 gives the mean absolute error of study cells against `truth`, per batch, for no correction, the frozen model, the extended model and a refit on all five batches.
+Next we compare the error of the three routes. Table 6.1 gives the mean absolute error of study cells against `truth`, per batch, for no correction, the frozen model, the extended model and a refit on all five batches.
 
 ```{r compare}
 refit <- bn_apply(fit_model(cells), cells)

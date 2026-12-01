@@ -103,15 +103,15 @@ The chapter reads five saved files from the folder `compare-data` of the vignett
 - `batchvaria.csv`: the share of variance assigned to batch, per scenario and method.
 - `longitudinal.csv`: the scores of the longitudinal simulation, one row per design, batch effect, replicate and method.
 
-## 8.2 Performance metrics - discussion
+## 8.2 The four scores
 
 We use four scores. All of them are computed per replicate, and in every dot plot, points are replicates and the black tick is their mean.
 
-The first is the held-out bridge EMD. Here the earth mover's distance (EMD) of two batches is the one-dimensional Wasserstein distance: the mean absolute difference between the quantiles of the marker at 99 probabilities, from 0.01 to 0.99. This is not the binned EMD of `bn_evaluate()`, so the values do not carry over to the output of that function. For the aliquot that was left out of the fit, we take the largest EMD between two batches per marker and the median of these over markers. Lower is better:
+The first is the held-out bridge EMD. Here the earth mover's distance (EMD) of two batches is the one-dimensional Wasserstein distance: the mean absolute difference between the quantiles of the marker at 99 probabilities, from 0.01 to 0.99. This is not the binned EMD of `bn_evaluate()`, so its values cannot be compared with the scores that `bn_evaluate()` prints. For the aliquot that was left out of the fit, we take the largest EMD between two batches per marker and the median of these over markers. Lower is better:
 
 $$EMD_{a,b,j} = \frac{1}{99}\sum\limits_{k=1}^{99}\left|Q_{a,j}(p_k) - Q_{b,j}(p_k)\right|, \quad EMD_{held-out} = \mathrm{median}_{j=1}^{m} \left( \max_{(a,b)} EMD_{a,b,j} \right)$$
 
-Where Q is the quantile function of marker j in a batch, p is k divided by 100, m is the number of markers and (a, b) runs over the pairs of batches. Why do we hold an aliquot out? Because bridgenorm and CytoNorm learn from bridge samples, so the score of a sample that they were fitted on flatters them. cyCombine has no apply step and corrects all cells at once, so it is scored on cells that it was fitted on, which is a limit of this score.
+Here Q is the quantile function of marker j in a batch, p is k divided by 100, m counts the markers and (a, b) runs over the pairs of batches. Why do we hold an aliquot out? Because bridgenorm and CytoNorm learn from bridge samples, so the score of a sample that they were fitted on flatters them. cyCombine has no apply step and corrects all cells at once, so it is scored on cells that it was fitted on, which is a limit of this score.
 
 The second is the effect ratio, the estimated difference between cases and controls over the true one. We take the median of the effect marker per sample in the cells of the effect population, using the true labels, and subtract the mean of the controls from the mean of the cases, with no batch term. A ratio of 1 means that the biology was kept:
 
@@ -123,11 +123,11 @@ The third is the error against truth, the root mean squared error of study cells
 
 $$RMSE_{truth} = \sqrt{\frac{1}{n}\sum\limits_{i=1}^{n}(x_i - t_i)^2}$$
 
-Where n is the number of study cells times the number of markers, x is the corrected value and t is the value without batch effect. The error also counts a shift of the whole scale, such as the mean goal of CytoNorm, so it depends on the target of a tool.
+Here n counts the pairs of a study cell and a marker, x is the corrected value and t is the value without batch effect. The error also counts a shift of the whole scale, such as the mean goal of CytoNorm, so it depends on the target of a tool.
 
 The fourth is the share of variance that BatchVaria assigns to batch in the population medians of study samples. Lower is better, and the no-batch-effect column is the floor.
 
-## 8.3 Tools - discussion
+## 8.3 The three tools
 
 Table 8.1 lists what each tool needs and how it corrects.
 
@@ -171,7 +171,7 @@ We vary two things. The batch effect is a global shift, or a calibrated effect w
 
 ### 8.5.1 Held-out bridge EMD
 
-Let us have a look at the held-out bridge EMD first (Fig. 8.1).
+We begin with the held-out bridge EMD (Fig. 8.1).
 
 ```{r emd, fig.cap = "Figure 8.1: **Held-out bridge EMD.** One point per replicate for each method, in four panels (global or calibrated batch effect, balanced or confounded design); the black tick is the mean. Lower is better.", fig.alt = "Dot plot of the held-out bridge EMD per method in four panels: global shift or calibrated effect, balanced or confounded design. Uncorrected data score about 0.3, and every correction scores below 0.15. The paired shift is the highest correction under the calibrated effect."}
 scenario_plot |>
@@ -408,7 +408,7 @@ knitr::kable(caption = "Table 8.7: **Wins per score.** The number of replicates 
 
 CytoNorm has the lower held-out EMD in most. bridgenorm is closer to the truth in about half under the calibrated effect and in more under the global shift. cyCombine loses condition effects unless it is told the condition.
 
-## 8.8 Limits - caveats
+## 8.8 Limits of the simulation
 
 - The bridgenorm author wrote the simulation. It follows bridgenorm's design: one donor in every batch, an anchor without batch effect, and shifts and stretches within populations.
 - Held-out bridge EMD suits methods that learn from bridge samples. cyCombine is scored on cells that it was fitted on and targets the mean of all batches.

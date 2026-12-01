@@ -100,7 +100,7 @@ From Figure 3.1, we observe that batch b3 has no tile in the row of the anchor's
 
 ### 3.2.3 Cells
 
-`chk$cells` has one row per reference sample. The column `meets_min_cells` says whether the sample reaches `min_cells`, which is 50 by default and is set in `bn_control()`. The column states a fact and sets no threshold. `bn_fit()` leaves smaller samples out, so a batch that shows as bridged here can be unbridged in the fit. We come back to this in the detour of section 3.3.
+`chk$cells` has one row per reference sample. The column `meets_min_cells` says whether the sample reaches `min_cells`, which is 50 by default and is set in `bn_control()`. The column states a fact and sets no threshold. `bn_fit()` leaves smaller samples out, so a batch that shows as bridged here can be unbridged in the fit. Section 3.3 returns to this point.
 
 ```{r cells, fig.cap = "Figure 3.2: **Cells per reference sample.** Bars show the number of cells of each bridge sample, one panel per batch, coloured by reference id; the dashed line is `min_cells`.", fig.alt = "Bar plot of the number of cells per reference sample, one panel per batch, with a dashed line at the minimum cell count of 50. The well a2 of batch b2 falls below the line."}
 chk$cells |>

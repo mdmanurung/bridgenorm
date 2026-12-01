@@ -47,7 +47,7 @@ The guide has nine chapters, and each chapter is its own page.
 
 bridgenorm removes technical batch effects from cytometry data with the help of bridge samples. A bridge sample is reference material from one donor that you measure in every batch. Because the donor is the same, any difference between the bridge cells of two batches is technical, and the correction learns it from those cells alone. We map every batch onto an anchor batch, and we freeze the fitted model, so a batch that arrives later never changes a number that you have already reported.
 
-In bridgenorm, a strong focus is given to looking before and after. The function `bn_check()` shows whether the design can support a correction, and `bn_evaluate()` and its plots show whether the correction worked. Figure 1.1 maps the chapters of this guide onto that lifecycle.
+bridgenorm is built around looking before and after a correction. The function `bn_check()` shows whether the design can support a correction, and `bn_evaluate()` and its plots show whether the correction worked. Figure 1.1 maps the chapters of this guide onto that lifecycle.
 
 ```{r guide-map, echo = FALSE, out.width = "100%", fig.cap = "Figure 1.1: **Map of the guide.** The chapters on the lifecycle of bridgenorm: chapter 3 checks the bridges, chapter 4 fits and applies, chapter 5 evaluates, and chapters 6 to 8 extend this path.", fig.alt = "Diagram of the chapters of the guide placed on the bridgenorm lifecycle. Chapter 3 is bn_check(), chapter 4 is bn_fit() and bn_apply(), chapter 5 is bn_evaluate(). Chapter 6 on bn_extend(), chapter 7 on the goal distribution and chapter 8 on the comparison with other tools branch off the lifecycle. Chapters 1 and 2 introduce the package and chapter 9 holds the session information."}
 knitr::include_graphics("../man/figures/schematic-guide.svg")
@@ -55,7 +55,7 @@ knitr::include_graphics("../man/figures/schematic-guide.svg")
 
 ## 1.1 Input data
 
-Note the requirements that your data must meet before you analyse them with bridgenorm.
+Your data must meet the requirements below before you give them to bridgenorm.
 
 **Types of data.** The package takes one row per cell and one numeric column per marker, for example from conventional or spectral flow cytometry. The benchmarks behind the default settings covered spectral and conventional flow cytometry only, and mass cytometry is untested.
 
@@ -73,7 +73,7 @@ Note the requirements that your data must meet before you analyse them with brid
 
 ### 1.2.1 Some background knowledge
 
-We list here the concepts that you need to apply bridgenorm efficiently.
+The terms below are used throughout the guide.
 
 Bridge sample: reference material from one donor, measured in every batch. It is stored under a reference id, and it can have several aliquots (wells) per batch.
 
@@ -151,7 +151,7 @@ Self-organising maps: the package trains the SOM with the kohonen package (Wehre
 
 ## 1.3 Outline of this guide
 
-Chapter 2: details some practical aspects to get started.
+Chapter 2: install the package, load your data and run a quick start.
 
 Chapter 3: checking the bridges before the fit.
 
@@ -167,14 +167,14 @@ Chapter 8: comparison with CytoNorm and cyCombine.
 
 Chapter 9: session information and references.
 
-Each method chapter has the following outline:
+Every method chapter follows the same plan:
 
-- the type of question that the method answers;
-- a brief description of an illustrative data set;
-- the principle of the method;
-- a quick start with the main functions and arguments;
-- to go further: detours, additional plots and caveats;
-- a FAQ.
+- the kind of question that the chapter answers;
+- the simulated data that illustrate it;
+- the principle behind the functions;
+- a quick start that calls the main functions with their key arguments;
+- optional detours, extra plots and caveats, for readers who want more;
+- a short FAQ.
 
 Each chapter also opens with a short list of what you will learn.
 
@@ -310,7 +310,7 @@ Finally, `bn_evaluate()` scores the correction before and after. Here we only pr
 bn_evaluate(cells, res)
 ```
 
-> **Note:** The toy data are too small for the scores to mean much. They show the calls, and we use larger simulated data from chapter 3 on.
+> **Note:** The toy data are too small for the scores to mean much. The batch share of the variance is 100% in both arms, for example, because each batch holds one study sample. The toy data show the calls, and we use larger simulated data from chapter 3 on.
 
 ## 2.5 Where to go next
 

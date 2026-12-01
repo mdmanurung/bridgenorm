@@ -98,7 +98,7 @@
   x_ref <- x[ref_rows, , drop = FALSE]
   ids_ref <- d$cells$sample_id[ref_rows]
   pop_ref <- population[ref_rows]
-  fit_pass <- function(xp) {
+  fit_pass <- function(xp, keep) {
     .bn_fit_nodes(
       x = xp,
       samples = samples,
@@ -119,26 +119,33 @@
       fallback = fallback,
       sample_ids = ids_ref,
       target = target,
-      goal_batches = goal_batches
+      goal_batches = goal_batches,
+      keep = keep
     )
   }
-  integrate_pass <- function(m, xp) {
-    .bn_apply(
+  integrate_pass <- function(m, xp, keep) {
+    .bn_apply_nodes(
       m,
       xp,
       samples,
       pop_ref,
       transform = transform,
       unsupported = "abstain",
-      sample_ids = ids_ref
+      sample_ids = ids_ref,
+      keep = keep
     )
   }
 
-  # Pass 1 node shift, then pass 2 on the shifted reference cells.
-  pass1 <- fit_pass(x_ref)
-  x1 <- integrate_pass(pass1, x_ref)$x
-  pass2 <- fit_pass(x1)
-  nodes <- integrate_pass(pass2, x1)$nodes
+  # Pass 1 node shift, then pass 2 on the shifted reference cells. A fit has already applied its global model to
+  # its cells and assigned their nodes, so the integrate step takes those over (keep); pass 2 only needs its nodes.
+  keep1 <- new.env()
+  pass1 <- fit_pass(x_ref, keep1)
+  x1 <- integrate_pass(pass1, x_ref, keep1)$x
+  rm(keep1)
+  keep2 <- new.env()
+  pass2 <- fit_pass(x1, keep2)
+  nodes <- keep2$nodes
+  rm(keep2)
 
   # Quantiles per (batch, pass-2 node) with enough pooled reference cells.
   x1m <- .bn_marker_matrix(x1, markers)

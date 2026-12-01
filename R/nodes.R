@@ -83,7 +83,8 @@
   fallback,
   sample_ids = NULL,
   target = "anchor",
-  goal_batches = NULL
+  goal_batches = NULL,
+  keep = NULL
 ) {
   .bn_stop_missing(c(
     x = missing(x),
@@ -206,7 +207,7 @@
   global_paired <- fit_one("paired", pop_ref, unbridged, "stop")
 
   # Map: trained on reference cells after the global paired shift.
-  mapped_ref <- .bn_node_mapping_data(
+  mapping_ref <- .bn_node_mapping_data(
     global_paired,
     x_ref,
     samples,
@@ -214,7 +215,13 @@
     cluster_markers,
     transform,
     ids_ref
-  )$x
+  )
+  mapped_ref <- mapping_ref$x
+  # A caller that applies this model to the same cells next (keep, an environment) takes the global result over.
+  if (!is.null(keep)) {
+    keep$global <- mapping_ref$global
+  }
+  rm(mapping_ref)
   # Seed the draw and the SOM, then give the caller back their random number stream.
   had_seed <- exists(".Random.seed", envir = globalenv(), inherits = FALSE)
   if (had_seed) {
@@ -269,6 +276,9 @@
 
   # Node fits: every reference cell labelled by its nearest node.
   node_ref <- map$labels[.bn_node_nearest(mapped_ref, map)]
+  if (!is.null(keep)) {
+    keep$nodes <- node_ref
+  }
   # Node fits abstain on batches without node summaries; the fallback covers them.
   local <- fit_one(method, node_ref, "abstain", "drop")
 
@@ -312,7 +322,8 @@
 }
 
 # Cluster markers after the global paired shift; cells the global model abstains on stay raw.
-# Returns the mapped matrix (x) and the global paired model as bn_apply() returned it (model).
+# Returns the mapped matrix (x), the global paired model as bn_apply() returned it (model) and the whole global
+# result (global).
 .bn_node_mapping_data <- function(
   global_paired,
   x,
@@ -338,7 +349,7 @@
   }
   storage.mode(out) <- "double"
   # The global model comes back too: it may carry effects of a batch estimated just now.
-  list(x = out, model = res$model)
+  list(x = out, model = res$model, global = res)
 }
 
 # Index of the nearest node for each row of `mapped` (squared Euclidean distance, ties to the first node).
@@ -396,21 +407,31 @@
   population,
   transform,
   unsupported,
-  sample_ids
+  sample_ids,
+  keep = NULL
 ) {
   .bn_validate_node(model)
   d <- .bn_cells(x, samples, population, model$markers, sample_ids)
   ids <- d$cells$sample_id
-  mapping <- .bn_node_mapping_data(
-    model$global_paired,
-    x,
-    samples,
-    population,
-    model$map$cluster_markers,
-    transform,
-    ids
-  )
-  nodes <- model$map$labels[.bn_node_nearest(mapping$x, model$map)]
+  if (is.null(keep)) {
+    mapping <- .bn_node_mapping_data(
+      model$global_paired,
+      x,
+      samples,
+      population,
+      model$map$cluster_markers,
+      transform,
+      ids
+    )
+    nodes <- model$map$labels[.bn_node_nearest(mapping$x, model$map)]
+    global <- NULL
+  } else {
+    # The fit of this model on these same cells already applied the global model and found the nodes.
+    stopifnot("kept nodes match the rows of x" = length(keep$nodes) == nrow(x))
+    mapping <- list(model = keep$global$model)
+    nodes <- keep$nodes
+    global <- keep$global
+  }
 
   local <- .bn_apply(
     model$local,
@@ -421,15 +442,17 @@
     "abstain",
     sample_ids = ids
   )
-  global <- .bn_apply(
-    model$global_paired,
-    x,
-    samples,
-    population,
-    transform,
-    "abstain",
-    sample_ids = ids
-  )
+  if (is.null(global)) {
+    global <- .bn_apply(
+      model$global_paired,
+      x,
+      samples,
+      population,
+      transform,
+      "abstain",
+      sample_ids = ids
+    )
+  }
   get_xm <- function(r) {
     if (is.matrix(r$x)) {
       r$x[, model$markers, drop = FALSE]

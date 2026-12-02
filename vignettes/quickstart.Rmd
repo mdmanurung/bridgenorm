@@ -87,7 +87,7 @@ library(dplyr)
 library(purrr)
 library(tidyr)
 
-markers <- c("CD3", "CD4", "CD8") # the channels to correct
+markers <- c("marker_1", "marker_2") # the channels to correct
 
 cells <- list.files("fcs", pattern = "\\.fcs$", full.names = TRUE) |>
   set_names(basename) |>

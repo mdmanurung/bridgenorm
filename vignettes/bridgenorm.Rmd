@@ -164,7 +164,7 @@ theme_set(theme_bw(base_size = 9))
 
 ## 2.3 Upload data
 
-Pass one data frame with one row per cell, as in section 1.1. The toy data hold two batches, each with two bridge wells of one donor and one study sample. Marker `M` is 0.5 higher in batch b2, and `Lin` separates two cell states.
+Pass one data frame with one row per cell, as in section 1.1. The toy data hold two batches, each with two bridge wells of one donor and one study sample. Marker `M` is 0.5 higher in batch b2, and `Lin` separates two cell states. The same data ship as `bn-toy.csv` in `system.file("extdata", package = "bridgenorm")`. [bridgenorm in one page](quickstart.html) shows how to read it and how to build the table from FCS files.
 
 ```{r data}
 source(system.file("examples/bn-toy.R", package = "bridgenorm")) # creates `cells`

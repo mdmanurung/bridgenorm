@@ -15,3 +15,7 @@ curl -sL https://zenodo.org/api/records/15388817 |
   sed 's/+/%2B/g' | xargs -n 1 -P 4 curl -sLOJ
 mv content Table_2.csv   # curl -J saves this file as "content"
 ```
+
+## Mass cytometry smoke test
+
+`mass-check.R` runs on the six control files in the CytoNorm package: Van Gassen S et al. 2020. *CytoNorm: a normalization algorithm for cytometry data*. Cytometry A. [doi:10.1002/cyto.a.23904](https://doi.org/10.1002/cyto.a.23904). The files are `inst/extdata/Gates_PTLG0{21,28,34}_Unstim_Control_{1,2}.fcs` in [github.com/saeyslab/CytoNorm](https://github.com/saeyslab/CytoNorm) (GPL >= 2), the first 1,000 cells of files from FlowRepository FR-FCM-Z247. They are not stored here. Download them with `curl -O https://raw.githubusercontent.com/saeyslab/CytoNorm/master/inst/extdata/<file>` into a directory outside the repository, then run `Rscript tools/mass-check.R <data_dir> <new_out_dir>`. This is a smoke test (3 plates). FR-FCM-Z247 itself (10 plates) is behind a reCAPTCHA; download it in a browser and pass that folder as `<data_dir>` for a real check.

@@ -1,7 +1,8 @@
 # Purpose: Mass cytometry check of bridgenorm against CytoNorm and cyCombine on control samples measured on several
 #          plates. Train on one control replicate per plate (the bridge, Control_1), score the other control
 #          (Control_2, held out of every fit) by the earth mover's distance (EMD) between plates. Arms:
-#          uncorrected, bridgenorm defaults, CytoNorm defaults (15x15 grid), CytoNorm 8x8, cyCombine defaults.
+#          uncorrected, bridgenorm defaults, CytoNorm defaults (15x15 grid), CytoNorm 8x8, cyCombine defaults, and the
+#          sensitivity arm bridgenorm_min_cells5 (bn_control(min_cells = 5)).
 #          Run on the six control files shipped with CytoNorm (3 plates, 1000 cells each) this is a SMOKE TEST,
 #          not a validation: Control_1 and Control_2 are two volunteers, and n is 3 plates.
 #          The planned validation set, FlowRepository FR-FCM-Z247 (10 plates), was not reachable unattended:
@@ -145,6 +146,22 @@ run_arms <- function(seed) {
       cells[c("sample_id", "batch", "reference_id", CHANNELS)]
     )$x[CHANNELS])
   )
+  # Sensitivity arm, not a recommendation: min_cells 5 (default 50) lets nodes with about 16 bridge cells keep
+  # their own correction at 1000 cells per file; real designs have far more cells.
+  model_min5 <- bn_fit(
+    fit_cells,
+    markers = CHANNELS,
+    anchor = plates[[1]],
+    transform = list(name = "asinh", cofactor = COFACTOR),
+    cluster_markers = CHANNELS,
+    grid = GRID_BN,
+    seed = seed,
+    control = bn_control(min_cells = 5)
+  )
+  out$bridgenorm_min_cells5 <- as.matrix(bn_apply(
+    model_min5,
+    cells[c("sample_id", "batch", "reference_id", CHANNELS)]
+  )$x[CHANNELS])
 
   # CytoNorm: one flowFrame per file; a fresh folder per run (CytoNorm.train() reuses a model in outputDir).
   to_fs <- function(ids) {
@@ -269,6 +286,7 @@ scores <- map(SEEDS, \(s) {
 arm_levels <- c(
   "uncorrected",
   "bridgenorm",
+  "bridgenorm_min_cells5",
   "CytoNorm_default",
   "CytoNorm_8x8",
   "cyCombine"
@@ -306,10 +324,13 @@ p <- ggplot(plot_data, aes(arm, emd)) +
     linewidth = 0.3,
     colour = "black"
   ) +
+  scale_x_discrete(
+    labels = c(bridgenorm_min_cells5 = "bridgenorm,\nmin_cells 5 (sensitivity)")
+  ) +
   scale_y_continuous(limits = c(0, NA)) +
   labs(
     x = NULL,
-    y = "Held-out EMD between plates (asinh, cofactor 5)",
+    y = "Held-out EMD between plates",
     colour = "Plate",
     title = "Smoke test: 3 plates, 1000 cells per file, 3 SOM seeds"
   ) +

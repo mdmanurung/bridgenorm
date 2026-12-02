@@ -27,6 +27,8 @@ export R_LIBS="$LOCKBOX_LIB${R_LIBS:+:$R_LIBS}"
 export LOCKBOX_LIB
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 
+CMD=${1:-} # submit, resubmit, task, combine
+
 check_lib() {
   [ -d "$LOCKBOX_LIB/bridgenorm" ] || { echo "no bridgenorm in LOCKBOX_LIB=$LOCKBOX_LIB" >&2; exit 1; }
   [ -s "$LOCKBOX_LIB/BUILD_COMMIT" ] || { echo "missing $LOCKBOX_LIB/BUILD_COMMIT (git rev-parse HEAD > it at install)" >&2; exit 1; }
@@ -42,9 +44,13 @@ require_sentinel() { # task and combine run only inside a submitted lockbox; BN_
 # Largest array index count per array: Slurm allows indices 0..MaxArraySize-1 and we use 1..limit.
 # ARRAY_LIMIT overrides (tests); else the cluster's MaxArraySize minus 1; else 100.
 array_limit() {
-  if [ -n "${ARRAY_LIMIT:-}" ]; then echo "$ARRAY_LIMIT"; return; fi
-  max=$(scontrol show config 2>/dev/null | awk '$1 == "MaxArraySize" {print $3}') || max=""
-  case "$max" in ''|*[!0-9]*) echo 100 ;; *) echo $((max - 1)) ;; esac
+  if [ -n "${ARRAY_LIMIT:-}" ]; then lim=$ARRAY_LIMIT; else
+    max=$(scontrol show config 2>/dev/null | awk '$1 == "MaxArraySize" {print $3}') || max=""
+    case "$max" in ''|*[!0-9]*) lim=100 ;; *) lim=$((max - 1)) ;; esac
+  fi
+  case "$lim" in ''|*[!0-9]*) lim=100 ;; esac
+  [ "$lim" -ge 2 ] || lim=100 # a limit under 2 is not usable (and would divide by zero)
+  echo "$lim"
 }
 
 task_id() { echo $(($1 + $2)); } # $1 = SLURM_ARRAY_TASK_ID (index), $2 = LOCKBOX_OFFSET
@@ -64,7 +70,11 @@ submit_jobs() { # stdin = task ids, one per line
   while read -r offset spec; do
     array=$(sbatch --parsable --array="$spec" -n1 -c1 --mem=16G -t "$TASK_TIME" -J lockbox \
       -o "$LOCKBOX_RUN/slurm-%A-%a.out" --export=ALL,LOCKBOX_OFFSET="$offset" "$0" task) || {
-      echo "sbatch of an array failed. Arrays already submitted: ${arrays:-none}. If none, nothing ran: delete $LOCKBOX_SENTINEL and $LOCKBOX_RUN and submit again. Otherwise let those arrays end, then run: $manual" >&2
+      if [ -z "$arrays" ] && [ "$CMD" = submit ]; then
+        echo "sbatch of the first array failed; nothing ran. Fix the cause, delete $LOCKBOX_SENTINEL and $LOCKBOX_RUN, and submit again." >&2
+      else
+        echo "sbatch of an array failed. Arrays already submitted: ${arrays:-none}. Do NOT delete $LOCKBOX_SENTINEL or $LOCKBOX_RUN. After the submitted arrays end, run: $manual, then resubmit." >&2
+      fi
       exit 1
     }
     arrays="${arrays:+$arrays:}$array"
@@ -103,6 +113,7 @@ case "${1:-}" in
       [ -e "$LOCKBOX_RUN/$(printf 'task_%02d.rds' "$id")" ] && continue
       todo="${todo:+$todo$'\n'}$id"
     done < "$LOCKBOX_RUN/missing.txt"
+    todo=$(printf '%s\n' "$todo" | sort -nu | sed '/^$/d')
     [ -n "$todo" ] || { echo "no listed task is missing: every listed result exists" >&2; exit 1; }
     printf '%s\n' "$todo" | submit_jobs
     ;;

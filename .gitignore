@@ -25,4 +25,4 @@ src/*.dll
 tools/sim-v3/lockbox_run/
 tools/sim-v3/lockbox.started/
 tools/ext-v3/sessionInfo.txt
-tools/ext-v3/cof6000/sessionInfo.txt
+tools/ext-v3-cof6000/sessionInfo.txt

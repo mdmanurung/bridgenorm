@@ -22,7 +22,7 @@
 #          Needs bridgenorm, CytoNorm, cyCombine, tidyverse. Environment variables (no paths in this file):
 #            EXT_CELLS_FILE  prepared table (default prepared/ext_spectral_cells.rds; the cofactor 6000
 #                            sensitivity table is the same name with the suffix _cof6000)
-#            EXT_OUT_DIR     fresh output folder (default tools/ext-v3); must not exist
+#            EXT_OUT_DIR     fresh output folder (default tools/ext-v3, or tools/ext-v3-cof6000 for the _cof6000 table); must not exist
 #            EXT_BATCHES     comma-separated batch labels to keep, whole batches only (default: all)
 #            EXT_CELLS_PER_FILE  extra cap per file, for a smoke test (default 0: keep the prep's cap)
 #            EXT_ARMS        comma-separated arm names to run (default: all)
@@ -38,7 +38,21 @@
 
 # Knobs ---------------------------------------------------------------------
 CELLS_FILE <- Sys.getenv("EXT_CELLS_FILE", "prepared/ext_spectral_cells.rds")
-OUT_DIR <- Sys.getenv("EXT_OUT_DIR", "tools/ext-v3")
+# The cofactor 6000 table (name ending _cof6000.rds) gets its own sibling folder, so two runs cannot share one
+OUT_DIR <- Sys.getenv(
+  "EXT_OUT_DIR",
+  paste0(
+    "tools/ext-v3",
+    sub(
+      "_",
+      "-",
+      regmatches(
+        CELLS_FILE,
+        regexpr("_cof[0-9]+(?=\\.rds$)", CELLS_FILE, perl = TRUE)
+      )
+    )
+  )
+)
 BATCHES_USE <- Sys.getenv("EXT_BATCHES", "")
 CELLS_PER_FILE <- as.integer(Sys.getenv("EXT_CELLS_PER_FILE", "0"))
 ARMS_USE <- Sys.getenv("EXT_ARMS", "")
@@ -224,6 +238,11 @@ arms <- list(
   cyCombine = cyc_arm
 )
 if (ARMS_USE != "") {
+  stopifnot(
+    "unknown name in EXT_ARMS" = all(
+      str_split_1(ARMS_USE, ",") %in% names(arms)
+    )
+  )
   arms <- arms[str_split_1(ARMS_USE, ",")]
 }
 
@@ -321,89 +340,120 @@ run_arms <- \(arm_names) {
     list_rbind()
 }
 scores <- run_arms(setdiff(names(arms), "cyCombine"))
-write_csv(scores, file.path(OUT_DIR, "scores.csv"))
-if ("cyCombine" %in% names(arms)) {
-  scores <- bind_rows(scores, run_arms("cyCombine"))
-}
 scores <- mutate(scores, arm = fct(arm, levels = names(arms)))
 write_csv(scores, file.path(OUT_DIR, "scores.csv"))
-
-# Paired counts --------------------------------------------------------------
-# k of n replicates in which an arm's EMD is lower than the comparator's. NA (a failed arm) is not lower.
-# The join is many-to-many on purpose: every arm meets every comparator on the same replicate.
-replicates <- list(
-  batch = scores |> select(fold, heldout_control, batch, arm, emd, in_sample),
-  fold_control = scores |>
-    summarise(emd = mean(emd), .by = c(fold, heldout_control, arm, in_sample)) # NA if any batch failed
-)
-paired_counts <- imap(replicates, \(d, which_level) {
-  keys <- intersect(c("fold", "heldout_control", "batch"), names(d))
-  d |>
-    filter(arm != "uncorrected") |>
-    inner_join(
-      d |>
-        filter(arm %in% REFERENCE_ARMS) |>
-        select(all_of(keys), versus = arm, emd_versus = emd),
-      by = keys,
-      relationship = "many-to-many"
-    ) |>
-    filter(arm != versus) |>
-    summarise(
-      k_lower = sum(emd < emd_versus, na.rm = TRUE),
-      n = n(),
-      .by = c(arm, versus, in_sample)
-    ) |>
-    mutate(
-      level = which_level,
-      k_over_n = str_c(k_lower, "/", n),
-      all_lower = k_lower == n
-    )
-}) |>
-  list_rbind() |>
-  select(level, arm, versus, in_sample, k_lower, n, k_over_n, all_lower) |>
-  arrange(level, arm, versus)
-write_csv(paired_counts, file.path(OUT_DIR, "paired_counts.csv"))
-
-# Summary --------------------------------------------------------------------
-summary_tbl <- bind_rows(scores, mutate(scores, fold = "all")) |>
-  summarise(
-    n = n(),
-    n_failed = sum(is.na(emd)),
-    mean_emd = mean(emd, na.rm = TRUE),
-    median_emd = median(emd, na.rm = TRUE),
-    .by = c(arm, fold, in_sample)
-  ) |>
-  arrange(arm, fold)
-write_csv(summary_tbl, file.path(OUT_DIR, "summary.csv"))
-
-# Settings and session -------------------------------------------------------
-settings <- tibble(
-  setting = c(
-    "cells_file",
-    "cofactor",
-    "seed",
-    "anchor",
-    "n_batches",
-    "n_markers",
-    "n_cells",
-    "cells_per_file_extra_cap",
-    "bridgenorm",
-    "CytoNorm",
-    "cyCombine"
-  ),
-  value = c(
-    basename(CELLS_FILE),
-    COFACTOR,
-    SEED,
-    ANCHOR,
-    n_distinct(cells$batch),
-    length(MARKERS),
-    nrow(cells),
-    CELLS_PER_FILE,
-    as.character(packageVersion("bridgenorm")),
-    as.character(packageVersion("CytoNorm")),
-    as.character(packageVersion("cyCombine"))
+# Tables ----------------------------------------------------------------------
+# Written once from the fit and apply arms and again with cyCombine, so a kill during cyCombine keeps them.
+write_tables <- function(scores) {
+  # Paired counts: k of n replicates in which an arm's EMD is lower than the comparator's. NA (a failed arm) is not lower.
+  # The join is many-to-many on purpose: every arm meets every comparator on the same replicate.
+  replicates <- list(
+    batch = scores |> select(fold, heldout_control, batch, arm, emd, in_sample),
+    fold_control = scores |>
+      summarise(emd = mean(emd), .by = c(fold, heldout_control, arm, in_sample)) # NA if any batch failed
   )
-)
-write_csv(settings, file.path(OUT_DIR, "settings.csv"))
-writeLines(capture.output(sessionInfo()), file.path(OUT_DIR, "sessionInfo.txt"))
+  paired_counts <- imap(replicates, \(d, which_level) {
+    keys <- intersect(c("fold", "heldout_control", "batch"), names(d))
+    d |>
+      filter(arm != "uncorrected") |>
+      inner_join(
+        d |>
+          filter(arm %in% REFERENCE_ARMS) |>
+          select(all_of(keys), versus = arm, emd_versus = emd),
+        by = keys,
+        relationship = "many-to-many"
+      ) |>
+      filter(arm != versus) |>
+      summarise(
+        k_lower = sum(emd < emd_versus, na.rm = TRUE),
+        n = n(),
+        n_unique = n_distinct(across(any_of(c("heldout_control", "batch")))),
+        .by = c(arm, versus, in_sample)
+      ) |>
+      mutate(
+        level = which_level,
+        k_over_n = str_c(k_lower, "/", n),
+        all_lower = k_lower == n,
+        # uncorrected and cyCombine do not depend on the fold: their same (control, batch) value recurs in
+        # every fold, so n counts it more than once; n_unique counts each (control, batch) once
+        note = if_else(
+          arm == "cyCombine" | versus == "uncorrected",
+          "fold-independent arm in the pair: n repeats each (control, batch) across folds; see n_unique",
+          NA_character_
+        )
+      )
+  }) |>
+    list_rbind() |>
+    select(
+      level,
+      arm,
+      versus,
+      in_sample,
+      k_lower,
+      n,
+      k_over_n,
+      all_lower,
+      n_unique,
+      note
+    ) |>
+    arrange(level, arm, versus)
+  write_csv(paired_counts, file.path(OUT_DIR, "paired_counts.csv"))
+
+  # Summary --------------------------------------------------------------------
+  summary_tbl <- bind_rows(scores, mutate(scores, fold = "all")) |>
+    summarise(
+      n = n(),
+      n_failed = sum(is.na(emd)),
+      mean_emd = mean(emd, na.rm = TRUE),
+      median_emd = median(emd, na.rm = TRUE),
+      .by = c(arm, fold, in_sample)
+    ) |>
+    arrange(arm, fold)
+  write_csv(summary_tbl, file.path(OUT_DIR, "summary.csv"))
+
+  # Settings and session -------------------------------------------------------
+  settings <- tibble(
+    setting = c(
+      "cells_file",
+      "cofactor",
+      "seed",
+      "anchor",
+      "n_batches",
+      "n_markers",
+      "n_cells",
+      "cells_per_file_extra_cap",
+      "bridgenorm",
+      "CytoNorm",
+      "cyCombine"
+    ),
+    value = c(
+      basename(CELLS_FILE),
+      COFACTOR,
+      SEED,
+      ANCHOR,
+      n_distinct(cells$batch),
+      length(MARKERS),
+      nrow(cells),
+      CELLS_PER_FILE,
+      as.character(packageVersion("bridgenorm")),
+      as.character(packageVersion("CytoNorm")),
+      as.character(packageVersion("cyCombine"))
+    )
+  )
+  write_csv(settings, file.path(OUT_DIR, "settings.csv"))
+  writeLines(
+    capture.output(sessionInfo()),
+    file.path(OUT_DIR, "sessionInfo.txt")
+  )
+}
+
+write_tables(scores)
+if ("cyCombine" %in% names(arms)) {
+  scores <- bind_rows(
+    mutate(scores, arm = as.character(arm)),
+    run_arms("cyCombine")
+  ) |>
+    mutate(arm = fct(arm, levels = names(arms)))
+  write_csv(scores, file.path(OUT_DIR, "scores.csv"))
+  write_tables(scores)
+}

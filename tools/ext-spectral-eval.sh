@@ -3,16 +3,17 @@
 # Run:     From the package root, with the build under test in a private library:
 #            R CMD INSTALL -l <lib> .
 #            EXT_LIB=<lib> EXT_CELLS_FILE=<prepared .rds> sbatch tools/ext-spectral-eval.sh
-#          The cofactor 6000 sensitivity run is the same command with the _cof6000 table and a new folder:
-#            EXT_LIB=<lib> EXT_CELLS_FILE=<prepared>_cof6000.rds EXT_OUT_DIR=tools/ext-v3/cof6000 sbatch tools/ext-spectral-eval.sh
+#          The cofactor 6000 sensitivity run is the same command with the _cof6000 table (output goes to tools/ext-v3-cof6000):
+#            EXT_LIB=<lib> EXT_CELLS_FILE=<prepared>_cof6000.rds sbatch tools/ext-spectral-eval.sh
 #          Resources are set below (memory and time: see tools/README.md); override with sbatch options.
 # Inputs:  EXT_LIB (private library with bridgenorm), EXT_CELLS_FILE, optional EXT_OUT_DIR (must not exist)
-# Outputs: EXT_OUT_DIR (default tools/ext-v3) with scores.csv, paired_counts.csv, summary.csv, settings.csv,
+# Outputs: EXT_OUT_DIR (default tools/ext-v3, tools/ext-v3-cof6000 for the _cof6000 table) with scores.csv, paired_counts.csv, summary.csv, settings.csv,
 #          sessionInfo.txt; the Slurm log is slurm-<jobid>.out in the submit folder
 #SBATCH -J ext_spectral_eval
 #SBATCH -n 1
 #SBATCH -c 1
-#SBATCH --mem=200G # estimate, see tools/README.md
+# 200 GB is an estimate, see tools/README.md
+#SBATCH --mem=200G
 #SBATCH -t 48:00:00
 set -euo pipefail
 

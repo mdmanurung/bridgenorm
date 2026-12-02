@@ -399,6 +399,27 @@ knitr::kable(caption = "Table 8.7: **Wins per score.** Replicates in which CytoN
 
 CytoNorm has the lower held-out EMD in most replicates. bridgenorm is closer to the truth in about half under the calibrated effect and in more under the global shift. cyCombine loses condition effects unless it is told the condition.
 
+### 8.7.1 Time and memory at scale
+
+We timed each tool on simulated cells with `tools/bench-memory.R` and saved the runs in `scale.csv`. Each run has 15 batches, 24 markers and four cell states, with one bridge sample of 5,000 cells and one study sample per batch. The column `cells_total` counts the study cells, which are the cells passed to `bn_apply()` or `CytoNorm.normalize()`; for cyCombine, which has no apply step, the 75,000 bridge cells join the correction. Every tool used an 8 by 8 map. bridgenorm ran at the `bn_control()` defaults. CytoNorm and cyCombine ran at their package defaults except for the map. Each run used one core (threads were pinned to 1) on an AMD EPYC 7713 node that also ran the other two tools, so the seconds include some contention. `seconds` covers the correction only (fit and apply), and `peak_gb` is the peak resident memory of the whole process, input table included. We ran each size three times and show medians. We ran bridgenorm at 1, 5, 10 and 20 million cells, and CytoNorm and cyCombine at 1 and 5 million. All runs finished.
+
+```{r scale}
+read_data("scale.csv") |>
+  summarise(
+    runs = n(),
+    ok = sum(status == "ok"),
+    seconds = median(seconds),
+    peak_gb = median(peak_gb),
+    .by = c(tool, cells_total)
+  ) |>
+  mutate(cells_total = round(cells_total / 1e6)) |>
+  arrange(cells_total, tool) |>
+  knitr::kable(
+    digits = 1,
+    col.names = c("Tool", "Study cells (millions)", "Runs", "Runs ok", "Median seconds", "Median peak GB")
+  )
+```
+
 ## 8.8 Limits of the simulation
 
 - The bridgenorm author wrote the simulation to bridgenorm's design: one donor in every batch, an anchor without batch effect, and shifts and stretches within populations.

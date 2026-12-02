@@ -11,6 +11,8 @@ website:
     left:
       - text: Home
         file: index.md
+      - text: Quick guide
+        file: vignettes/quickstart.Rmd
       - text: Guide
         file: vignettes/bridgenorm.Rmd
       - text: Chapters
@@ -47,6 +49,8 @@ website:
         file: index.md
       - section: Guide
         contents:
+          - text: "bridgenorm in one page"
+            file: vignettes/quickstart.Rmd
           - text: "1-2 bridgenorm guide"
             file: vignettes/bridgenorm.Rmd
           - text: "3 Checking the bridges"

@@ -11,15 +11,16 @@
 #                      marker. Attributes: cofactor, cap, file_counts (events per file before the cap).
 
 # Knobs ---------------------------------------------------------------------
-RAW_DIR <- "/exports/para-lipg-hpc/mdmanurung/tmp_bn/ext_zenodo/raw"
-OUT_FILE <- "/exports/para-lipg-hpc/mdmanurung/tmp_bn/ext_zenodo/prepared/ext_spectral_cells.rds"
-# The audit example (6000) squeezes the negative populations of these files into one spike. The
-# detector range is 22 bit (4,194,304), 16 times the 262,144 range of conventional cytometers, whose
-# usual cofactor is 150 (CATALYST, Nowicka et al. 2017, doi:10.12688/f1000research.11622.2): 150 * 16 = 2400.
-# The raw negative spread is 450-1500 per marker, so 2400 keeps it near 0.3 asinh units.
+RAW_DIR <- Sys.getenv("EXT_RAW_DIR", "raw") # the downloaded record
+OUT_FILE <- Sys.getenv("EXT_OUT_FILE", "prepared/ext_spectral_cells.rds") # primary table; the sensitivity table adds a suffix
+# Cofactors were chosen empirically from the marker distributions, not from a published value for this
+# instrument. The raw negative spread is about 450-1500 per marker; 2400 maps it to 0.2-0.6 asinh units,
+# while 6000 collapses the negatives into spikes. COFACTOR is the primary table; COFACTOR_SENS is a
+# pre-declared sensitivity table written next to it with the suffix _cof<value>.
 COFACTOR <- 2400
-CAP_FRACTION <- 0.75 # cap = the largest value that keeps this share of files at or above it (decision RC1 rule)
-SEED <- 473 # per-file seed = SEED + file index (RC1 precedent)
+COFACTOR_SENS <- 6000
+CAP_FRACTION <- 0.75 # cap = the largest cap that keeps this share of files at or above it
+SEED <- 473 # per-file seed = SEED + file index
 # Two spellings of one marker in different batches; the file's own marker label is used otherwise.
 MARKER_ALIASES <- c(PFN = "Perforin", HLADR = "HLA-DR")
 
@@ -28,7 +29,12 @@ suppressPackageStartupMessages({
   library(flowCore)
   library(tidyverse)
 })
-stopifnot("output file already exists" = !file.exists(OUT_FILE))
+OUT_SENS <- str_replace(
+  OUT_FILE,
+  "\\.rds$",
+  str_c("_cof", COFACTOR_SENS, ".rds")
+)
+stopifnot("output file already exists" = !file.exists(c(OUT_FILE, OUT_SENS)))
 dir.create(dirname(OUT_FILE), recursive = TRUE, showWarnings = FALSE)
 
 # Sample sheet --------------------------------------------------------------
@@ -75,7 +81,7 @@ read_one <- function(i) {
     batch = sheet$batch[[i]],
     reference_id = sheet$control[[i]],
     aliquot = NA_character_,
-    as_tibble(asinh(x[keep, , drop = FALSE] / COFACTOR))
+    as_tibble(x[keep, , drop = FALSE]) # raw values; asinh is applied below
   )
 }
 cells <- map(seq_len(nrow(sheet)), read_one)
@@ -92,10 +98,18 @@ cells <- cells |>
     select(d, sample_id, batch, reference_id, aliquot, all_of(sort(shared)))
   }) |>
   list_rbind()
-attr(cells, "cofactor") <- COFACTOR
-attr(cells, "cap") <- CAP
-attr(cells, "file_counts") <- select(sheet, file, n_events)
-saveRDS(cells, OUT_FILE)
+
+# One table per cofactor
+save_table <- function(cofactor, file) {
+  out <- cells |>
+    mutate(across(all_of(shared), \(x) asinh(x / cofactor)))
+  attr(out, "cofactor") <- cofactor
+  attr(out, "cap") <- CAP
+  attr(out, "file_counts") <- select(sheet, file, n_events)
+  saveRDS(out, file)
+}
+save_table(COFACTOR, OUT_FILE)
+save_table(COFACTOR_SENS, OUT_SENS)
 
 # Report --------------------------------------------------------------------
 cat(

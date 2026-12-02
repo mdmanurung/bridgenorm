@@ -21,3 +21,5 @@ plans/
 src/*.o
 src/*.so
 src/*.dll
+# Lockbox task results (scratch; the combined scores live in tools/sim-v3/lockbox/)
+tools/sim-v3/lockbox_run/

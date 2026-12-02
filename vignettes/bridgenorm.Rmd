@@ -55,7 +55,7 @@ knitr::include_graphics("../man/figures/schematic-guide.svg")
 
 ## 1.1 Input data
 
-The package takes one row per cell and one numeric column per marker. The benchmarks behind the default settings covered conventional and spectral flow cytometry only, and mass cytometry is untested.
+The package takes one row per cell and one numeric column per marker. The benchmarks behind the default settings covered conventional and spectral flow cytometry only, and mass cytometry is tested only as a smoke test on three plates of 1,000 cells per file (chapter 8, section 8.8), where bridgenorm lowered the EMD least of the tools tested; not validated.
 
 bridgenorm does not transform, compensate, unmix or gate. We assume that you did this, and that every cell in the table is one you want to correct. The argument `transform` of `bn_fit()` only records your scale, for example `list(name = "asinh", cofactor = 5)`, and a warning appears if more than 1% of the cells of a marker lie above 100 in absolute value.
 
@@ -129,7 +129,7 @@ Chapters 3 to 8 follow the Contents list. Each opens with what you will learn, t
 
 ## 1.4 Other methods not covered in this guide
 
-We do not cover three topics. A batch without a bridge stays raw, and chapter 8 describes tools that learn from study samples instead, with their risks. Mass cytometry was not benchmarked. The Shiny app of `bn_explore()` needs an interactive session, so chapter 4 describes it but does not run it.
+We do not cover three topics. A batch without a bridge stays raw, and chapter 8 describes tools that learn from study samples instead, with their risks. Mass cytometry was only smoke-tested (chapter 8, section 8.8) and is not validated. The Shiny app of `bn_explore()` needs an interactive session, so chapter 4 describes it but does not run it.
 
 # 2 Let's get started
 

@@ -12,7 +12,7 @@ Do not use it when:
 
 - a batch has no bridge sample or shares no donor with the anchor. It stays raw. Methods that learn from study samples, such as cyCombine, can correct it but may remove biology.
 - the bridge material drifts over time. bridgenorm reads the drift as batch effect and subtracts it from every study sample.
-- you work with mass cytometry, which is untested.
+- you work with mass cytometry, which is tested only as a smoke test on three plates of 1,000 cells per file (section 8.8), where bridgenorm lowered the EMD least of the tools tested; not validated.
 
 ## Install
 

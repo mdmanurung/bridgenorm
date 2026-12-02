@@ -682,12 +682,19 @@ if (args[[1]] == "combine") {
 }
 
 # Check ------------------------------------------------------------------------
-# Legacy rerun against the stored comparison: the old arms and columns must agree within 5e-16 (CSV rounding).
+# Legacy rerun against the stored comparison, for the 3 scores of every old arm. Tolerance: relative 1e-13. The first
+# rerun (2026-12-02, 120 tasks) differed from the stored scores by at most 1.23e-15 absolute and 2.1e-14 relative
+# (16 of 3600 values above 5e-16 absolute, 14 tasks, cyCombine arms and one bridgenorm_k300_quantile row). Not the
+# code: the 2026-11-30 build and the current build give bitwise equal scores for task 94. Not CPU alone: task 94 is
+# bitwise equal on Xeon E5-2690 v4 (twice) and EPYC 7713, but task 33 differs by 4.4e-16 between those two CPUs and
+# a Xeon Gold 6252. The stored run's CPU and libraries are unknown, so the gap is read as floating-point noise of the
+# environment. The check prints the observed maxima so a larger drift shows.
 
 if (args[[1]] == "check") {
   suppressPackageStartupMessages(library(tidyverse))
   keys <- c("batch_effect", "design", "sim_seed", "som_seed", "method")
   values <- c("heldout_emd", "effect", "rmse_truth")
+  rel_tol <- 1e-13
   stored <- read_csv(
     "vignettes/compare-data/scores.csv",
     show_col_types = FALSE
@@ -700,34 +707,24 @@ if (args[[1]] == "check") {
     suffix = c("_stored", "_rerun"),
     relationship = "one-to-one"
   )
-  diffs <- both |>
-    summarise(
-      across(
-        all_of(paste0(values, "_stored")),
-        \(x) {
-          rerun_col <- both[[sub("_stored$", "_rerun", cur_column())]]
-          # a NA in both files is equal
-          max(abs(x - rerun_col), na.rm = TRUE)
-        }
-      ),
-      n_na_mismatch = sum(
-        is.na(heldout_emd_stored) != is.na(heldout_emd_rerun) |
-          is.na(effect_stored) != is.na(effect_rerun) |
-          is.na(rmse_truth_stored) != is.na(rmse_truth_rerun)
-      )
+  diffs <- map(values, \(v) {
+    a <- both[[paste0(v, "_stored")]]
+    b <- both[[paste0(v, "_rerun")]]
+    tibble(
+      score = v,
+      rows = length(a),
+      max_abs_diff = max(abs(a - b), na.rm = TRUE),
+      max_rel_diff = max(if_else(a == b, 0, abs(a - b) / abs(a)), na.rm = TRUE),
+      rows_above_5e16 = sum(abs(a - b) > 5e-16, na.rm = TRUE),
+      na_mismatch = sum(is.na(a) != is.na(b))
     )
-  message(
-    "stored rows: ",
-    nrow(stored),
-    "; rerun rows: ",
-    nrow(rerun),
-    "; matched: ",
-    nrow(both)
-  )
+  }) |>
+    list_rbind()
   print(diffs)
   stopifnot(
     "all stored rows matched" = nrow(both) == nrow(stored),
-    "differences within 5e-16" = all(diffs <= 5e-16)
+    "NA pattern equal" = all(diffs$na_mismatch == 0),
+    "relative differences within 1e-13" = all(diffs$max_rel_diff <= rel_tol)
   )
 }
 

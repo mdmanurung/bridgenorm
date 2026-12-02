@@ -1,4 +1,4 @@
-"score","rows","max_abs_diff","rows_above_5e16","na_mismatch"
-"heldout_emd",1200,1.22818422099158e-15,5,0
+"score","rows","max_abs_diff","rows_above_5e16","na_mismatch",note
+"heldout_emd",1200,1.22818422099158e-15,5,0,"Legacy rerun vs stored scores.csv, 1200 rows per score. Gap is floating-point noise: max 1.23e-15 absolute, 2.1e-14 relative; check tolerance is relative 1e-13. Not a code change (2026-11-30 and current builds equal bitwise on task 94); partly CPU-dependent (task 33 differs 4.4e-16 between Xeon E5-2690 v4 or EPYC 7713 and Xeon Gold 6252); stored run CPU unknown."
 "effect",1200,1.22124532708767e-15,11,0
 "rmse_truth",1200,4.9960036108132e-16,0,0

@@ -1,0 +1,4 @@
+"score","rows","max_abs_diff","rows_above_5e16","na_mismatch"
+"heldout_emd",1200,1.22818422099158e-15,5,0
+"effect",1200,1.22124532708767e-15,11,0
+"rmse_truth",1200,4.9960036108132e-16,0,0

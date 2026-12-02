@@ -1,0 +1,6 @@
+scenario,n_pairs,emd_cytonorm_lower,rmse_cytonorm_lower,effect_error_cytonorm_lower
+global_balanced_8,10,10,1,4
+global_confounded_8,10,10,1,6
+calibrated_balanced_8,10,10,5,5
+calibrated_confounded_8,10,10,5,4
+calibrated_balanced_24,10,8,0,4

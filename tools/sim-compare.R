@@ -1,19 +1,28 @@
 # Purpose: Simulated comparison of bridgenorm with CytoNorm and cyCombine for the "Compare with CytoNorm and
 #          cyCombine" article. The design and the batch-effect sizes are set to realistic values (numbers below);
-#          no data are used. Four scenarios (batch effect global only, or
+#          no data are used (the v3 24-population scenario reads Samusik_01 population means, see below). Four scenarios (batch effect global only, or
 #          global plus cell-state-specific shift and scale) x (condition balanced within batch, or confounded with
 #          batch), 10 simulation seeds x 3 SOM seeds each. A task is one scenario x simulation seed x SOM seed
 #          (120 tasks); the data depend on the simulation seed only, the methods on the SOM seed.
-# Run:     Rscript tools/sim-compare.R run <task> <tmp_dir>   task 1-120, e.g. as a job array
+#          Benchmark v3 (seed sets "dev", "sensitivity", "lockbox") adds a fifth scenario with 24 populations
+#          (calibrated, balanced; tools/sim-v3/samusik24.csv from tools/sim-samusik24.R), the arm CytoNorm_default
+#          (CytoNorm 2.0.10 defaults: 15x15 grid, 10 metaclusters, 99 quantiles) and the column emd_excess (held-out
+#          EMD minus the oracle arm of the same task). Seeds are frozen in SEED_SETS; the old set "legacy" runs the
+#          old four scenarios and old arms only and must reproduce vignettes/compare-data/scores.csv.
+# Run:     Rscript tools/sim-compare.R run <task> <tmp_dir> [set]   task 1-120 (legacy, the default set), 1-50
+#          (dev, sensitivity), 1-150 (lockbox, one read only), e.g. as a job array
 #          Rscript tools/sim-compare.R run <task> <tmp_dir> repro   task 1-12: simulation seed 1-3 with SOM seed
 #                                                                   equal to it
-#          Rscript tools/sim-compare.R combine <tmp_dir> [out_dir]  merge the task results (default OUT below)
+#          Rscript tools/sim-compare.R combine <tmp_dir> <out_dir> [set]   merge the task results into a new folder
+#          Rscript tools/sim-compare.R check <out_dir>        legacy scores against vignettes/compare-data/
+#          Rscript tools/sim-compare.R summarise <out_dir>    summary.csv: means and paired counts per scenario
 #          (package root; needs bridgenorm, kohonen, CytoNorm, flowCore, cyCombine)
-# Inputs:  none (simulated)
+# Inputs:  tools/sim-v3/samusik24.csv (24-population scenario only)
 # Outputs (OUT, default vignettes/compare-data/):
 #   scores.csv        batch_effect, design, sim_seed, som_seed, method, heldout_emd (held-out bridge aliquot: worst
 #                     batch pair, median over markers), effect (estimated condition effect), effect_true,
-#                     rmse_truth (study cells, all markers, to the simulated values without batch effect)
+#                     rmse_truth (study cells, all markers, to the simulated values without batch effect); the
+#                     v3 sets add populations (8 or 24), emd_excess and apply_retries (CytoNorm apply repeats)
 #   densities.csv     batch_effect, design, method, batch, value: the effect marker in effect-population cells of
 #                     the held-out bridge aliquot, simulation seed 1, first SOM seed, 300 cells for 4 batches
 #   settings.csv      setting, value
@@ -24,8 +33,16 @@ suppressPackageStartupMessages({
 })
 
 # Parameters -------------------------------------------------------------------
-SIM_SEEDS <- 1:10 # simulated data sets per scenario
-SOM_SEEDS <- 473:475 # SOM seed of every method, crossed with the simulation seeds
+# Seed sets. legacy: the published comparison (4 scenarios, 10 x 3 seeds). v3 sets, frozen 2026-12-02 (decision PB2;
+# the SOM seed 473 is the package evaluation default, D RP7): dev 401-410 is for building, sensitivity 411-420
+# for the bridge-size and noise sweeps, lockbox 501-530 is read once per candidate, never for tuning.
+SEED_SETS <- list(
+  legacy = list(sim = 1:10, som = 473:475, v3 = FALSE),
+  dev = list(sim = 401:410, som = 473L, v3 = TRUE),
+  sensitivity = list(sim = 411:420, som = 473L, v3 = TRUE),
+  lockbox = list(sim = 501:530, som = 473L, v3 = TRUE)
+)
+CYN_RETRIES <- 6 # CytoNorm.normalize sometimes returns uninitialised rows (D OP18); repeat the apply up to this often
 N_BATCHES <- 15
 BATCHES <- sprintf("b%02d", seq_len(N_BATCHES)) # b01 = anchor, no batch effect
 N_REF <- 3 # bridge aliquots per batch; ref1 and ref2 fit, ref3 held out
@@ -54,7 +71,7 @@ CALIBRATION <- list(
   sd_c = c(q25 = 0.090, q50 = 0.100, q75 = 0.137),
   sd_s = c(q25 = 0.218, q50 = 0.236, q75 = 0.326) # includes node sampling noise: an upper estimate
 )
-EFFECT_POP <- "P3"
+EFFECT_POP <- "P3" # 8-population scenario; the 24-population scenario uses its third population, "P03"
 EFFECT_MARKER <- "M05"
 EFFECT_SIZE <- 0.4 # cases minus controls
 CASES <- list(
@@ -62,6 +79,8 @@ CASES <- list(
   confounded = round(seq(1, 11, length.out = N_BATCHES))
 ) # cases per batch, of N_STUDY
 GRID <- c(8, 8) # all three methods
+GRID_CYN_DEFAULT <- c(15, 15) # CytoNorm_default: the package default grid (D R3b6)
+POP24_FILE <- "tools/sim-v3/samusik24.csv"
 # CytoNorm.train defaults (CytoNorm 2.0.10) except the grid: nCells 1e6, nClus 10, scale FALSE.
 CYN_FLOWSOM <- list(
   nCells = 1e6,
@@ -74,6 +93,26 @@ OUT <- "vignettes/compare-data"
 
 args <- commandArgs(trailingOnly = TRUE)
 stopifnot("calibration filled" = !anyNA(CALIBRATION$sd_s))
+# The set is the 4th argument of run, the 4th of combine; "repro" is the legacy set with one SOM seed per simulation seed
+set_name <- if (args[[1]] == "run") {
+  if (length(args) >= 4) args[[4]] else "legacy"
+} else if (args[[1]] == "combine") {
+  if (length(args) >= 4) args[[4]] else "legacy"
+} else {
+  "legacy"
+}
+seeds <- SEED_SETS[[sub("^repro$", "legacy", set_name)]]
+stopifnot("unknown seed set" = !is.null(seeds))
+if (set_name == "lockbox") {
+  stopifnot(
+    "the lockbox is read once per candidate: set BN_LOCKBOX=read-once to run it" = identical(
+      Sys.getenv("BN_LOCKBOX"),
+      "read-once"
+    )
+  )
+}
+SIM_SEEDS <- seeds$sim
+SOM_SEEDS <- seeds$som
 scenarios <- expand.grid(
   som_seed = SOM_SEEDS,
   sim_seed = SIM_SEEDS,
@@ -81,13 +120,21 @@ scenarios <- expand.grid(
   batch_effect = c("global", "calibrated"),
   stringsAsFactors = FALSE
 )
+scenarios$populations <- 8L
+if (seeds$v3) {
+  # v3: the four old scenarios plus the 24-population scenario (calibrated, balanced), one SOM seed
+  many <- scenarios[
+    scenarios$batch_effect == "calibrated" & scenarios$design == "balanced",
+  ]
+  many$populations <- 24L
+  scenarios <- rbind(scenarios, many)
+}
 # One seed for the simulation and the methods (repro mode)
-repro <- unique(transform(
-  scenarios[scenarios$sim_seed %in% 1:3, ],
-  som_seed = sim_seed
-))
-if (length(args) >= 4 && args[[4]] == "repro") {
-  scenarios <- repro
+if (set_name == "repro") {
+  scenarios <- unique(transform(
+    scenarios[scenarios$sim_seed %in% 1:3, ],
+    som_seed = sim_seed
+  ))
 }
 
 # Simulation -------------------------------------------------------------------
@@ -96,18 +143,44 @@ if (length(args) >= 4 && args[[4]] == "repro") {
 # effect: "global" = one shift per batch and marker; "calibrated" = that shift plus a shift and a log-scale change
 # per batch, population and marker. The anchor has no batch effect.
 
+# Population set: names, proportions, means (NULL = drawn per seed as before) and the effect population.
+pop_set <- function(populations) {
+  if (populations == 8) {
+    return(list(
+      names = POPS,
+      props = POP_PROPS,
+      means = NULL,
+      effect_pop = EFFECT_POP
+    ))
+  }
+  tab <- read.csv(POP24_FILE, check.names = FALSE)
+  means <- as.matrix(tab[MARKERS])
+  dimnames(means) <- list(tab$population, MARKERS)
+  list(
+    names = tab$population,
+    props = setNames(tab$proportion, tab$population),
+    means = means,
+    effect_pop = tab$population[[3]]
+  )
+}
 draw_sd <- function(q, n) {
   exp(rnorm(n, log(q[["q50"]]), (log(q[["q75"]]) - log(q[["q25"]])) / 1.349))
 }
-simulate <- function(seed, batch_effect, design) {
+simulate <- function(seed, batch_effect, design, pops = pop_set(8)) {
   set.seed(seed)
+  POPS <- pops$names
+  POP_PROPS <- pops$props
   n_pop <- length(POPS)
-  means <- matrix(
-    runif(n_pop * N_MARKERS, 0.5, 4),
-    n_pop,
-    N_MARKERS,
-    dimnames = list(POPS, MARKERS)
-  )
+  means <- if (is.null(pops$means)) {
+    matrix(
+      runif(n_pop * N_MARKERS, 0.5, 4),
+      n_pop,
+      N_MARKERS,
+      dimnames = list(POPS, MARKERS)
+    )
+  } else {
+    pops$means
+  }
   sd_a <- draw_sd(CALIBRATION$sd_a, N_MARKERS)
   sd_c <- draw_sd(CALIBRATION$sd_c, N_MARKERS)
   sd_s <- draw_sd(CALIBRATION$sd_s, N_MARKERS)
@@ -172,7 +245,7 @@ simulate <- function(seed, batch_effect, design) {
       truth <- centre +
         matrix(rnorm(N_CELLS * N_MARKERS, 0, POP_SD), N_CELLS, N_MARKERS)
       if (identical(samples[[b]]$condition[[i]], "case")) {
-        hit <- k == match(EFFECT_POP, POPS)
+        hit <- k == match(pops$effect_pop, POPS)
         truth[hit, EFFECT_MARKER] <- truth[hit, EFFECT_MARKER] + EFFECT_SIZE
       }
       observed <- centre +
@@ -193,7 +266,8 @@ simulate <- function(seed, batch_effect, design) {
   list(
     samples = do.call(rbind, samples),
     cells = cells,
-    truth = do.call(rbind, truths)
+    truth = do.call(rbind, truths),
+    effect_pop = pops$effect_pop
   )
 }
 
@@ -201,7 +275,7 @@ simulate <- function(seed, batch_effect, design) {
 # Every method returns a cell x marker matrix in input row order. bridgenorm and CytoNorm fit on ref1 and ref2
 # (ref3 held out); cyCombine has no apply step and corrects all cells in sample, as designed.
 
-run_methods <- function(sim, som_seed) {
+run_methods <- function(sim, som_seed, v3 = FALSE) {
   s <- sim$samples
   x <- sim$cells
   fit_samples <- s[c("sample_id", "batch", "reference_id", "aliquot")]
@@ -258,8 +332,18 @@ run_methods <- function(sim, som_seed) {
   # CytoNorm: the package default goal ("mean" of the batches) is the main arm; CytoNorm_anchor sets goal to the
   # anchor batch label, so every cluster maps to the anchor's quantiles, like bridgenorm. A fresh folder per
   # run: CytoNorm.train() reuses a FlowSOM model it finds in outputDir (recompute = FALSE).
+  # v3 adds CytoNorm_default: every CytoNorm.train default (15x15 grid, nClus 10, nQ 99, goal "mean", nCells 1e6).
   ids <- unique(x$sample_id)
   cyn_goal <- c(CytoNorm = "mean", CytoNorm_anchor = BATCHES[[1]])
+  cyn_flowsom <- list(CytoNorm = CYN_FLOWSOM, CytoNorm_anchor = CYN_FLOWSOM)
+  if (v3) {
+    cyn_goal[["CytoNorm_default"]] <- "mean"
+    cyn_flowsom[["CytoNorm_default"]] <- modifyList(
+      CYN_FLOWSOM,
+      list(xdim = GRID_CYN_DEFAULT[[1]], ydim = GRID_CYN_DEFAULT[[2]])
+    )
+  }
+  retries <- setNames(integer(0), character(0))
   for (arm in names(cyn_goal)) {
     out_dir <- tempfile("cytonorm_")
     cyn <- CytoNorm::CytoNorm.train(
@@ -268,25 +352,42 @@ run_methods <- function(sim, som_seed) {
       channels = MARKERS,
       transformList = NULL,
       outputDir = out_dir,
-      FlowSOM.params = CYN_FLOWSOM,
+      FlowSOM.params = cyn_flowsom[[arm]],
       normParams = list(nQ = 99, goal = cyn_goal[[arm]]),
       seed = som_seed
     )
-    normed <- CytoNorm::CytoNorm.normalize(
-      cyn,
-      files = to_fs(ids),
-      labels = s$batch[match(ids, s$sample_id)],
-      transformList = NULL,
-      transformList.reverse = NULL,
-      outputDir = out_dir,
-      write = FALSE
-    )
-    cyn_x <- out$uncorrected
-    for (k in seq_along(ids)) {
-      rows <- x$sample_id == ids[[k]]
-      stopifnot("CytoNorm keeps cell counts" = nrow(normed[[k]]) == sum(rows))
-      cyn_x[rows, ] <- flowCore::exprs(normed[[k]])[, MARKERS]
+    # The apply sometimes returns uninitialised rows (1e23, NaN; D OP18). A garbage row can also be small, so a
+    # result counts as clean only if it is finite, under 1e3 and identical to a second apply; else repeat.
+    apply_once <- function() {
+      normed <- CytoNorm::CytoNorm.normalize(
+        cyn,
+        files = to_fs(ids),
+        labels = s$batch[match(ids, s$sample_id)],
+        transformList = NULL,
+        transformList.reverse = NULL,
+        outputDir = out_dir,
+        write = FALSE
+      )
+      cyn_x <- out$uncorrected
+      for (k in seq_along(ids)) {
+        rows <- x$sample_id == ids[[k]]
+        stopifnot("CytoNorm keeps cell counts" = nrow(normed[[k]]) == sum(rows))
+        cyn_x[rows, ] <- flowCore::exprs(normed[[k]])[, MARKERS]
+      }
+      cyn_x
     }
+    clean <- FALSE
+    for (attempt in 0:CYN_RETRIES) {
+      cyn_x <- apply_once()
+      clean <- all(is.finite(cyn_x)) &&
+        max(abs(cyn_x)) < 1e3 &&
+        identical(cyn_x, apply_once())
+      if (clean) {
+        break
+      }
+    }
+    stopifnot("CytoNorm apply is clean within the retries" = clean)
+    retries[[arm]] <- attempt
     out[[arm]] <- cyn_x
   }
 
@@ -323,13 +424,14 @@ run_methods <- function(sim, som_seed) {
   }
   # oracle: the simulated values without batch effect, the floor of every metric
   out$oracle <- sim$truth
+  attr(out, "apply_retries") <- retries
   out
 }
 
 # Metrics ----------------------------------------------------------------------
 # Held-out EMD: 1D Wasserstein distance (mean absolute quantile difference, 99 probabilities) of the ref3
 # aliquot between every batch pair, per marker; worst pair, then median over markers. Effect: per-sample median
-# of EFFECT_MARKER in EFFECT_POP cells (true labels), mean of cases minus mean of controls, no batch term.
+# of EFFECT_MARKER in the effect population (true labels), mean of cases minus mean of controls, no batch term.
 # rmse_truth: root mean squared difference to the simulated values without batch effect, over all study cells
 # and markers (0 for the oracle; it also counts a shift of the whole scale, such as CytoNorm's mean goal).
 
@@ -355,7 +457,7 @@ score <- function(sim, corrected) {
     }))
   })
   study <- s[!is.na(s$condition), ]
-  in_pop <- x$pop == EFFECT_POP
+  in_pop <- x$pop == sim$effect_pop
   # na.rm: cyCombine returns NA for a few cells per run (3 of 1,125,000 in one checked run)
   med <- sapply(study$sample_id, function(id) {
     median(corrected[in_pop & x$sample_id == id, EFFECT_MARKER], na.rm = TRUE)
@@ -376,8 +478,14 @@ if (args[[1]] == "run") {
   task <- as.integer(args[[2]])
   tmp <- args[[3]]
   sc <- scenarios[task, ]
-  sim <- simulate(sc$sim_seed, sc$batch_effect, sc$design)
-  corrected <- run_methods(sim, sc$som_seed)
+  sim <- simulate(
+    sc$sim_seed,
+    sc$batch_effect,
+    sc$design,
+    pop_set(sc$populations)
+  )
+  corrected <- run_methods(sim, sc$som_seed, v3 = seeds$v3)
+  retries <- attr(corrected, "apply_retries")
   scores <- do.call(
     rbind,
     lapply(names(corrected), function(m) {
@@ -392,12 +500,17 @@ if (args[[1]] == "run") {
         heldout_emd = v[["heldout_emd"]],
         effect = v[["effect"]],
         effect_true = EFFECT_SIZE,
-        rmse_truth = v[["rmse_truth"]]
+        rmse_truth = v[["rmse_truth"]],
+        populations = sc$populations,
+        apply_retries = if (m %in% names(retries)) retries[[m]] else 0L
       )
     })
   )
+  # Oracle floor: held-out EMD as excess over the oracle arm of the same task
+  scores$emd_excess <- scores$heldout_emd -
+    scores$heldout_emd[scores$method == "oracle"]
   densities <- NULL
-  if (sc$sim_seed == 1 && sc$som_seed == SOM_SEEDS[[1]]) {
+  if (!seeds$v3 && sc$sim_seed == 1 && sc$som_seed == SOM_SEEDS[[1]]) {
     x <- sim$cells
     shown <- BATCHES[c(1, 5, 10, 15)]
     rows <- which(
@@ -448,78 +561,218 @@ if (args[[1]] == "combine") {
     file.path(OUT, "scores.csv"),
     row.names = FALSE
   )
-  write.csv(
-    do.call(rbind, lapply(parts, `[[`, "densities")),
-    file.path(OUT, "densities.csv"),
-    row.names = FALSE
-  )
-  write.csv(
-    data.frame(
-      setting = c(
-        "simulation seeds",
-        "SOM seeds",
-        "batches",
-        "bridge aliquots per batch",
-        "study samples per batch",
-        "cells per sample",
-        "markers",
-        "populations",
-        "effect",
-        "cases per batch (balanced)",
-        "cases per batch (confounded)",
-        "global shift SD per marker (median)",
-        "state-specific shift SD per marker (median)",
-        "log scale SD per marker (median)",
-        "SOM grid (all methods)",
-        "bridgenorm",
-        "CytoNorm",
-        "cyCombine"
+  if (!seeds$v3) {
+    write.csv(
+      do.call(rbind, lapply(parts, `[[`, "densities")),
+      file.path(OUT, "densities.csv"),
+      row.names = FALSE
+    )
+  }
+  settings <- data.frame(
+    setting = c(
+      "simulation seeds",
+      "SOM seeds",
+      "batches",
+      "bridge aliquots per batch",
+      "study samples per batch",
+      "cells per sample",
+      "markers",
+      "populations",
+      "effect",
+      "cases per batch (balanced)",
+      "cases per batch (confounded)",
+      "global shift SD per marker (median)",
+      "state-specific shift SD per marker (median)",
+      "log scale SD per marker (median)",
+      "SOM grid (all methods)",
+      "bridgenorm",
+      "CytoNorm",
+      "cyCombine"
+    ),
+    value = c(
+      paste(SIM_SEEDS, collapse = ", "),
+      paste(SOM_SEEDS, collapse = ", "),
+      N_BATCHES,
+      sprintf("%d (2 fit, 1 held out)", N_REF),
+      N_STUDY,
+      N_CELLS,
+      N_MARKERS,
+      length(POPS),
+      sprintf(
+        "+%.1f on %s in population %s",
+        EFFECT_SIZE,
+        EFFECT_MARKER,
+        EFFECT_POP
       ),
-      value = c(
-        paste(SIM_SEEDS, collapse = ", "),
-        paste(SOM_SEEDS, collapse = ", "),
-        N_BATCHES,
-        sprintf("%d (2 fit, 1 held out)", N_REF),
-        N_STUDY,
-        N_CELLS,
-        N_MARKERS,
-        length(POPS),
-        sprintf(
-          "+%.1f on %s in population %s",
-          EFFECT_SIZE,
-          EFFECT_MARKER,
-          EFFECT_POP
+      paste(CASES$balanced, collapse = ", "),
+      paste(CASES$confounded, collapse = ", "),
+      CALIBRATION$sd_a[["q50"]],
+      CALIBRATION$sd_c[["q50"]],
+      CALIBRATION$sd_s[["q50"]],
+      paste(GRID, collapse = "x"),
+      sprintf(
+        "bridgenorm %s, defaults, all markers used for clustering",
+        packageVersion("bridgenorm")
+      ),
+      sprintf(
+        "CytoNorm %s, FlowSOM %s; defaults except the grid; CytoNorm_anchor sets normParams goal to %s",
+        packageVersion("CytoNorm"),
+        paste(
+          names(CYN_FLOWSOM),
+          vapply(CYN_FLOWSOM, format, ""),
+          sep = " = ",
+          collapse = ", "
         ),
-        paste(CASES$balanced, collapse = ", "),
-        paste(CASES$confounded, collapse = ", "),
-        CALIBRATION$sd_a[["q50"]],
-        CALIBRATION$sd_c[["q50"]],
-        CALIBRATION$sd_s[["q50"]],
-        paste(GRID, collapse = "x"),
-        sprintf(
-          "bridgenorm %s, defaults, all markers used for clustering",
-          packageVersion("bridgenorm")
+        BATCHES[[1]]
+      ),
+      sprintf(
+        paste(
+          "cyCombine %s, defaults (8x8); run twice: no covariate, and the true condition as covariate"
         ),
-        sprintf(
-          "CytoNorm %s, FlowSOM %s; defaults except the grid; CytoNorm_anchor sets normParams goal to %s",
-          packageVersion("CytoNorm"),
-          paste(
-            names(CYN_FLOWSOM),
-            vapply(CYN_FLOWSOM, format, ""),
-            sep = " = ",
-            collapse = ", "
+        packageVersion("cyCombine")
+      )
+    )
+  )
+  if (seeds$v3) {
+    # each row names the scenarios it holds for
+    settings$setting[
+      settings$setting == "populations"
+    ] <- "populations (scenarios 1-4)"
+    settings$setting[settings$setting == "effect"] <- "effect (scenarios 1-4)"
+    settings$setting[
+      settings$setting == "SOM grid (all methods)"
+    ] <- "SOM grid (all arms except CytoNorm_default, all scenarios)"
+    settings <- rbind(
+      settings,
+      data.frame(
+        setting = c(
+          "seed set",
+          "scenarios",
+          "24-population scenario",
+          "CytoNorm_default",
+          "oracle floor",
+          "populations (scenario 5)",
+          "effect (scenario 5)"
+        ),
+        value = c(
+          sprintf(
+            "%s: simulation seeds %s, SOM seed %s",
+            set_name,
+            paste(range(SIM_SEEDS), collapse = "-"),
+            paste(SOM_SEEDS, collapse = ", ")
           ),
-          BATCHES[[1]]
-        ),
-        sprintf(
-          paste(
-            "cyCombine %s, defaults (8x8); run twice: no covariate, and the true condition as covariate"
+          "global/calibrated x balanced/confounded with 8 populations, plus calibrated/balanced with 24 populations",
+          sprintf(
+            "means and proportions of the 24 gated populations of Samusik_01 (%s, built by tools/sim-samusik24.R); effect in the third",
+            POP24_FILE
           ),
-          packageVersion("cyCombine")
+          sprintf(
+            "CytoNorm %s defaults: FlowSOM %s, nClus 10, nQ 99, goal mean, nCells 1e+06, scale FALSE",
+            packageVersion("CytoNorm"),
+            paste(GRID_CYN_DEFAULT, collapse = "x")
+          ),
+          "emd_excess = held-out EMD minus the oracle arm of the same task",
+          "24",
+          "+0.4 on M05 in population P03"
         )
       )
-    ),
-    file.path(OUT, "settings.csv"),
-    row.names = FALSE
+    )
+  }
+  write.csv(settings, file.path(OUT, "settings.csv"), row.names = FALSE)
+}
+
+# Check ------------------------------------------------------------------------
+# Legacy rerun against the stored comparison, for the 3 scores of every old arm. Tolerance: relative 1e-13. The first
+# rerun (2026-12-02, 120 tasks) differed from the stored scores by at most 1.23e-15 absolute and 2.1e-14 relative
+# (16 of 3600 values above 5e-16 absolute, 14 tasks, cyCombine arms and one bridgenorm_k300_quantile row). Not the
+# code: the 2026-11-30 build and the current build give bitwise equal scores for task 94. Not CPU alone: task 94 is
+# bitwise equal on Xeon E5-2690 v4 (twice) and EPYC 7713, but task 33 differs by 4.4e-16 between those two CPUs and
+# a Xeon Gold 6252. The stored run's CPU and libraries are unknown, so the gap is read as floating-point noise of the
+# environment. The check prints the observed maxima so a larger drift shows.
+
+if (args[[1]] == "check") {
+  suppressPackageStartupMessages(library(tidyverse))
+  keys <- c("batch_effect", "design", "sim_seed", "som_seed", "method")
+  values <- c("heldout_emd", "effect", "rmse_truth")
+  rel_tol <- 1e-13
+  stored <- read_csv(
+    "vignettes/compare-data/scores.csv",
+    show_col_types = FALSE
   )
+  rerun <- read_csv(file.path(args[[2]], "scores.csv"), show_col_types = FALSE)
+  both <- inner_join(
+    stored,
+    rerun,
+    by = keys,
+    suffix = c("_stored", "_rerun"),
+    relationship = "one-to-one"
+  )
+  diffs <- map(values, \(v) {
+    a <- both[[paste0(v, "_stored")]]
+    b <- both[[paste0(v, "_rerun")]]
+    tibble(
+      score = v,
+      rows = length(a),
+      max_abs_diff = max(abs(a - b), na.rm = TRUE),
+      max_rel_diff = max(if_else(a == b, 0, abs(a - b) / abs(a)), na.rm = TRUE),
+      rows_above_5e16 = sum(abs(a - b) > 5e-16, na.rm = TRUE),
+      na_mismatch = sum(is.na(a) != is.na(b))
+    )
+  }) |>
+    list_rbind()
+  print(diffs)
+  stopifnot(
+    "all stored rows matched" = nrow(both) == nrow(stored),
+    "NA pattern equal" = all(diffs$na_mismatch == 0),
+    "relative differences within 1e-13" = all(diffs$max_rel_diff <= rel_tol)
+  )
+}
+
+# Summarise --------------------------------------------------------------------
+# summary.csv: per scenario and arm, means of the three scores and emd_excess; and paired counts of
+# CytoNorm_default against bridgenorm (replicates in which CytoNorm_default is lower, out of the simulation seeds).
+
+if (args[[1]] == "summarise") {
+  suppressPackageStartupMessages(library(tidyverse))
+  scores <- read_csv(
+    file.path(args[[2]], "scores.csv"),
+    show_col_types = FALSE
+  ) |>
+    mutate(
+      scenario = str_c(batch_effect, design, populations, sep = "_"),
+      effect_error = abs(effect - effect_true)
+    )
+  means <- scores |>
+    summarise(
+      n = n(),
+      across(c(heldout_emd, emd_excess, rmse_truth, effect_error), \(x) {
+        mean(x, na.rm = TRUE)
+      }),
+      .by = c(scenario, method)
+    )
+  # CytoNorm_default vs bridgenorm: pair by simulation seed (one SOM seed in v3 sets)
+  wide <- scores |>
+    filter(method %in% c("CytoNorm_default", "bridgenorm")) |>
+    pivot_wider(
+      id_cols = c(scenario, sim_seed, som_seed),
+      names_from = method,
+      values_from = c(heldout_emd, rmse_truth, effect_error)
+    )
+  counts <- wide |>
+    summarise(
+      n_pairs = n(),
+      emd_cytonorm_lower = sum(
+        heldout_emd_CytoNorm_default < heldout_emd_bridgenorm
+      ),
+      rmse_cytonorm_lower = sum(
+        rmse_truth_CytoNorm_default < rmse_truth_bridgenorm
+      ),
+      effect_error_cytonorm_lower = sum(
+        effect_error_CytoNorm_default < effect_error_bridgenorm
+      ),
+      .by = scenario
+    )
+  write_csv(means, file.path(args[[2]], "summary.csv"))
+  write_csv(counts, file.path(args[[2]], "paired_counts.csv"))
+  print(counts)
 }

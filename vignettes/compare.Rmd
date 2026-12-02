@@ -85,47 +85,43 @@ tradeoff <- expand_grid(batch_effect = c("global", "calibrated"), design = c("ba
 
 What you will learn in this chapter:
 
-- which four scores we use to compare tools, and what each of them can and cannot tell you;
-- what each tool needs and how it corrects, so that you can see why they do not share a target;
-- how bridgenorm, CytoNorm and cyCombine score on simulated data with a known truth, metric by metric;
-- how the tools behave in a longitudinal study, including when the bridge material drifts;
-- which limits of the simulation you must keep in mind before you generalise.
+- the four scores we use to compare tools, and why the tools do not share a target;
+- how bridgenorm, CytoNorm and cyCombine score on simulated data with a known truth;
+- how the tools behave in a longitudinal study, including when the bridge material drifts.
 
-The question that we answer here is how bridgenorm scores against [CytoNorm](https://github.com/saeyslab/CytoNorm) and [cyCombine](https://github.com/biosurf/cyCombine) when the true value of every cell is known. The data are simulated by `tools/sim-compare.R` and `tools/sim-longitudinal.R`. This chapter reads the saved results, so it needs neither CytoNorm nor cyCombine. CytoNorm leaves a lower held-out bridge EMD than bridgenorm in `r min(tradeoff$cytonorm_lower_emd)` to `r max(tradeoff$cytonorm_lower_emd)` of `r n_rep` replicates. bridgenorm is closer to the simulated truth in `r min(tradeoff$bridgenorm_closer_truth)` to `r max(tradeoff$bridgenorm_closer_truth)` of `r n_rep`. The bridgenorm author wrote the simulation, so read it as a test of trade-offs, and not as a ranking of the tools.
+This chapter will demonstrate how bridgenorm scores against [CytoNorm](https://github.com/saeyslab/CytoNorm) and [cyCombine](https://github.com/biosurf/cyCombine) when the true value of every cell is known. We read results saved by `tools/sim-compare.R` and `tools/sim-longitudinal.R`, so neither tool needs to be installed. CytoNorm leaves a lower held-out bridge EMD than bridgenorm in `r min(tradeoff$cytonorm_lower_emd)` to `r max(tradeoff$cytonorm_lower_emd)` of `r n_rep` replicates, and bridgenorm is closer to the simulated truth in `r min(tradeoff$bridgenorm_closer_truth)` to `r max(tradeoff$bridgenorm_closer_truth)`. The bridgenorm author wrote the simulation, so read it as a test of trade-offs, not a ranking.
 
 ## 8.1 Load the data
 
-The chapter reads five saved files from the folder `compare-data` of the vignettes. The code of the figures is hidden to keep the page short, and it is in the source of this vignette.
+We read five files from the folder `compare-data`. The figure code is hidden; it is in the source of this vignette.
 
-- `scores.csv`: one row per scenario, replicate and method, with the held-out bridge EMD (`heldout_emd`), the estimated and the true effect (`effect`, `effect_true`) and the error against truth (`rmse_truth`). The scenarios cross the batch effect (`batch_effect`: global or calibrated) with the design (`design`: balanced or confounded). The replicates are the simulation seeds (`sim_seed`) times the SOM seeds (`som_seed`).
-- `settings.csv`: the settings of the simulation, which Table 8.2 prints.
-- `densities.csv`: the marker values of the held-out aliquot for four batches, for the density plots.
-- `batchvaria.csv`: the share of variance assigned to batch, per scenario and method.
-- `longitudinal.csv`: the scores of the longitudinal simulation, one row per design, batch effect, replicate and method.
+- `scores.csv`: one row per scenario, replicate and method, with `heldout_emd`, the estimated and true effect (`effect`, `effect_true`) and `rmse_truth`. Scenarios cross `batch_effect` (global or calibrated) with `design` (balanced or confounded). Replicates are `sim_seed` times `som_seed`.
+- `settings.csv`: the settings of Table 8.2.
+- `densities.csv`: marker values of the held-out aliquot for four batches.
+- `batchvaria.csv`: the variance share assigned to batch.
+- `longitudinal.csv`: the longitudinal scores.
 
 ## 8.2 The four scores
 
-We use four scores. All of them are computed per replicate, and in every dot plot, points are replicates and the black tick is their mean.
+We compute four scores per replicate. In every dot plot, points are replicates and the black tick is their mean.
 
-The first is the held-out bridge EMD. Here the earth mover's distance (EMD) of two batches is the one-dimensional Wasserstein distance: the mean absolute difference between the quantiles of the marker at 99 probabilities, from 0.01 to 0.99. This is not the binned EMD of `bn_evaluate()`, so its values cannot be compared with the scores that `bn_evaluate()` prints. For the aliquot that was left out of the fit, we take the largest EMD between two batches per marker and the median of these over markers. Lower is better:
+The first is the held-out bridge EMD, the mean absolute difference between the marker quantiles of two batches at 99 probabilities, 0.01 to 0.99. It is not the binned EMD of `bn_evaluate()`, so the values do not compare. For the aliquot left out of the fit, we take the largest EMD between two batches per marker, then the median over markers. Lower is better:
 
 $$EMD_{a,b,j} = \frac{1}{99}\sum\limits_{k=1}^{99}\left|Q_{a,j}(p_k) - Q_{b,j}(p_k)\right|, \quad EMD_{held-out} = \mathrm{median}_{j=1}^{m} \left( \max_{(a,b)} EMD_{a,b,j} \right)$$
 
-Here Q is the quantile function of marker j in a batch, p is k divided by 100, m counts the markers and (a, b) runs over the pairs of batches. Why do we hold an aliquot out? Because bridgenorm and CytoNorm learn from bridge samples, so the score of a sample that they were fitted on flatters them. cyCombine has no apply step and corrects all cells at once, so it is scored on cells that it was fitted on, which is a limit of this score.
+Here Q is the quantile function of marker j in a batch, p is k divided by 100, m counts the markers and (a, b) runs over pairs of batches. We hold an aliquot out because a sample that bridgenorm or CytoNorm was fitted on flatters it. cyCombine has no apply step, so we score it on cells it was fitted on.
 
-The second is the effect ratio, the estimated difference between cases and controls over the true one. We take the median of the effect marker per sample in the cells of the effect population, using the true labels, and subtract the mean of the controls from the mean of the cases, with no batch term. A ratio of 1 means that the biology was kept:
+The second is the effect ratio: the case-control difference of per-sample medians of the effect marker in the effect population (true labels, no batch term), over the true difference \(\beta\), which the simulation adds to one marker in one population. A ratio of 1 means the biology was kept:
 
 $$ratio = \frac{\hat{\beta}}{\beta}$$
 
-Where the true difference \(\beta\) is the effect that the simulation adds to one marker in one population.
-
-The third is the error against truth, the root mean squared error of study cells against their values without batch effect. Lower is closer:
+The third is the error against truth, the root mean squared error of study cells against their values without batch effect:
 
 $$RMSE_{truth} = \sqrt{\frac{1}{n}\sum\limits_{i=1}^{n}(x_i - t_i)^2}$$
 
-Here n counts the pairs of a study cell and a marker, x is the corrected value and t is the value without batch effect. The error also counts a shift of the whole scale, such as the mean goal of CytoNorm, so it depends on the target of a tool.
+Here n counts pairs of a study cell and a marker, x is the corrected value and t the value without batch effect. A shift of the whole scale, such as the mean goal of CytoNorm, also counts as error, so the score depends on the target.
 
-The fourth is the share of variance that BatchVaria assigns to batch in the population medians of study samples. Lower is better, and the no-batch-effect column is the floor.
+The fourth is the share of variance that BatchVaria assigns to batch in population medians of study samples. The no-batch-effect column is the floor.
 
 ## 8.3 The three tools
 
@@ -138,16 +134,14 @@ tibble::tribble(
   "CytoNorm 2.0.10", "the same bridge aliquots as bridgenorm", "quantiles per FlowSOM cluster, 99 per cluster, learned from the bridge aliquots", "the mean of the batches (default), or the anchor",
   "cyCombine 0.3.0", "no bridge samples", "all cells, bridge and study cells together, on an 8 by 8 SOM; no apply step", "the mean of all cells"
 ) |>
-  knitr::kable(caption = "Table 8.1: **The three tools.** What each tool needs, how it corrects and the target that it maps to in our runs.")
+  knitr::kable(caption = "Table 8.1: **The three tools.** What each tool needs, how it corrects and its target in our runs.")
 ```
 
-bridgenorm learns from bridge cells only. It assigns them to the nodes of a self-organising map, estimates a shift and a quantile map per batch and node, and maps every batch onto the anchor batch. Study cells are corrected with the frozen model and never enter the fit.
+CytoNorm 2.0.10 trains on the same bridge aliquots as bridgenorm, with an 8 by 8 FlowSOM grid, 10 meta-clusters and 99 quantiles per cluster. Its default goal is the mean of the batches, so we also ran it with the anchor as goal ("CytoNorm (anchor)").
 
-CytoNorm 2.0.10 is trained on the same bridge aliquots as bridgenorm. In the simulation it uses a FlowSOM grid of 8 by 8 with 10 meta-clusters, and 99 quantiles per cluster. Its default goal is the mean of the batches. We also ran it with the anchor batch as the goal, called "CytoNorm (anchor)", so that it maps to the same scale as bridgenorm.
+cyCombine 0.3.0 is fitted on study samples, so it can use a covariate: we ran it without one and with the true condition. Its bridge options were dropped, because its per-cluster ComBat stops when a cluster lacks cells of the reference batch, which happened in most runs.
 
-cyCombine 0.3.0 has no apply step. It corrects all cells, bridge and study cells together, on an 8 by 8 SOM, and its target is the mean of all cells. Because it is fitted on study samples, it can use a covariate. We ran it without one, and with the true condition as covariate. Its bridge options were dropped, because its per-cluster ComBat stops when a cluster lacks cells of the reference batch, which happened in most runs.
-
-This means that the tools do not share a target. bridgenorm and "CytoNorm (anchor)" map to the anchor, CytoNorm to the mean of all batches and cyCombine to the mean of all cells.
+The tools therefore do not share a target: bridgenorm and "CytoNorm (anchor)" map to the anchor, CytoNorm to the mean of all batches and cyCombine to the mean of all cells.
 
 ## 8.4 Simulation design
 
@@ -159,21 +153,20 @@ This means that the tools do not share a target. bridgenorm and "CytoNorm (ancho
 | Global effect | One shift per batch and marker, median SD `r setting("global shift SD per marker (median)")`. |
 | Calibrated effect | The global shift, a shift per batch, population and marker (median SD `r setting("state-specific shift SD per marker (median)")`) and a stretch (median SD of the log scale `r setting("log scale SD per marker (median)")`, an upper estimate). The spreads come from an unpublished study. |
 | Designs | Balanced: six cases and six controls per batch. Confounded: 1 to 11 cases. Ten simulation seeds times three SOM seeds give `r n_rep` replicates per scenario. |
-| Fit | An 8 by 8 SOM, package defaults. bridgenorm and CytoNorm hold out one of three bridge aliquots. cyCombine has no apply step, so it uses all cells, with and without the true condition as covariate. |
+| Fit | An 8 by 8 SOM, package defaults. bridgenorm and CytoNorm hold out one of three bridge aliquots. cyCombine uses all cells. |
 | Variants | "k = 300, quantile": `shrink_k = 300`, `shrink_target = "quantile"`. "k = 0": no shrinkage. bridgenorm defaults: `shrink_k = 1000`, `shrink_target = "value"`. |
-| Targets | CytoNorm: mean of all batches. cyCombine: mean of all cells. bridgenorm and "CytoNorm (anchor)": the anchor. |
 
-: Table 8.2: **Settings of the simulation.** The data, the two kinds of batch effect, the two designs, the fit of each tool, the bridgenorm variants and the target of each tool.
+: Table 8.2: **Settings of the simulation.** Data, batch effects, designs, fits and bridgenorm variants.
 
-We vary two things. The batch effect is a global shift, or a calibrated effect with shifts and stretches per cell population. The design is balanced, or confounded, which puts the cases mostly in a few batches.
+The batch effect is a global shift or a calibrated effect, and the design is balanced or confounded (cases mostly in a few batches).
 
 ## 8.5 Results per metric
 
 ### 8.5.1 Held-out bridge EMD
 
-We begin with the held-out bridge EMD (Fig. 8.1).
+Let us start with the held-out bridge EMD (Fig. 8.1).
 
-```{r emd, fig.cap = "Figure 8.1: **Held-out bridge EMD.** One point per replicate for each method, in four panels (global or calibrated batch effect, balanced or confounded design); the black tick is the mean. Lower is better.", fig.alt = "Dot plot of the held-out bridge EMD per method in four panels: global shift or calibrated effect, balanced or confounded design. Uncorrected data score about 0.3, and every correction scores below 0.15. The paired shift is the highest correction under the calibrated effect."}
+```{r emd, fig.cap = "Figure 8.1: **Held-out bridge EMD.** One point per replicate and method, in four panels (batch effect by design); the black tick is the mean. Lower is better.", fig.alt = "Dot plot of the held-out bridge EMD per method in four panels: global shift or calibrated effect, balanced or confounded design. Uncorrected data score about 0.3, and every correction scores below 0.15. The paired shift is the highest correction under the calibrated effect."}
 scenario_plot |>
   mutate(score = heldout_emd) |>
   dot_plot(methods) +
@@ -187,13 +180,13 @@ The design changes only study samples, so bridge-based scores repeat across desi
 
 bridgenorm also pulls each node's map toward the batch-wide map. With about 150 bridge cells per node and `shrink_k = 1000`, a node keeps about an eighth of its own map. This is one likely cause of the gap, because the EMD falls at `shrink_k = 0`.
 
-Against "k = 300, quantile", they lower the calibrated EMD (in `r n_lower("heldout_emd", "calibrated", "balanced", "bridgenorm", "bridgenorm_k300_quantile")` of `r n_rep` replicates) and raise the error against truth (in `r n_lower("rmse_truth", "calibrated", "balanced", "bridgenorm_k300_quantile", "bridgenorm")`). Under the global shift both move the other way, by less.
+Against "k = 300, quantile", the defaults lower the calibrated EMD (in `r n_lower("heldout_emd", "calibrated", "balanced", "bridgenorm", "bridgenorm_k300_quantile")` of `r n_rep` replicates) and raise the error against truth (in `r n_lower("rmse_truth", "calibrated", "balanced", "bridgenorm_k300_quantile", "bridgenorm")`). Under the global shift both move the other way, by less.
 
 ### 8.5.2 Biology kept
 
-We then progress with the effect ratio (Fig. 8.2).
+Next comes the effect ratio (Fig. 8.2).
 
-```{r effect, fig.cap = "Figure 8.2: **Effect ratio.** The estimated over the true case-control difference per method, in the four panels of Figure 8.1; the dashed line at 1 means that the biology was kept.", fig.alt = "Dot plot of the estimated over the true effect per method in four panels. The values lie near 1 for most methods. In the confounded design cyCombine without a covariate lies below 1 and uncorrected data lie above 1 under the calibrated effect."}
+```{r effect, fig.cap = "Figure 8.2: **Effect ratio.** The estimated over the true case-control difference, in the panels of Figure 8.1; the dashed line at 1 means the biology was kept.", fig.alt = "Dot plot of the estimated over the true effect per method in four panels. The values lie near 1 for most methods. In the confounded design cyCombine without a covariate lies below 1 and uncorrected data lie above 1 under the calibrated effect."}
 scenario_plot |>
   mutate(score = ratio) |>
   dot_plot(methods, ref_lines = tibble(ref = 1)) +
@@ -202,15 +195,15 @@ scenario_plot |>
 ```
 
 
-The balanced design has cases and controls in every batch, so every method stays near the truth. In the confounded design, leftover batch effect and biology removed as batch effect both bias the estimate. Under the calibrated effect the uncorrected ratio is above 1. bridgenorm and CytoNorm bring it closer to 1, and the paired shift leaves more bias than bridgenorm. cyCombine without a covariate shrinks the effect: it is fitted on study samples, so when cases cluster in some batches it treats part of the case effect as batch effect. With the true condition as covariate it keeps the effect.
+The balanced design has cases and controls in every batch, so every method stays near the truth. In the confounded design, leftover batch effect and biology removed as batch effect both bias the estimate. Under the calibrated effect the uncorrected ratio is above 1, bridgenorm and CytoNorm bring it closer to 1, and the paired shift leaves more bias than bridgenorm. cyCombine without a covariate shrinks the effect, because it treats part of the case effect as batch effect when cases cluster in some batches. With the true condition as covariate it keeps the effect.
 
 ### 8.5.3 Error against truth
 
-CytoNorm maps to the mean of all batches and bridgenorm to the anchor, so each reads on its own scale. With the anchor as goal, CytoNorm is closer to the truth than bridgenorm in `r n_lower("rmse_truth", "calibrated", "balanced", "CytoNorm_anchor", "bridgenorm")` of `r n_rep` calibrated replicates. How the two rank on truth therefore depends on CytoNorm's target. Table 8.3 gives the means.
+With the anchor as goal, CytoNorm is closer to the truth than bridgenorm in `r n_lower("rmse_truth", "calibrated", "balanced", "CytoNorm_anchor", "bridgenorm")` of `r n_rep` calibrated replicates. The rank on truth therefore depends on CytoNorm's target. Table 8.3 gives the means.
 
 ### 8.5.4 Summary of means
 
-EMD is the held-out bridge EMD and RMSE the error against truth, both in the balanced design. The ratio is the effect ratio in the confounded design.
+EMD and RMSE come from the balanced design, the ratio from the confounded design.
 
 ```{r means}
 summary_means <- \(value, de) {
@@ -226,15 +219,15 @@ summary_means("heldout_emd", "balanced") |>
   filter(method %in% m) |>
   mutate(method = factor(labels[method], levels = labels[m]), across(where(is.numeric), \(v) round(v, 3))) |>
   arrange(method) |>
-  knitr::kable(caption = "Table 8.3: **Means of three scores per method.** The held-out bridge EMD and the error against truth in the balanced design, and the effect ratio in the confounded design, for the global and the calibrated batch effect.", col.names = c("Method", paste(rep(c("EMD", "ratio", "RMSE"), each = 2), c("global", "calibrated"))))
+  knitr::kable(caption = "Table 8.3: **Means of three scores per method.** Held-out bridge EMD and error against truth (balanced design), and effect ratio (confounded design), per batch effect.", col.names = c("Method", paste(rep(c("EMD", "ratio", "RMSE"), each = 2), c("global", "calibrated"))))
 ```
 
 
 ### 8.5.5 What the correction looks like
 
-Figure 8.3 shows densities of the effect marker in effect-population cells of the held-out aliquot, for four of fifteen batches (simulation seed 1, first SOM seed, balanced design). After a good correction the batches overlap.
+Figure 8.3 shows the effect marker in effect-population cells of the held-out aliquot, for four of fifteen batches (simulation seed 1, first SOM seed, balanced design). After a good correction the batches overlap.
 
-```{r densities, fig.height = 4.6, fig.width = 9, fig.cap = "Figure 8.3: **Densities of the effect marker.** Four batches, coloured by batch, with one column per method and one row per batch effect.", fig.alt = "Density plots of the effect marker for four batches, with one column per method and one row per batch effect, global shift or calibrated."}
+```{r densities, fig.height = 4.6, fig.width = 9, fig.cap = "Figure 8.3: **Densities of the effect marker.** Four batches, one column per method, one row per batch effect.", fig.alt = "Density plots of the effect marker for four batches, with one column per method and one row per batch effect, global shift or calibrated."}
 density_methods <- setdiff(methods, "bridgenorm_k300_quantile")
 
 read_data("densities.csv") |>
@@ -259,7 +252,7 @@ read_data("densities.csv") |>
 
 ### 8.5.6 Variance left to batch
 
-Table 8.4 gives the percent of variance in population medians of study samples that BatchVaria assigns to batch, averaged over three simulation seeds (`tools/eval-batchvaria.R`). Lower is better. The no-batch-effect column is the floor. The `long_` rows are the longitudinal designs.
+Table 8.4 gives the percent of variance that BatchVaria assigns to batch in population medians of study samples, averaged over three simulation seeds (`tools/eval-batchvaria.R`). Lower is better, and the no-batch-effect column is the floor. The `long_` rows are the longitudinal designs.
 
 ```{r batchvaria}
 m <- c(methods, "bridgenorm_k0")
@@ -268,19 +261,17 @@ read_data("batchvaria.csv") |>
   mutate(method = factor(labels[method], levels = labels[m]), batch_pct = sprintf("%.1f", batch_pct)) |>
   select(scenario, method, batch_pct) |>
   pivot_wider(names_from = method, values_from = batch_pct, values_fill = "") |>
-  knitr::kable(caption = "Table 8.4: **Variance left to batch.** The percent of variance in population medians of study samples that BatchVaria assigns to batch, per scenario and method, averaged over three simulation seeds. Lower is better.", align = c("l", rep("r", length(m))))
+  knitr::kable(caption = "Table 8.4: **Variance left to batch.** Percent of variance in population medians of study samples that BatchVaria assigns to batch, averaged over three simulation seeds. Lower is better.", align = c("l", rep("r", length(m))))
 ```
 
 
-CytoNorm and "k = 300, quantile" leave about the same share, and the bridgenorm defaults leave slightly more. In the cross-sectional scenarios cyCombine falls below the floor, likely because it is fitted on study samples and removes chance differences between batches too.
+CytoNorm and "k = 300, quantile" leave about the same share, and the bridgenorm defaults slightly more. In the cross-sectional scenarios cyCombine falls below the floor, likely because it is fitted on study samples and also removes chance differences between batches.
 
 ## 8.6 Longitudinal study
 
-Each batch holds visit 1 of a new cohort of four subjects, visit 2 of the previous cohort and visit 3 of the one before (13 cohorts, 52 subjects). In one population, one marker rises by 0.2 at t2 and 0.4 at t3. CytoNorm runs at 15 by 15, at 8 by 8 and with the anchor as goal (`tools/sim-longitudinal.R`). Lower is better for every score except the paired t, the mean change over its standard error.
+Each batch holds visit 1 of a new cohort of four subjects, visit 2 of the previous cohort and visit 3 of the one before (13 cohorts, 52 subjects). One marker rises by 0.2 at t2 and 0.4 at t3. CytoNorm runs at 15 by 15, at 8 by 8 and with the anchor as goal (`tools/sim-longitudinal.R`). Lower is better except for the paired t, the mean change over its standard error. Effect error is the distance from 1 of the mean within-subject change over the true change. On no-change markers, drift is the median absolute mean change from t1 to t3 (truth 0) and noise SD the median SD of that change across subjects.
 
-Effect error is the distance from 1 of the mean within-subject change over the true change. Drift and noise SD, on no-change markers, are the median absolute mean change from t1 to t3 (truth 0) and the median SD of that change across subjects.
-
-```{r longitudinal, fig.height = 4.4, fig.width = 9, fig.cap = "Figure 8.4: **Longitudinal simulation.** Six scores per method, one point per replicate, in two rows for the global and the calibrated batch effect; the black tick is the mean.", fig.alt = "Dot plots of six scores of the longitudinal simulation per method, in two rows for the global and calibrated batch effect: t2 and t3 effect error, drift, noise SD, paired t at t3 and held-out bridge EMD."}
+```{r longitudinal, fig.height = 4.4, fig.width = 9, fig.cap = "Figure 8.4: **Longitudinal simulation.** Six scores per method, one point per replicate, one row per batch effect; the black tick is the mean.", fig.alt = "Dot plots of six scores of the longitudinal simulation per method, in two rows for the global and calibrated batch effect: t2 and t3 effect error, drift, noise SD, paired t at t3 and held-out bridge EMD."}
 lg_all <- read_data("longitudinal.csv")
 lg_methods <- c("uncorrected", "paired", "bridgenorm", "CytoNorm_default", "CytoNorm_8x8", "CytoNorm_anchor")
 lg_metrics <- c(
@@ -334,7 +325,7 @@ noise_text <- sprintf(
 ```
 
 
-Every method keeps the time effect, including no correction, because each subject's visits sit in different batches and batch effects largely cancel in the mean change. Uncorrected data carry more noise and a lower paired t. bridgenorm and CytoNorm cut the noise and raise the t. CytoNorm has the lower mean held-out EMD and the higher mean paired t, and bridgenorm the slightly lower noise (`r noise_text`).
+Every method keeps the time effect, including no correction, because batch effects largely cancel in the mean change of a subject whose visits sit in different batches. Uncorrected data carry more noise and a lower paired t, which bridgenorm and CytoNorm improve. CytoNorm has the lower mean held-out EMD and the higher mean paired t, and bridgenorm the slightly lower noise (`r noise_text`).
 
 ```{r wins}
 lg_better <- lg |>
@@ -352,9 +343,9 @@ A method wins a comparison only when it is better in all `r lg_rep` replicates. 
 
 ### 8.6.1 Drift and confounded visits
 
-Four harder designs use the calibrated effect. Instrument drift: every sample reads the effect marker M05 and a no-change marker M10 higher by 0.05 per batch. Confounded: visits 1, 2 and 3 run in batches 1 to 5, 6 to 10 and 11 to 15. Bridge drift: the bridge material changes by 0.02 per batch on M05 and M10, and study samples do not. The fourth design combines the last two. The time effect comes from a mixed model with a random intercept per subject, then with one per batch added.
+Four harder designs use the calibrated effect. Instrument drift: every sample reads the effect marker M05 and a no-change marker M10 higher by 0.05 per batch. Confounded: visits 1, 2 and 3 run in batches 1 to 5, 6 to 10 and 11 to 15. Bridge drift: the bridge material changes by 0.02 per batch on M05 and M10, and study samples do not. The fourth design combines the last two. The time effect comes from a mixed model with a random intercept per subject, then one per batch as well.
 
-```{r designs, fig.height = 8, fig.width = 8, fig.cap = "Figure 8.5: **Harder longitudinal designs.** The M05 effect at t3 over the truth, the same with a batch term, and the M10 effect at t3, per method, in five rows of designs; the dashed line is the truth.", fig.alt = "Dot plots of the M05 effect at t3 over the truth, the same with a batch term, and the M10 effect at t3, per method, in five rows for the longitudinal designs. Under bridge drift and with visit confounded with batch the bridge-based methods fall below the truth on M05 and below 0 on M10."}
+```{r designs, fig.height = 8, fig.width = 8, fig.cap = "Figure 8.5: **Harder longitudinal designs.** The M05 effect at t3 over the truth, the same with a batch term, and the M10 effect at t3, one row per design; the dashed line is the truth.", fig.alt = "Dot plots of the M05 effect at t3 over the truth, the same with a batch term, and the M10 effect at t3, per method, in five rows for the longitudinal designs. Under bridge drift and with visit confounded with batch the bridge-based methods fall below the truth on M05 and below 0 on M10."}
 designs <- c(
   staggered = "staggered", instrument_drift = "instrument drift", blocked = "visit confounded with batch",
   bridge_drift = "bridge drift", blocked_bridge_drift = "confounded + bridge drift"
@@ -392,38 +383,38 @@ dz |>
 ```
 
 
-Correction removes instrument drift but not bridge drift. Bridge-based methods read bridge drift as batch effect and subtract it from study samples, so the M05 effect shrinks and M10 gains a false change. Confounding visit with batch makes this much worse. A batch term recovers part of the effect under bridge drift with staggered visits, and none when visit and batch are confounded. Protect the design: keep one bridge lot, check it for drift and spread each subject's visits over batches.
+Correction removes instrument drift but not bridge drift. Bridge-based methods read bridge drift as batch effect and subtract it from study samples, so the M05 effect shrinks and M10 gains a false change. Confounding visit with batch makes this much worse. A batch term recovers part of the effect under bridge drift with staggered visits, and none when visit and batch are confounded. So keep one bridge lot, check it for drift and spread each subject's visits over batches.
 
 ## 8.7 Trade-off
 
 Table 8.7 counts, out of `r n_rep` replicates, how often each tool wins on one score.
 
 ```{r tradeoff-table}
-knitr::kable(caption = "Table 8.7: **Wins per score.** The number of replicates in which CytoNorm has the lower held-out EMD and in which bridgenorm is closer to the truth, per scenario.", 
+knitr::kable(caption = "Table 8.7: **Wins per score.** Replicates in which CytoNorm has the lower held-out EMD and in which bridgenorm is closer to the truth, per scenario.", 
   tradeoff,
   col.names = c("Batch effect", "Design", "CytoNorm lower held-out EMD", "bridgenorm closer to truth")
 )
 ```
 
 
-CytoNorm has the lower held-out EMD in most. bridgenorm is closer to the truth in about half under the calibrated effect and in more under the global shift. cyCombine loses condition effects unless it is told the condition.
+CytoNorm has the lower held-out EMD in most replicates. bridgenorm is closer to the truth in about half under the calibrated effect and in more under the global shift. cyCombine loses condition effects unless it is told the condition.
 
 ## 8.8 Limits of the simulation
 
-- The bridgenorm author wrote the simulation. It follows bridgenorm's design: one donor in every batch, an anchor without batch effect, and shifts and stretches within populations.
-- Held-out bridge EMD suits methods that learn from bridge samples. cyCombine is scored on cells that it was fitted on and targets the mean of all batches.
+- The bridgenorm author wrote the simulation to bridgenorm's design: one donor in every batch, an anchor without batch effect, and shifts and stretches within populations.
+- Held-out bridge EMD suits methods that learn from bridge samples, and cyCombine is scored on cells it was fitted on.
 - The defaults were tuned on real held-out wells reused in six or more rounds, so their real-data scores are optimistic.
 - Each tool ran with one setting on a shared 8 by 8 grid. Only the longitudinal section also runs CytoNorm at 15 by 15.
 - Ten simulation seeds times three SOM seeds give ranges, not confidence intervals.
-- cyCombine's bridge options (`ref.batch` with `anchor`) were dropped, because its per-cluster ComBat stops when a cluster lacks cells of the reference batch, which happened in most runs.
-- The longitudinal simulation has four subjects per cohort, one changing marker and visits in consecutive batches.
+- cyCombine's bridge options (`ref.batch` with `anchor`) were dropped (section 8.3).
+- The longitudinal simulation has four subjects per cohort, one changing marker and consecutive batches.
 
 ## 8.9 FAQ
 
-**Which tool should I use?** The simulation does not answer this. It shows a trade-off: CytoNorm leaves the lower held-out bridge EMD, bridgenorm is closer to the simulated truth in many replicates, and cyCombine needs no bridge but loses condition effects unless it is told the condition. Your design decides, and chapter 3 shows how to check it.
+**Which tool should I use?** The simulation does not say. It shows a trade-off: CytoNorm leaves the lower held-out bridge EMD, bridgenorm is closer to the simulated truth in many replicates, and cyCombine needs no bridge but loses condition effects unless it is told the condition. Your design decides, and chapter 3 shows how to check it.
 
-**Can I score a tool that I ran myself the same way?** Yes. Pass its corrected table to `bn_evaluate()` as a named list, as chapter 5 shows. The scores of `bn_evaluate()` use binned EMDs, so they do not carry over to the plots of this chapter.
+**Can I score a tool that I ran myself the same way?** Yes. Pass its corrected table to `bn_evaluate()` as a named list, as chapter 5 shows. Its binned EMDs do not carry over to the plots of this chapter.
 
-**Why does the chapter not run the tools?** Because the simulation takes long, and the scripts in `tools/` ran it once. The chapter reads the saved results.
+**Why does the chapter not run the tools?** The simulation takes long, so the scripts in `tools/` ran it once.
 
 **Next:** chapter 9 lists the session information and the references.

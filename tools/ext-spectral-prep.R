@@ -29,6 +29,12 @@ suppressPackageStartupMessages({
   library(flowCore)
   library(tidyverse)
 })
+stopifnot(
+  "EXT_OUT_FILE must end in .rds, or the sensitivity table overwrites the main one" = str_detect(
+    OUT_FILE,
+    "\\.rds$"
+  )
+)
 OUT_SENS <- str_replace(
   OUT_FILE,
   "\\.rds$",

@@ -1,18 +1,77 @@
 # Opt-in settings of bn_control(): meta_clusters, shift_shrink_k and table_min_cells. Off, they change nothing.
 
-# Canonical form drops the fit time stamps and package classes; the digest, the refit settings and the print line
-# are compared too.
 canon <- bridgenorm:::.bn_canonical
-same_result <- function(res, ref) {
-  expect_identical(res$x, ref$x)
-  expect_identical(res$actions, ref$actions)
+# Drop what depends on the machine: fit stamps, software versions and digests (a digest holds every double).
+portable <- function(x) {
+  x <- canon(x)
+  strip <- function(v) {
+    if (!is.list(v)) {
+      return(v)
+    }
+    if (!is.null(names(v))) {
+      v <- v[!names(v) %in% c("software", "digest", "parent_digest")]
+    }
+    lapply(v, strip)
+  }
+  strip(x)
+}
+no_digest <- \(txt) gsub("digest: [0-9a-f]+", "digest: <digest>", txt)
+# Numbers match to a relative 1e-10, because the last bits of a double depend on the CPU and the BLAS. Strings,
+# labels, names and class stay exactly equal.
+TOL <- 1e-10
+same_result <- function(res, ref, tolerance = TOL) {
+  expect_equal(res$x, ref$x, tolerance = tolerance)
+  expect_equal(res$actions, ref$actions, tolerance = tolerance)
+  expect_identical(res$actions$action, ref$actions$action)
+  expect_identical(res$actions$reason_code, ref$actions$reason_code)
   expect_identical(res$nodes, ref$nodes)
 }
 same_model <- function(m, ref) {
   expect_identical(class(m), class(ref$model))
-  expect_identical(m$digest, ref$model$digest)
-  expect_identical(canon(m), canon(ref$model))
-  expect_identical(capture.output(print(m)), ref$print)
+  expect_identical(m$schema_version, ref$model$schema_version)
+  expect_identical(names(m$settings), names(ref$model$settings))
+  expect_identical(
+    names(unclass(m$refit$control)),
+    names(unclass(ref$model$refit$control))
+  )
+  expect_equal(portable(m), portable(ref$model), tolerance = TOL)
+  expect_identical(no_digest(capture.output(print(m))), no_digest(ref$print))
+  # The digest is intact: it is the package's digest of the model's own content.
+  expect_identical(m$digest, bridgenorm:::.bn_digest(m))
+}
+
+# The default fits the fixture covers (see fixtures/make-defaults-fixture.R).
+pin_fits <- function() {
+  toy <- tibble::as_tibble(utils::read.csv(system.file(
+    "extdata",
+    "bn-toy.csv",
+    package = "bridgenorm"
+  )))
+  toy_args <- list(
+    toy,
+    markers = c("Lin", "M"),
+    anchor = "b1",
+    transform = list(name = "asinh", cofactor = 5),
+    columns = bn_columns(aliquot = "aliquot")
+  )
+  toy_model <- do.call(
+    bn_fit,
+    c(toy_args, list(cluster_markers = "Lin", grid = c(2, 2), seed = 1))
+  )
+  paired <- do.call(bn_fit, c(toy_args, list(method = "paired")))
+  d <- guard_sim()
+  guard_model <- guard_fit(d)
+  e <- extend_setup()
+  ext <- extend_cells(e$model, e$x, e$samples, e$pop)
+  list(
+    toy = list(res = bn_apply(toy_model, toy), model = toy_model),
+    paired = list(res = bn_apply(paired, toy), model = paired),
+    guard = list(res = apply_guard(guard_model, d), model = guard_model),
+    extended = list(
+      res = suppressMessages(apply_cells(ext, e$x, e$samples, e$pop)),
+      model = ext
+    )
+  )
 }
 
 # A 3 x 2 grid on the guard data has six nodes for two cell states, so metaclusters can merge nodes.
@@ -37,55 +96,51 @@ apply_guard <- \(m, d) {
   suppressMessages(apply_cells(m, d$x, d$samples, rep("T", nrow(d$x))))
 }
 
-test_that("default fits equal the result stored from main, bitwise", {
+test_that("default fits equal the result stored from main", {
   skip_if_not_installed("kohonen")
   ref <- readRDS(test_path("fixtures", "defaults_main.rds"))
-
-  toy <- tibble::as_tibble(utils::read.csv(system.file(
-    "extdata",
-    "bn-toy.csv",
-    package = "bridgenorm"
-  )))
-  toy_model <- bn_fit(
-    toy,
-    markers = c("Lin", "M"),
-    anchor = "b1",
-    transform = list(name = "asinh", cofactor = 5),
-    cluster_markers = "Lin",
-    grid = c(2, 2),
-    seed = 1,
-    columns = bn_columns(aliquot = "aliquot")
-  )
-  same_result(bn_apply(toy_model, toy), ref$toy)
-  same_model(toy_model, ref$toy)
-  paired <- bn_fit(
-    toy,
-    markers = c("Lin", "M"),
-    anchor = "b1",
-    transform = list(name = "asinh", cofactor = 5),
-    method = "paired",
-    columns = bn_columns(aliquot = "aliquot")
-  )
-  same_result(bn_apply(paired, toy), ref$paired)
-  same_model(paired, ref$paired)
-
-  d <- guard_sim()
-  guard_model <- guard_fit(d)
-  same_result(apply_guard(guard_model, d), ref$guard)
-  same_model(guard_model, ref$guard)
-
-  e <- extend_setup()
-  ext <- extend_cells(e$model, e$x, e$samples, e$pop)
-  res <- suppressMessages(apply_cells(ext, e$x, e$samples, e$pop))
-  same_result(res, ref$extended)
-  same_model(ext, ref$extended)
+  fits <- pin_fits()
+  for (nm in names(fits)) {
+    same_result(fits[[nm]]$res, ref[[nm]])
+    same_model(fits[[nm]]$model, ref[[nm]])
+  }
   # Default models keep the schema tag of earlier releases and have no field for the opt-in settings.
+  guard_model <- fits$guard$model
   expect_identical(guard_model$schema_version, "bn_node_quantile_model/4")
   expect_identical(guard_model$pass1$schema_version, "bn_node_model/4")
   expect_false(any(
     c("meta_clusters", "shift_shrink_k", "table_min_cells") %in%
       names(guard_model$settings)
   ))
+  expect_identical(
+    names(unclass(bn_control())),
+    names(unclass(ref$toy$model$refit$control))
+  )
+})
+
+# Bitwise equality with main, digests included. Floating-point results differ in the last bits across CPUs and
+# BLAS libraries, so this runs only on the machine that made the fixture. It passed on the build cluster (toy
+# default digest a182583051acc448fe453052f3b06570, R 4.5.1). Rerun with: BN_PIN_BITWISE=1 Rscript -e
+# 'testthat::test_file("tests/testthat/test-optin-options.R")'
+test_that("default fits equal the result stored from main, bitwise and by digest", {
+  skip_if(
+    Sys.getenv("BN_PIN_BITWISE") != "1",
+    "set BN_PIN_BITWISE=1 on the build cluster"
+  )
+  skip_if_not_installed("kohonen")
+  ref <- readRDS(test_path("fixtures", "defaults_main.rds"))
+  fits <- pin_fits()
+  for (nm in names(fits)) {
+    r <- fits[[nm]]$res
+    expect_identical(r$x, ref[[nm]]$x)
+    expect_identical(r$actions, ref[[nm]]$actions)
+    expect_identical(r$nodes, ref[[nm]]$nodes)
+    m <- fits[[nm]]$model
+    expect_identical(m$digest, ref[[nm]]$model$digest)
+    expect_identical(canon(m), canon(ref[[nm]]$model))
+    expect_identical(capture.output(print(m)), ref[[nm]]$print)
+  }
+  expect_identical(fits$toy$model$digest, "a182583051acc448fe453052f3b06570")
 })
 
 test_that("bn_control has the opt-in settings off by default", {

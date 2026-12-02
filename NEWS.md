@@ -1,3 +1,12 @@
+# bridgenorm (development version)
+
+Three new settings of `bn_control()` are opt-in and experimental until they are validated on public data. Fits without them are bitwise identical to 1.0.0, and a test pins that against a stored result.
+
+* `meta_clusters` groups the nodes of the SOM into metaclusters by average-linkage clustering of the codebook vectors (one plain hclust, not the consensus clustering of FlowSOM), and fits the node shifts and quantile tables per metacluster. Cells keep their nearest node. Default `NULL` (off). `bn_apply()` and `bn_extend()` use the stored labels.
+* `shift_shrink_k` pulls each node shift toward the batch's global shift with weight `n / (n + shift_shrink_k)` on the node's own shift. Default `NULL` (off). It needs one population. It acts at fit time: node shifts that `bn_apply()` estimates later for a new batch are not shrunk.
+* `table_min_cells` sets the gate of the quantile tables apart from `min_cells`, which keeps the gate of the shifts and of the donor rule. Default `NULL` (tables use `min_cells`). With `min_cells = 15`, `table_min_cells = 50` and `shift_shrink_k = 100`, small aliquots and nodes feed shrunk shifts, and tables still need 50 cells.
+* A model fitted with any of them has the schema tag `bn_node_quantile_model/5` (and `bn_node_model/5` for its passes), so an older bridgenorm refuses to read it. Models without them keep `/4` and stay readable.
+
 # bridgenorm 1.0.0
 
 First release. bridgenorm corrects cytometry batch effects with bridge samples. Eight functions follow one lifecycle: set up, check, fit, apply, extend, evaluate, explore.

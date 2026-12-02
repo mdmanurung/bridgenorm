@@ -123,10 +123,83 @@
 #'   quantiles, so an intensity-dependent effect shared by all nodes is not shrunk
 #'   toward a wrong curve. \code{"quantile"} adds the batch-wide offset at the same
 #'   probability, which matches the node's offset only under a pure location shift.
+#' @param meta_clusters Experimental. \code{NULL} (default) fits per SOM node. A
+#'   whole number from 2 up to the number of nodes groups the nodes into that many
+#'   metaclusters and fits the node shifts and quantile tables per metacluster.
+#'   See the section Experimental options.
+#' @param shift_shrink_k Experimental. \code{NULL} (default) leaves the node shifts
+#'   as fitted. A number above 0 pulls each (batch, node, marker) shift toward the
+#'   batch's global shift for that marker. See the section Experimental options.
+#' @param table_min_cells Experimental. \code{NULL} (default) uses \code{min_cells}
+#'   for the quantile tables. A whole number of at least 1 sets a separate gate for
+#'   the tables only. See the section Experimental options.
+#'
+#' @section Experimental options:
+#' \code{meta_clusters}, \code{shift_shrink_k} and \code{table_min_cells} are
+#' experimental until they are validated on public data. They are off by default,
+#' and a fit without them gives the same result as before they existed. A model
+#' fitted with any of them has a newer schema tag, so an older bridgenorm refuses
+#' to read it.
+#'
+#' \strong{\code{meta_clusters}.} After the SOM is trained, average-linkage
+#' hierarchical clustering of the node codebook vectors (Euclidean distance, on the
+#' standardised cluster markers) cuts the nodes into \code{meta_clusters} groups,
+#' labelled \code{MC1}, \code{MC2} and so on. Cells are still assigned to their
+#' nearest node, and a cell then takes its node's metacluster. Both passes fit the
+#' node shifts and the quantile tables per metacluster, with the same
+#' \code{min_cells}, \code{shrink_k} and \code{fallback} rules as for nodes. The
+#' \code{node} column of \code{actions} and the names of the quantile tables hold
+#' metacluster labels. \code{\link{bn_apply}} and \code{\link{bn_extend}} use the
+#' stored labels. FlowSOM groups SOM nodes into metaclusters
+#' (Van Gassen et al. 2015, \doi{10.1002/cyto.a.22625}), and CytoNorm fits one
+#' correction per metacluster (Van Gassen et al. 2020,
+#' \doi{10.1002/cyto.a.23904}). FlowSOM uses consensus clustering on resampled
+#' data; this option runs one plain hierarchical clustering, so it is not the same
+#' grouping.
+#'
+#' \strong{\code{shift_shrink_k}.} A node shift rests on the reference cells in
+#' that node and can be noisy for small nodes. With \code{shift_shrink_k = k}, the
+#' shift becomes \eqn{g + w (s - g)}, where \eqn{s} is the node shift, \eqn{g} is
+#' the batch's global shift for the marker and \eqn{w = n / (n + k)}, with
+#' \eqn{n} the batch's reference cells in the node. This is the partial pooling
+#' weight of a normal-means model (Efron and Morris 1973,
+#' \doi{10.1080/01621459.1973.10481350}) with \code{k} fixed, not estimated. It
+#' acts in both passes. A shift that has no global shift to pull toward stays as
+#' fitted, and \code{se_donor} stays the unshrunk standard error. The option
+#' needs one population, so it refuses a fit with a population column that has
+#' more than one label. It acts at fit time: node shifts that \code{\link{bn_apply}}
+#' estimates later for a batch the model has not seen are not shrunk, while
+#' \code{\link{bn_extend}} still shrinks the new quantile tables with
+#' \code{shrink_k}.
+#'
+#' \strong{\code{min_cells} and \code{table_min_cells}.} \code{min_cells} gates
+#' the reference aliquot summaries behind every shift, the bridged-batch rule and
+#' the donor rule that decides which batches get quantile tables. By default it
+#' also gates the (batch, node) quantile tables. \code{table_min_cells} replaces
+#' the table gate only: a table needs at least that many pooled reference cells in
+#' the (batch, node), and \code{min_cells} keeps its other jobs. A lower
+#' \code{min_cells} lets small aliquots and small nodes contribute shifts, and
+#' \code{table_min_cells} keeps the tables, which need more cells, to a stricter
+#' gate. \code{bn_control(min_cells = 15, table_min_cells = 50, shift_shrink_k = 100)}
+#' combines the three as one setting; the values come from one tuning round on
+#' simulated data, not from public data.
 #'
 #' @return A list of class \code{bn_control} with one element per argument.
+#' @references
+#' Van Gassen S et al. 2015. FlowSOM: using self-organizing maps for visualization
+#' and interpretation of cytometry data. Cytometry A 87:636-645.
+#' \doi{10.1002/cyto.a.22625}
+#'
+#' Van Gassen S et al. 2020. CytoNorm: a normalization algorithm for cytometry
+#' data. Cytometry A 97:268-278. \doi{10.1002/cyto.a.23904}
+#'
+#' Efron B, Morris C. 1973. Stein's estimation rule and its competitors: an
+#' empirical Bayes approach. J Am Stat Assoc 68:117-130.
 #' @examples
 #' bn_control(shrink_k = 300)
+#' # Experimental options, off by default.
+#' bn_control(meta_clusters = 10)
+#' bn_control(min_cells = 15, table_min_cells = 50, shift_shrink_k = 100)
 #' @seealso \code{\link{bn_columns}} for the other setup step,
 #'   \code{\link{bn_check}}, \code{\link{bn_fit}}, \code{\link{bn_explore}}.
 #' @export
@@ -138,21 +211,28 @@ bn_control <- function(
   fallback = "global",
   quantile_probs = seq(0.025, 0.975, length.out = 21),
   shrink_k = 1000,
-  shrink_target = "value"
+  shrink_target = "value",
+  meta_clusters = NULL,
+  shift_shrink_k = NULL,
+  table_min_cells = NULL
 ) {
-  structure(
-    list(
-      min_cells = min_cells,
-      unbridged = unbridged,
-      train_cells = train_cells,
-      rlen = rlen,
-      fallback = fallback,
-      quantile_probs = quantile_probs,
-      shrink_k = shrink_k,
-      shrink_target = shrink_target
-    ),
-    class = "bn_control"
+  ctl <- list(
+    min_cells = min_cells,
+    unbridged = unbridged,
+    train_cells = train_cells,
+    rlen = rlen,
+    fallback = fallback,
+    quantile_probs = quantile_probs,
+    shrink_k = shrink_k,
+    shrink_target = shrink_target
   )
+  # Opt-in settings are present only when set, so a default control (and the model that stores it) is unchanged.
+  opt <- list(
+    meta_clusters = meta_clusters,
+    shift_shrink_k = shift_shrink_k,
+    table_min_cells = table_min_cells
+  )
+  structure(c(ctl, opt[lengths(opt) > 0]), class = "bn_control")
 }
 
 #' Fit a frozen correction model from bridge cells
@@ -345,7 +425,10 @@ bn_fit <- function(
       "fallback",
       "quantile_probs",
       "shrink_k",
-      "shrink_target"
+      "shrink_target",
+      "meta_clusters",
+      "shift_shrink_k",
+      "table_min_cells"
     )
     changed <- node_only[
       !vapply(
@@ -412,7 +495,10 @@ bn_fit <- function(
       target = target,
       goal_batches = goal_batches,
       sample_ids = inp$sample_ids,
-      shrink_target = control$shrink_target
+      shrink_target = control$shrink_target,
+      meta_clusters = control$meta_clusters,
+      shift_shrink_k = control$shift_shrink_k,
+      table_min_cells = control$table_min_cells
     )
   }
   # What a refit needs beyond markers, anchor, transform and columns, which the model holds already.

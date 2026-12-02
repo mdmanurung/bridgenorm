@@ -79,6 +79,7 @@ CASES <- list(
   confounded = round(seq(1, 11, length.out = N_BATCHES))
 ) # cases per batch, of N_STUDY
 GRID <- c(8, 8) # all three methods
+GRID_A2 <- c(5, 5) # bridgenorm_A2: coarser SOM, default control (W2)
 GRID_CYN_DEFAULT <- c(15, 15) # CytoNorm_default: the package default grid (D R3b6)
 POP24_FILE <- "tools/sim-v3/samusik24.csv"
 # CytoNorm.train defaults (CytoNorm 2.0.10) except the grid: nCells 1e6, nClus 10, scale FALSE.
@@ -422,6 +423,22 @@ run_methods <- function(sim, som_seed, v3 = FALSE) {
     )
     out[[arm]] <- as.matrix(cyc[match(x$cell_id, cyc$id), MARKERS])
   }
+  # v3 W2 candidates (opt-in bn_control() options, PB4), fitted last so no earlier arm sees a changed random stream:
+  # A1 10 metaclusters; A2 a 5x5 grid with the default control; A3 smaller node and table gates with node-shift shrinkage.
+  if (v3) {
+    out$bridgenorm_A1 <- correct(node_fit(bn_control(meta_clusters = 10)))
+    out$bridgenorm_A2 <- correct(fit_bn(
+      cluster_markers = MARKERS,
+      grid = GRID_A2,
+      seed = som_seed,
+      control = bn_control()
+    ))
+    out$bridgenorm_A3 <- correct(node_fit(bn_control(
+      min_cells = 15,
+      table_min_cells = 50,
+      shift_shrink_k = 100
+    )))
+  }
   # oracle: the simulated values without batch effect, the floor of every metric
   out$oracle <- sim$truth
   attr(out, "apply_retries") <- retries
@@ -550,10 +567,21 @@ if (args[[1]] == "combine") {
   if (length(args) >= 3) {
     OUT <- args[[3]]
   }
-  parts <- lapply(
-    sprintf("task_%02d.rds", seq_len(nrow(scenarios))),
-    function(f) readRDS(file.path(tmp, f))
-  )
+  task_files <- sprintf("task_%02d.rds", seq_len(nrow(scenarios)))
+  missing_tasks <- which(!file.exists(file.path(tmp, task_files)))
+  if (length(missing_tasks) > 0) {
+    # list every missing task, keep the partial results, fail
+    writeLines(as.character(missing_tasks), file.path(tmp, "missing.txt"))
+    stop(
+      length(missing_tasks),
+      " task result(s) missing, listed in ",
+      file.path(tmp, "missing.txt"),
+      ": ",
+      paste(missing_tasks, collapse = ","),
+      call. = FALSE
+    )
+  }
+  parts <- lapply(task_files, function(f) readRDS(file.path(tmp, f)))
   stopifnot("output folder is new" = !dir.exists(OUT))
   dir.create(OUT, recursive = TRUE)
   write.csv(
@@ -651,6 +679,7 @@ if (args[[1]] == "combine") {
           "24-population scenario",
           "CytoNorm_default",
           "oracle floor",
+          "W2 candidate arms",
           "populations (scenario 5)",
           "effect (scenario 5)"
         ),
@@ -672,8 +701,27 @@ if (args[[1]] == "combine") {
             paste(GRID_CYN_DEFAULT, collapse = "x")
           ),
           "emd_excess = held-out EMD minus the oracle arm of the same task",
+          "bridgenorm_A1 = bn_control(meta_clusters = 10), 8x8; bridgenorm_A2 = default control, 5x5; bridgenorm_A3 = bn_control(min_cells = 15, table_min_cells = 50, shift_shrink_k = 100), 8x8",
           "24",
           "+0.4 on M05 in population P03"
+        )
+      )
+    )
+  }
+  if (seeds$v3) {
+    # the build under test: tools/sim-lockbox.sh writes BUILD_COMMIT into the library at install time
+    build_file <- file.path(dirname(find.package("bridgenorm")), "BUILD_COMMIT")
+    settings <- rbind(
+      settings,
+      data.frame(
+        setting = c("bridgenorm library", "bridgenorm build commit"),
+        value = c(
+          dirname(find.package("bridgenorm")),
+          if (file.exists(build_file)) {
+            readLines(build_file)[[1]]
+          } else {
+            "NA (no BUILD_COMMIT file)"
+          }
         )
       )
     )

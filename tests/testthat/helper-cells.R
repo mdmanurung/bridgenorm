@@ -38,7 +38,10 @@ fit_cells <- function(
   target = "anchor",
   goal_batches = NULL,
   sample_ids = NULL,
-  shrink_target = "value"
+  shrink_target = "value",
+  meta_clusters = NULL,
+  shift_shrink_k = NULL,
+  table_min_cells = NULL
 ) {
   bn_fit(
     build_cells(x, samples, population, sample_ids),
@@ -62,7 +65,10 @@ fit_cells <- function(
       fallback = fallback,
       quantile_probs = quantile_probs,
       shrink_k = shrink_k,
-      shrink_target = shrink_target
+      shrink_target = shrink_target,
+      meta_clusters = meta_clusters,
+      shift_shrink_k = shift_shrink_k,
+      table_min_cells = table_min_cells
     )
   )
 }

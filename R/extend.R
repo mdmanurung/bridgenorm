@@ -26,6 +26,12 @@
   anchor <- model$anchor
   probs <- st$quantile_probs
   min_cells <- st$min_cells
+  # The tables' own gate, when the fit set one; donors keep min_cells, as in the fit.
+  table_gate <- if (is.null(st$table_min_cells)) {
+    min_cells
+  } else {
+    st$table_min_cells
+  }
   shrink_target <- st$shrink_target
 
   # Reference rows only, as in the fit.
@@ -87,7 +93,7 @@
     paste0(anchor, "\r")
   )]
   anchor_now <- names(groups)[
-    startsWith(names(groups), paste0(anchor, "\r")) & n_cells >= min_cells
+    startsWith(names(groups), paste0(anchor, "\r")) & n_cells >= table_gate
   ]
   batch_q <- lapply(split(seq_along(ref_cells$batch), ref_cells$batch), \(i) {
     .bn_q_table(x1m[i, , drop = FALSE], probs)
@@ -140,7 +146,7 @@
   }
   .bn_warn_donor_share(ref_cells, big, donors, added, anchor)
   todo <- names(groups)[
-    n_cells >= min_cells &
+    n_cells >= table_gate &
       sub("\r.*", "", names(groups)) %in% added &
       paste(anchor, sub(".*\r", "", names(groups)), sep = "\r") %in%
         anchor_frozen

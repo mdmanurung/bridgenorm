@@ -6,7 +6,7 @@
 
 Koenig Z, Andorf S, Tilburgs T, Eswar S. *CytoBatchFlagR: Spectral flow cytometry dataset*. Zenodo, 2025-05-12. [doi:10.5281/zenodo.15388817](https://doi.org/10.5281/zenodo.15388817). Licence: CC-BY-4.0.
 
-The record has 72 unmixed FCS files (18 batches, 4 technical controls each) and two tables: `Table_1.pdf` (antibody panel) and `Table_2.csv` (file, batch, control, sample id). The data are not stored in this repository. Download them to a directory outside the repository and set `RAW_DIR` in the script. The record's API lists the file sizes and md5 sums. Download with:
+The record has 72 unmixed FCS files (18 batches, 4 technical controls each) and two tables: `Table_1.pdf` (antibody panel) and `Table_2.csv` (file, batch, control, sample id). The data are not stored in this repository. Download them to a directory outside the repository and set the `EXT_RAW_DIR` environment variable to that directory (default `raw`). `EXT_OUT_FILE` sets the output table (default `prepared/ext_spectral_cells.rds`) and must end in `.rds`. The record's API lists the file sizes and md5 sums. Download with:
 
 ```
 mkdir -p raw && cd raw

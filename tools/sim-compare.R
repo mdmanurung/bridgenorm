@@ -567,10 +567,21 @@ if (args[[1]] == "combine") {
   if (length(args) >= 3) {
     OUT <- args[[3]]
   }
-  parts <- lapply(
-    sprintf("task_%02d.rds", seq_len(nrow(scenarios))),
-    function(f) readRDS(file.path(tmp, f))
-  )
+  task_files <- sprintf("task_%02d.rds", seq_len(nrow(scenarios)))
+  missing_tasks <- which(!file.exists(file.path(tmp, task_files)))
+  if (length(missing_tasks) > 0) {
+    # list every missing task, keep the partial results, fail
+    writeLines(as.character(missing_tasks), file.path(tmp, "missing.txt"))
+    stop(
+      length(missing_tasks),
+      " task result(s) missing, listed in ",
+      file.path(tmp, "missing.txt"),
+      ": ",
+      paste(missing_tasks, collapse = ","),
+      call. = FALSE
+    )
+  }
+  parts <- lapply(task_files, function(f) readRDS(file.path(tmp, f)))
   stopifnot("output folder is new" = !dir.exists(OUT))
   dir.create(OUT, recursive = TRUE)
   write.csv(
@@ -693,6 +704,24 @@ if (args[[1]] == "combine") {
           "bridgenorm_A1 = bn_control(meta_clusters = 10), 8x8; bridgenorm_A2 = default control, 5x5; bridgenorm_A3 = bn_control(min_cells = 15, table_min_cells = 50, shift_shrink_k = 100), 8x8",
           "24",
           "+0.4 on M05 in population P03"
+        )
+      )
+    )
+  }
+  if (seeds$v3) {
+    # the build under test: tools/sim-lockbox.sh writes BUILD_COMMIT into the library at install time
+    build_file <- file.path(dirname(find.package("bridgenorm")), "BUILD_COMMIT")
+    settings <- rbind(
+      settings,
+      data.frame(
+        setting = c("bridgenorm library", "bridgenorm build commit"),
+        value = c(
+          dirname(find.package("bridgenorm")),
+          if (file.exists(build_file)) {
+            readLines(build_file)[[1]]
+          } else {
+            "NA (no BUILD_COMMIT file)"
+          }
         )
       )
     )

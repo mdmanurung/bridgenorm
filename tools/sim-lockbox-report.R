@@ -85,8 +85,14 @@ counts <- paired |>
 stopifnot("no missing values in the counts" = !anyNA(counts))
 
 # Accept rule ------------------------------------------------------------------
+# A candidate missing any seed in any scenario is INCOMPLETE and gets no verdict (the rule fails closed).
+base_pairs <- scores |>
+  filter(method == BASE_ARM) |>
+  summarise(base_n = n(), .by = scenario)
 accept <- counts |>
   filter(arm %in% candidates) |>
+  left_join(base_pairs, by = join_by(scenario), relationship = "many-to-one") |>
+  mutate(pairs_complete = n_pairs == base_n) |>
   summarise(
     emd_calibrated_scenarios = sum(
       metric == "heldout_emd" & scenario %in% CALIBRATED_SCENARIOS
@@ -98,6 +104,7 @@ accept <- counts |>
         n_pairs[metric == "heldout_emd" & scenario %in% CALIBRATED_SCENARIOS]
     ),
     rmse_scenarios = sum(metric == "rmse_truth"),
+    all_pairs_complete = all(pairs_complete),
     rmse_higher_seeds = sum(n_higher[metric == "rmse_truth"]),
     .by = arm
   ) |>
@@ -105,13 +112,15 @@ accept <- counts |>
     rule_a_emd = emd_calibrated_scenarios == length(CALIBRATED_SCENARIOS) &
       emd_lower_every_seed,
     rule_b_rmse = rmse_higher_seeds == 0,
-    verdict = if_else(
-      rule_a_emd & rule_b_rmse,
-      "ships as option",
-      "does not ship"
+    complete = all_pairs_complete &
+      rmse_scenarios == n_distinct(scores$scenario),
+    verdict = case_when(
+      !complete ~ "INCOMPLETE",
+      rule_a_emd & rule_b_rmse ~ "ships as option",
+      .default = "does not ship"
     )
   ) |>
-  select(arm, rule_a_emd, rule_b_rmse, rmse_higher_seeds, verdict)
+  select(arm, complete, rule_a_emd, rule_b_rmse, rmse_higher_seeds, verdict)
 
 write_csv(counts, file.path(out_dir, "w2_paired_counts.csv"))
 write_csv(accept, file.path(out_dir, "w2_accept.csv"))

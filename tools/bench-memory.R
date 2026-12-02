@@ -2,9 +2,13 @@
 #          compare article. 15 batches, 24 markers, four cell states, one bridge sample per batch
 #          (5,000 cells) and one study sample per batch (n_cells / 15). The cells go straight into
 #          preallocated columns, one sample at a time, so the generator adds no copy of the table.
-#          bridgenorm: bn_fit() on the bridge cells, then bn_apply() on all study cells.
-#          CytoNorm:   CytoNorm.train() on the bridge cells, then CytoNorm.normalize() on all study cells.
-#          cyCombine:  batch_correct() on bridge and study cells together (it has no apply step).
+#          bridgenorm: bn_fit() on the bridge cells, then bn_apply() on study + bridge cells (study + 75,000);
+#                      the script passes transform asinh, cofactor 5. seconds = bn_fit() + bn_apply().
+#          CytoNorm:   CytoNorm.train() on the bridge cells, then CytoNorm.normalize() on the study cells; no
+#                      transform. seconds also includes building the flowSets from the table.
+#          cyCombine:  batch_correct() on study + bridge cells together (no apply step); no transform.
+#                      seconds also includes copying the table into the data.frame it needs.
+#          For all tools t0 starts before those conversions, and they are not subtracted.
 # Run:     tools/bench-scale.sh <tool> <n_cells> <runs> <outfile.csv>   (wraps this file in /usr/bin/time -v)
 #          or: Rscript tools/bench-memory.R <bridgenorm|CytoNorm|cyCombine> <n_cells> <run> [dev]
 #          "dev" loads this source tree; otherwise the installed bridgenorm is used.

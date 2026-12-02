@@ -81,4 +81,4 @@ No method paper exists yet; cite the software with `citation("bridgenorm")`. `bn
 - Quantile maps need bridge donors equal to the anchor's. Other bridged batches get node shifts.
 - Within a node, the batch effect is assumed monotone per marker.
 - Benchmarks covered spectral and conventional flow cytometry only.
-- `bn_apply()` peaks at 3.2 GB for 2 million cells, 10 markers and an 8 by 8 grid. For more cells, apply batch by batch.
+- `bn_apply()` peaks at 3.2 GB for 2 million cells, 10 markers and an 8 by 8 grid (`tools/bench-apply-memory.R`). For more cells, apply batch by batch.

@@ -7,7 +7,8 @@
 #          A default change would also need the external set (W3); this script does not judge that.
 #          Reading of (b): "not higher in every seed of any scenario" is taken as "no seed, in any scenario, is
 #          higher". Effect error is reported, not gated, as in the pre-registration.
-# Run:     Rscript tools/sim-lockbox-report.R <scores_dir> [out_dir] [candidates]
+# Run:     Rscript tools/sim-lockbox-report.R <scores_dir> [out_dir] [candidates] [first_seed-last_seed]
+#          The 4th argument replaces the expected seeds 501-530 (only to test on dev data, e.g. 401-410).
 #          scores_dir  folder with scores.csv, e.g. tools/sim-v3/lockbox (default candidates: bridgenorm_A1,
 #                      bridgenorm_A2, bridgenorm_A3); out_dir defaults to scores_dir; candidates is a comma list
 #                      of arms, to test the script on data that has no A arms (tools/sim-v3/dev)
@@ -24,6 +25,8 @@ BASE_ARM <- "bridgenorm" # bridgenorm defaults, the comparison for every arm
 CALIBRATED_SCENARIOS <- c("calibrated_balanced_8", "calibrated_confounded_8") # PB5: "both calibrated scenarios"
 METRICS <- c("heldout_emd", "emd_excess", "rmse_truth", "effect_error")
 TIE_TOL <- 1e-13 # relative; the tolerance of the legacy rerun check, so float noise is a tie
+EXPECTED_SEEDS <- 501:530 # lockbox simulation seeds (PB2); a candidate must have all of them in every scenario
+N_SCENARIOS <- 5 # 4 old scenarios + the 24-population one
 DEFAULT_CANDIDATES <- c("bridgenorm_A1", "bridgenorm_A2", "bridgenorm_A3")
 
 args <- commandArgs(trailingOnly = TRUE)
@@ -33,6 +36,13 @@ candidates <- if (length(args) >= 3) {
   str_split_1(args[[3]], ",")
 } else {
   DEFAULT_CANDIDATES
+}
+
+if (length(args) >= 4) {
+  EXPECTED_SEEDS <- seq(
+    as.integer(str_split_1(args[[4]], "-")[[1]]),
+    as.integer(str_split_1(args[[4]], "-")[[2]])
+  )
 }
 
 # Scores -----------------------------------------------------------------------
@@ -86,13 +96,10 @@ stopifnot("no missing values in the counts" = !anyNA(counts))
 
 # Accept rule ------------------------------------------------------------------
 # A candidate missing any seed in any scenario is INCOMPLETE and gets no verdict (the rule fails closed).
-base_pairs <- scores |>
-  filter(method == BASE_ARM) |>
-  summarise(base_n = n(), .by = scenario)
+# A pair needs the arm and bridgenorm defaults; a seed missing from either lowers n_pairs.
 accept <- counts |>
   filter(arm %in% candidates) |>
-  left_join(base_pairs, by = join_by(scenario), relationship = "many-to-one") |>
-  mutate(pairs_complete = n_pairs == base_n) |>
+  mutate(pairs_complete = n_pairs == length(EXPECTED_SEEDS)) |>
   summarise(
     emd_calibrated_scenarios = sum(
       metric == "heldout_emd" & scenario %in% CALIBRATED_SCENARIOS
@@ -113,7 +120,7 @@ accept <- counts |>
       emd_lower_every_seed,
     rule_b_rmse = rmse_higher_seeds == 0,
     complete = all_pairs_complete &
-      rmse_scenarios == n_distinct(scores$scenario),
+      rmse_scenarios == N_SCENARIOS,
     verdict = case_when(
       !complete ~ "INCOMPLETE",
       rule_a_emd & rule_b_rmse ~ "ships as option",

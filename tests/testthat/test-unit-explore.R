@@ -122,3 +122,41 @@ test_that("the server keeps custom quantile_probs, accepts shrink_k = eb and sho
     expect_type(output$fit_warnings, "character")
   })
 })
+
+test_that("opt-in settings reach the control call and the refit", {
+  skip_if_not_installed("shiny")
+  skip_if_not_installed("bslib")
+  skip_if_not_installed("ggplot2")
+  ctl <- bn_control(
+    meta_clusters = 2,
+    shift_shrink_k = 100,
+    table_min_cells = 60
+  )
+  call <- .bn_control_call(ctl)
+  expect_match(
+    call,
+    "shrink_target = \"value\", meta_clusters = 2, shift_shrink_k = 100, table_min_cells = 60)",
+    fixed = TRUE
+  )
+  expect_identical(eval(parse(text = call)), ctl)
+  args <- explore_args(eval_toy()$cells)
+  args$control <- bn_control(
+    min_cells = args$control$min_cells,
+    train_cells = args$control$train_cells,
+    rlen = args$control$rlen,
+    meta_clusters = 2,
+    shift_shrink_k = 100
+  )
+  server <- do.call(.bn_explore_server, args)
+  shiny::testServer(server, {
+    session$flushReact()
+    expect_null(fit()$error)
+    expect_identical(fit()$model$settings$meta_clusters, 2)
+    expect_identical(fit()$model$settings$shift_shrink_k, 100)
+    expect_match(
+      control_call(),
+      "meta_clusters = 2, shift_shrink_k = 100",
+      fixed = TRUE
+    )
+  })
+})

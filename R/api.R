@@ -216,22 +216,23 @@ bn_control <- function(
   shift_shrink_k = NULL,
   table_min_cells = NULL
 ) {
-  structure(
-    list(
-      min_cells = min_cells,
-      unbridged = unbridged,
-      train_cells = train_cells,
-      rlen = rlen,
-      fallback = fallback,
-      quantile_probs = quantile_probs,
-      shrink_k = shrink_k,
-      shrink_target = shrink_target,
-      meta_clusters = meta_clusters,
-      shift_shrink_k = shift_shrink_k,
-      table_min_cells = table_min_cells
-    ),
-    class = "bn_control"
+  ctl <- list(
+    min_cells = min_cells,
+    unbridged = unbridged,
+    train_cells = train_cells,
+    rlen = rlen,
+    fallback = fallback,
+    quantile_probs = quantile_probs,
+    shrink_k = shrink_k,
+    shrink_target = shrink_target
   )
+  # Opt-in settings are present only when set, so a default control (and the model that stores it) is unchanged.
+  opt <- list(
+    meta_clusters = meta_clusters,
+    shift_shrink_k = shift_shrink_k,
+    table_min_cells = table_min_cells
+  )
+  structure(c(ctl, opt[lengths(opt) > 0]), class = "bn_control")
 }
 
 #' Fit a frozen correction model from bridge cells

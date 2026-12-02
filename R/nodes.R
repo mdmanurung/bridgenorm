@@ -299,7 +299,7 @@
   )
 
   # Optional metaclusters: the node labels become the labels of the clusters that average-linkage hierarchical
-  # clustering of the codebook vectors cuts into meta_clusters groups, as FlowSOM does. Cells keep their nearest
+  # clustering of the codebook vectors cuts into meta_clusters groups (plain hclust, not FlowSOM's consensus clustering). Cells keep their nearest
   # node; only the label, and so the unit of every fit below, changes.
   if (!is.null(meta_clusters)) {
     tree <- stats::hclust(stats::dist(map$nodes), method = "average")

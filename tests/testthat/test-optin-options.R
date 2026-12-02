@@ -1,32 +1,18 @@
 # Opt-in settings of bn_control(): meta_clusters, shift_shrink_k and table_min_cells. Off, they change nothing.
 
-# Parts of a model that carry the estimates, as the fixture stores them (see make-defaults-fixture.R).
-MODEL_PARTS <- c(
-  "settings",
-  "markers",
-  "transform",
-  "anchor",
-  "pass1",
-  "pass2",
-  "quantiles",
-  "target_curve"
-)
-# Canonical form drops the fit time stamps and package classes.
-# `software` (R and package version) is dropped at every level, so the check survives a version bump.
-drop_software <- function(x) {
-  if (!is.list(x)) {
-    return(x)
-  }
-  if (!is.null(names(x))) {
-    x <- x[names(x) != "software"]
-  }
-  lapply(x, drop_software)
-}
-parts <- \(m) drop_software(bridgenorm:::.bn_canonical(m[MODEL_PARTS]))
+# Canonical form drops the fit time stamps and package classes; the digest, the refit settings and the print line
+# are compared too.
+canon <- bridgenorm:::.bn_canonical
 same_result <- function(res, ref) {
   expect_identical(res$x, ref$x)
   expect_identical(res$actions, ref$actions)
   expect_identical(res$nodes, ref$nodes)
+}
+same_model <- function(m, ref) {
+  expect_identical(class(m), class(ref$model))
+  expect_identical(m$digest, ref$model$digest)
+  expect_identical(canon(m), canon(ref$model))
+  expect_identical(capture.output(print(m)), ref$print)
 }
 
 # A 3 x 2 grid on the guard data has six nodes for two cell states, so metaclusters can merge nodes.
@@ -71,18 +57,28 @@ test_that("default fits equal the result stored from main, bitwise", {
     columns = bn_columns(aliquot = "aliquot")
   )
   same_result(bn_apply(toy_model, toy), ref$toy)
-  expect_identical(parts(toy_model), parts(ref$toy$model))
+  same_model(toy_model, ref$toy)
+  paired <- bn_fit(
+    toy,
+    markers = c("Lin", "M"),
+    anchor = "b1",
+    transform = list(name = "asinh", cofactor = 5),
+    method = "paired",
+    columns = bn_columns(aliquot = "aliquot")
+  )
+  same_result(bn_apply(paired, toy), ref$paired)
+  same_model(paired, ref$paired)
 
   d <- guard_sim()
   guard_model <- guard_fit(d)
   same_result(apply_guard(guard_model, d), ref$guard)
-  expect_identical(parts(guard_model), parts(ref$guard$model))
+  same_model(guard_model, ref$guard)
 
   e <- extend_setup()
   ext <- extend_cells(e$model, e$x, e$samples, e$pop)
   res <- suppressMessages(apply_cells(ext, e$x, e$samples, e$pop))
   same_result(res, ref$extended)
-  expect_identical(parts(ext), parts(ref$extended$model))
+  same_model(ext, ref$extended)
   # Default models keep the schema tag of earlier releases and have no field for the opt-in settings.
   expect_identical(guard_model$schema_version, "bn_node_quantile_model/4")
   expect_identical(guard_model$pass1$schema_version, "bn_node_model/4")
@@ -94,7 +90,7 @@ test_that("default fits equal the result stored from main, bitwise", {
 
 test_that("bn_control has the opt-in settings off by default", {
   ctl <- bn_control()
-  expect_true(all(
+  expect_false(any(
     c("meta_clusters", "shift_shrink_k", "table_min_cells") %in% names(ctl)
   ))
   expect_null(ctl$meta_clusters)
@@ -296,8 +292,8 @@ test_that("shift_shrink_k pulls node shifts toward the batch's global shift", {
   expect_identical(m$pass1$local$effects$se_donor, loc$se_donor)
   # Off leaves the default fit.
   expect_identical(
-    parts(guard_fit(d, shift_shrink_k = NULL)),
-    parts(base)
+    guard_fit(d, shift_shrink_k = NULL)$digest,
+    base$digest
   )
 })
 
@@ -380,4 +376,55 @@ test_that("all three options together fit, apply, round-trip and extend", {
   )
   ext <- extend_cells(e$model, e$x, e$samples, e$pop)
   expect_true(any(startsWith(names(ext$quantiles), "b3\r")))
+})
+
+test_that("the shift weight is n / (n + k) with n the batch's reference cells in the node", {
+  skip_if_not_installed("kohonen")
+  d <- guard_sim()
+  base <- guard_fit(d)
+  k <- 100
+  m <- guard_fit(d, shift_shrink_k = k)
+  loc <- base$pass1$local$effects
+  glob <- base$pass1$global_paired$effects
+  g <- glob$estimate[match(
+    paste(loc$batch, loc$marker),
+    paste(glob$batch, glob$marker)
+  )]
+  shrunk <- m$pass1$local$effects$estimate
+  # Reference cells per (batch, pass-1 node), counted from the fitted pass-1 map.
+  nodes <- apply_cells(base$pass1, d$x, d$samples, rep("T", nrow(d$x)))$nodes
+  ref_id <- d$samples$sample_id[!is.na(d$samples$reference_id)]
+  is_ref <- d$x$sample_id %in% ref_id
+  batch <- d$samples$batch[match(d$x$sample_id, d$samples$sample_id)]
+  n <- table(batch[is_ref], nodes[is_ref])
+  n_ef <- n[cbind(
+    match(loc$batch, rownames(n)),
+    match(loc$population, colnames(n))
+  )]
+  want <- g + n_ef / (n_ef + k) * (loc$estimate - g)
+  expect_equal(shrunk, want, tolerance = 1e-12)
+})
+
+test_that("node shifts of a batch the model has not seen are not shrunk", {
+  skip_if_not_installed("kohonen")
+  shrunk <- extend_setup(shift_shrink_k = 100)
+  plain <- extend_setup()
+  late_s <- suppressMessages(apply_cells(
+    shrunk$model,
+    shrunk$x,
+    shrunk$samples,
+    shrunk$pop
+  ))
+  late_p <- suppressMessages(apply_cells(
+    plain$model,
+    plain$x,
+    plain$samples,
+    plain$pop
+  ))
+  b3 <- \(r) {
+    e <- r$model$pass1$local$effects
+    e[e$batch == "b3", ]
+  }
+  expect_gt(nrow(b3(late_s)), 0)
+  expect_identical(b3(late_s), b3(late_p))
 })

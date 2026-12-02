@@ -9,3 +9,5 @@
 ^tools$
 ^\.quarto$
 ^\.github$
+^CITATION\.cff$
+^codemeta\.json$

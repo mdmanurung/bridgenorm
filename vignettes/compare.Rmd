@@ -109,7 +109,7 @@ The first is the held-out bridge EMD, the mean absolute difference between the m
 
 $$EMD_{a,b,j} = \frac{1}{99}\sum\limits_{k=1}^{99}\left|Q_{a,j}(p_k) - Q_{b,j}(p_k)\right|, \quad EMD_{held-out} = \mathrm{median}_{j=1}^{m} \left( \max_{(a,b)} EMD_{a,b,j} \right)$$
 
-Here Q is the quantile function of marker j in a batch, p is k divided by 100, m counts the markers and (a, b) runs over pairs of batches. We hold an aliquot out because a sample that bridgenorm or CytoNorm was fitted on flatters it. cyCombine has no apply step, so we score it on cells it was fitted on.
+Here Q is the quantile function of marker j in a batch, p is k divided by 100, m counts the markers and (a, b) runs over pairs of batches. Every EMD in this chapter has this form: Figures 8.1 and 8.4 and Tables 8.3, 8.5 and 8.7. The binned EMD of `bn_evaluate()` (bins of width 0.1, Chapter 5) appears in none of them. We hold an aliquot out because a sample that bridgenorm or CytoNorm was fitted on flatters it. cyCombine has no apply step, so we score it on cells it was fitted on.
 
 The second is the effect ratio: the case-control difference of per-sample medians of the effect marker in the effect population (true labels, no batch term), over the true difference \(\beta\), which the simulation adds to one marker in one population. A ratio of 1 means the biology was kept:
 

@@ -1,0 +1,33 @@
+cff-version: 1.2.0
+message: "If you use bridgenorm, please cite it as below."
+type: software
+title: "bridgenorm: Cytometry Batch Correction from Bridge Samples"
+version: 1.0.0
+date-released: "2026-11-30"
+license: MIT
+repository-code: "https://github.com/mdmanurung/bridgenorm"
+url: "https://mdmanurung.github.io/bridgenorm/"
+abstract: >-
+  Estimates technical batch effects in flow cytometry data from bridge
+  samples, reference material from the same donor measured in every batch.
+  Cells are assigned to the nodes of a self-organising map, a paired shift
+  is fitted per batch and node, and each batch's marker quantiles are mapped
+  onto those of an anchor batch within each node, shrinking small nodes
+  toward the batch-wide curve.
+keywords:
+  - flow cytometry
+  - batch correction
+  - bridge samples
+  - R package
+authors:
+  - family-names: Manurung
+    given-names: "M. D."
+    email: m.d.manurung@lumc.nl
+# No DOI yet: add `doi:` here when the Zenodo record exists.
+# PLACEHOLDER (preprint): when the method preprint is posted, add it here as
+#   preferred-citation:
+#     type: article
+#     title: "<preprint title>"
+#     authors: [...]
+#     year: <year>
+#     doi: "<preprint doi>"

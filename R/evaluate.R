@@ -37,6 +37,10 @@
 #' markers of the largest pair distance, the held-out scoring of the benchmark
 #' experiments. It is given per reference id and as \code{overall}, the median over
 #' reference ids. Lower is better for both.
+#' This binned EMD is the one that \code{bn_evaluate()} reports. The simulation
+#' chapter of the vignettes uses another form for its held-out bridge EMD: the
+#' mean absolute difference between the marker quantiles of two batches at 99
+#' probabilities (0.01 to 0.99). Its values do not compare with the binned EMD.
 #'
 #' \strong{cyCombine scores} (\code{cycombine}, \code{mad}). These follow Pedersen
 #' et al. (2022) and use all cells of \code{x}, so you can compare with other

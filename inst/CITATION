@@ -1,9 +1,10 @@
-# Method paper: add a second bibentry here (and cite it first) once the paper is published.
+# Same title, authors and version as CITATION.cff. No DOI yet.
+# PLACEHOLDER (preprint): when the method preprint is posted, add a second bibentry here and cite it first.
 bibentry(
   bibtype = "Manual",
   title = "bridgenorm: Cytometry Batch Correction from Bridge Samples",
-  author = person("M. D.", "Manurung"),
-  year = "2026",
+  author = person("M. D.", "Manurung", email = "m.d.manurung@lumc.nl"),
+  year = format(as.Date(meta$Date), "%Y"),
   note = paste("R package version", meta$Version),
   url = "https://github.com/mdmanurung/bridgenorm"
 )

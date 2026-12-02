@@ -85,6 +85,7 @@ paired <- scores |>
 counts <- paired |>
   summarise(
     n_pairs = n(),
+    seeds_ok = setequal(sim_seed, EXPECTED_SEEDS) & n_distinct(sim_seed) == n(),
     n_lower = sum(is_lower),
     n_tie = sum(is_tie),
     n_higher = sum(!is_lower & !is_tie),
@@ -99,7 +100,7 @@ stopifnot("no missing values in the counts" = !anyNA(counts))
 # A pair needs the arm and bridgenorm defaults; a seed missing from either lowers n_pairs.
 accept <- counts |>
   filter(arm %in% candidates) |>
-  mutate(pairs_complete = n_pairs == length(EXPECTED_SEEDS)) |>
+  mutate(pairs_complete = n_pairs == length(EXPECTED_SEEDS) & seeds_ok) |>
   summarise(
     emd_calibrated_scenarios = sum(
       metric == "heldout_emd" & scenario %in% CALIBRATED_SCENARIOS
@@ -145,7 +146,7 @@ counts |>
     cell = str_c(n_lower, "/", n_tie, "/", n_higher),
     .keep = "unused"
   ) |>
-  select(-n_pairs) |>
+  select(-n_pairs, -seeds_ok) |>
   pivot_wider(names_from = scenario, values_from = cell) |>
   print(n = Inf, width = Inf)
 cat(

@@ -420,7 +420,62 @@ read_data("scale.csv") |>
   )
 ```
 
-## 8.8 Limits of the simulation
+## 8.8 Sensitivity to the bridge design
+
+How much bridge material does bridgenorm need, and how much do bridge noise and the anchor matter? We changed one factor at a time in the calibrated, balanced scenario with eight cell states and left the others at their defaults: 5,000 cells in each of two fit aliquots, no aliquot noise and the anchor without batch effect. The seeds are 411 to 420, kept apart from the seeds used to build the benchmark, and the SOM seed is 473. `tools/sim-sensitivity.R` ran bridgenorm at its defaults on an 8 by 8 grid, CytoNorm at its package defaults (15 by 15) and the uncorrected data; the data are in `sensitivity.csv`. In every figure, thin lines join one seed across the levels and the black bar is the mean over the seeds that gave a score. "Lower" counts seeds in which the first score is below the second, out of ten. A fit that stopped counts as not lower. The held-out aliquot always has 5,000 cells and no added noise, and the study cells are the same at every level.
+
+```{r sensitivity-data}
+sens_paired <- read_data("sensitivity_paired.csv")
+sens_default <- read_data("sensitivity_vs_default.csv")
+sens_mean <- \(f, lv, m, metric) {
+  map_dbl(lv, \(l) signif(mean(sens$metric_value[sens$factor == f & sens$level == l & sens$method == m & sens$metric == metric], na.rm = TRUE), 3))
+}
+sens <- read_data("sensitivity.csv") |>
+  pivot_longer(c(heldout_emd, emd_excess, effect_error, rmse_truth, rmse_centred), names_to = "metric", values_to = "metric_value")
+sens_anchor_size <- sens |>
+  filter(factor == "anchor", method == "bridgenorm", metric == "heldout_emd", level != "smallest") |>
+  summarise(size = mean(anchor_error), .by = level) |>
+  arrange(match(level, c("25%", "50%", "75%", "largest"))) |>
+  pull(size) |>
+  signif(2)
+# seeds in which bridgenorm is lower than uncorrected (col = "u") or than CytoNorm 15x15 (col = "c")
+sens_lower <- \(f, lv, metric, col = "u") {
+  sens_paired[[if (col == "u") "lower_than_uncorrected" else "lower_than_CytoNorm_default"]][
+    sens_paired$factor == f & sens_paired$level %in% lv & sens_paired$metric == metric
+  ]
+}
+# seeds in which bridgenorm at a level is lower than at the default level
+sens_vs <- \(f, lv, metric) {
+  sens_default$lower_than_default_level[sens_default$factor == f & sens_default$level %in% lv & sens_default$metric == metric]
+}
+sens_failed <- \(f, lv, m) sum(sens$status[sens$factor == f & sens$level %in% lv & sens$method == m & sens$metric == "heldout_emd"] != "ok")
+```
+
+**Bridge cells per aliquot.** With few cells, bridgenorm stops before it corrects (Fig. 8.6). It stopped with "Anchor batch has no reference summary" in `r sens_failed("cells", "500", "bridgenorm")` of ten seeds at 500 cells and in `r sens_failed("cells", "1000", "bridgenorm")` at 1,000, which we read as a map node without anchor cells (we did not trace the node). CytoNorm fitted at 500 cells but its apply did not give clean output in `r sens_failed("cells", "1000", "CytoNorm_default")` seeds at 1,000. From 2,500 cells, bridgenorm had a lower error to truth than the uncorrected data in `r sens_lower("cells", "2500", "rmse_truth")` of ten seeds (mean `r sens_mean("cells", "2500", "bridgenorm", "rmse_truth")`, against `r sens_mean("cells", "2500", "uncorrected", "rmse_truth")` uncorrected) and in the same number at 5,000 and 20,000 cells. At 1,000 cells it was lower in `r sens_lower("cells", "1000", "rmse_truth")`, the others being the seeds that stopped. The error to truth fell with more cells: 20,000 cells beat 5,000 in `r sens_vs("cells", "20000", "rmse_truth")` of ten seeds (`r sens_mean("cells", "20000", "bridgenorm", "rmse_truth")` against `r sens_mean("cells", "5000", "bridgenorm", "rmse_truth")`), and the held-out EMD fell in `r sens_vs("cells", "20000", "heldout_emd")` of ten. CytoNorm kept the lower held-out EMD at every size, and bridgenorm's EMD was lower in at most `r max(sens_lower("cells", c("2500", "5000", "20000"), "heldout_emd", "c"))` of ten seeds. The effect error did not follow: bridgenorm was below the uncorrected data in only `r sens_lower("cells", "5000", "effect_error")` of ten seeds at 5,000 cells, and the uncorrected data already had a mean effect error of `r sens_mean("cells", "5000", "uncorrected", "effect_error")` in this balanced design. **Doc rule: use at least 2,500 cells per bridge aliquot, the smallest count at which the error to truth was below the uncorrected data in every seed.** The rule rests on one simulation with one donor and 5,000-cell study samples. It is not a bound for other panels.
+
+```{r sensitivity-cells, fig.cap = "Figure 8.6: **Bridge cells per aliquot.** One line per simulation seed, in four panels; the black bar is the mean over seeds with a score. Coloured text counts seeds in which that arm stopped. Lower is better.", fig.alt = "Four panels with bridge cells per aliquot from 500 to 20,000 on the x axis. Held-out EMD and error to truth fall with more cells for bridgenorm, which has no score at 500 cells and at three of ten seeds at 1,000. CytoNorm stays slightly below bridgenorm in held-out EMD. Uncorrected data stay near 0.34 held-out EMD."}
+knitr::include_graphics("compare-data/sensitivity_cells.png")
+```
+
+**Fit aliquots.** One fit aliquot cost bridgenorm accuracy (Fig. 8.7). Its held-out EMD rose from `r sens_mean("aliquots", "2", "bridgenorm", "heldout_emd")` to `r sens_mean("aliquots", "1", "bridgenorm", "heldout_emd")` and its error to truth from `r sens_mean("aliquots", "2", "bridgenorm", "rmse_truth")` to `r sens_mean("aliquots", "1", "bridgenorm", "rmse_truth")`; with two aliquots, the EMD was lower in `r 10 - sens_vs("aliquots", "1", "heldout_emd")` and the error to truth in `r 10 - sens_vs("aliquots", "1", "rmse_truth")` of ten seeds. Even with one aliquot, bridgenorm was below the uncorrected data on error to truth in `r sens_lower("aliquots", "1", "rmse_truth")` of ten seeds. The effect error moved in no consistent direction (lower with one aliquot in `r sens_vs("aliquots", "1", "effect_error")` of ten).
+
+```{r sensitivity-aliquots, fig.cap = "Figure 8.7: **Fit aliquots per batch.** One line per simulation seed, in the layout of Figure 8.6.", fig.alt = "Four panels with one or two fit aliquots on the x axis. Held-out EMD and error to truth are slightly higher with one aliquot for bridgenorm in every seed. Effect error lines cross."}
+knitr::include_graphics("compare-data/sensitivity_aliquots.png")
+```
+
+**Aliquot noise.** Noise between bridge aliquots raised every distance (Fig. 8.8). Here each fit aliquot got a shift per marker drawn from a normal distribution with the SD on the x axis; 0.018 is the replicate SD in the real wells that we measured. The held-out EMD of bridgenorm was `r sens_mean("noise", "0", "bridgenorm", "heldout_emd")`, `r sens_mean("noise", "0.018", "bridgenorm", "heldout_emd")`, `r sens_mean("noise", "0.05", "bridgenorm", "heldout_emd")` and `r sens_mean("noise", "0.1", "bridgenorm", "heldout_emd")` at SD 0, 0.018, 0.05 and 0.1, and each noisy level was higher than the noise-free level in all ten seeds. At SD 0.1 the uncorrected data scored `r sens_mean("noise", "0.1", "uncorrected", "heldout_emd")`, so most of the gain was gone. The error to truth rose less, from `r sens_mean("noise", "0", "bridgenorm", "rmse_truth")` to `r sens_mean("noise", "0.1", "bridgenorm", "rmse_truth")`, and stayed below the uncorrected data in `r sens_lower("noise", "0.1", "rmse_truth")` of ten seeds. CytoNorm rose in the same way, from `r sens_mean("noise", "0", "CytoNorm_default", "heldout_emd")` to `r sens_mean("noise", "0.1", "CytoNorm_default", "heldout_emd")`. bridgenorm had the lower held-out EMD in `r sens_lower("noise", "0.05", "heldout_emd", "c")` of ten seeds at SD 0.05 and `r sens_lower("noise", "0.1", "heldout_emd", "c")` at SD 0.1, but not at SD 0.018 (`r sens_lower("noise", "0.018", "heldout_emd", "c")` of ten). CytoNorm had the lower error to truth at SD 0.1: bridgenorm was lower in `r sens_lower("noise", "0.1", "rmse_truth", "c")` of ten seeds (`r sens_mean("noise", "0.1", "bridgenorm", "rmse_truth")` against `r sens_mean("noise", "0.1", "CytoNorm_default", "rmse_truth")`).
+
+```{r sensitivity-noise, fig.cap = "Figure 8.8: **Aliquot-level noise.** One line per simulation seed, in the layout of Figure 8.6; the x axis is the SD of the shift added to each fit aliquot and marker.", fig.alt = "Four panels with noise SD 0, 0.018, 0.05 and 0.1 on the x axis. Held-out EMD and error to truth rise steeply with noise for bridgenorm and CytoNorm, which follow each other. Held-out EMD at SD 0.1 is close to the uncorrected level."}
+knitr::include_graphics("compare-data/sensitivity_noise.png")
+```
+
+**Anchor.** The anchor moved the held-out EMD little and raised the centred RMSE (Fig. 8.9). We took the batch without batch effect, and the batches at four ranks of batch-effect size (mean RMSE to truth of the anchor batch before correction: `r paste(sens_anchor_size, collapse = ", ")`). We score only anchor-free quantities here, because the truth of the simulation sits on the scale of the first batch and an anchor with its own batch effect moves every corrected cell to another scale. The held-out EMD rose from `r sens_mean("anchor", "smallest", "bridgenorm", "heldout_emd")` at the batch without effect to `r sens_mean("anchor", "largest", "bridgenorm", "heldout_emd")` at the largest batch effect, and it was higher in `r 10 - sens_vs("anchor", "largest", "heldout_emd")` of ten seeds at the largest; at the 25% anchor it was higher in `r 10 - sens_vs("anchor", "25%", "heldout_emd")`. Every anchor stayed below the uncorrected data (`r sens_mean("anchor", "largest", "uncorrected", "heldout_emd")`) in at least `r min(sens_lower("anchor", c("25%", "50%", "75%", "largest"), "heldout_emd"))` of ten seeds. The centred RMSE, which removes the mean error per marker, was `r sens_mean("anchor", "smallest", "bridgenorm", "rmse_centred")` with the batch without effect and between `r min(sens_mean("anchor", c("25%", "50%", "75%", "largest"), "bridgenorm", "rmse_centred"))` and `r max(sens_mean("anchor", c("25%", "50%", "75%", "largest"), "bridgenorm", "rmse_centred"))` with the others, higher than with the batch without effect in `r 10 - max(sens_vs("anchor", c("25%", "50%", "75%", "largest"), "rmse_centred"))` of ten seeds at every other anchor, and below the uncorrected data (`r sens_mean("anchor", "smallest", "uncorrected", "rmse_centred")`) in at least `r min(sens_lower("anchor", c("25%", "50%", "75%", "largest"), "rmse_centred"))` of ten. Centring removes one shift per marker and so leaves the cell-state-specific part of the anchor's own batch effect; read this rise as partly the score. CytoNorm does not use an anchor, and its centred RMSE of `r sens_mean("anchor", "smallest", "CytoNorm_default", "rmse_centred")` was below bridgenorm's in `r 10 - max(sens_lower("anchor", c("smallest", "25%", "50%", "75%", "largest"), "rmse_centred", "c"))` of ten seeds at every anchor. The effect error varied from seed to seed and showed no trend (lines cross in Figure 8.9).
+
+```{r sensitivity-anchor, fig.cap = "Figure 8.9: **Anchor batch.** One line per simulation seed, in the layout of Figure 8.6; the x axis ranks the anchor by the size of its own batch effect. The third panel is the centred RMSE. CytoNorm does not use an anchor, so its scores repeat.", fig.alt = "Four panels with the anchor ranked from smallest to largest batch effect. Held-out EMD of bridgenorm changes little across anchors. Centred RMSE of bridgenorm is lowest for the batch without effect and about twice as high for the other anchors. Effect error lines cross."}
+knitr::include_graphics("compare-data/sensitivity_anchor.png")
+```
+
+## 8.9 Limits of the simulation
 
 - The bridgenorm author wrote the simulation to bridgenorm's design: one donor in every batch, an anchor without batch effect, and shifts and stretches within populations.
 - Held-out bridge EMD suits methods that learn from bridge samples, and cyCombine is scored on cells it was fitted on.
@@ -430,7 +485,7 @@ read_data("scale.csv") |>
 - cyCombine's bridge options (`ref.batch` with `anchor`) were dropped (section 8.3).
 - The longitudinal simulation has four subjects per cohort, one changing marker and consecutive batches.
 
-## 8.9 FAQ
+## 8.10 FAQ
 
 **Which tool should I use?** The simulation does not say. It shows a trade-off: CytoNorm leaves the lower held-out bridge EMD, bridgenorm is closer to the simulated truth in many replicates, and cyCombine needs no bridge but loses condition effects unless it is told the condition. Your design decides, and chapter 3 shows how to check it.
 

@@ -58,7 +58,7 @@ bn_evaluate(cells, res) # 4. score before and after
 
 ## The guide
 
-The vignettes form one numbered guide. Read it in this order.
+Short on time? [bridgenorm in one page](https://mdmanurung.github.io/bridgenorm/vignettes/quickstart.html) runs the whole workflow on one screen. The numbered guide below explains each step; read it in this order.
 
 1. [bridgenorm guide](https://mdmanurung.github.io/bridgenorm/vignettes/bridgenorm.html): the preamble, the input data, the methods, and a quick start of the whole lifecycle (chapters 1 and 2).
 2. [Checking the bridges](https://mdmanurung.github.io/bridgenorm/vignettes/check.html): read `bn_check()` and choose an anchor (chapter 3).

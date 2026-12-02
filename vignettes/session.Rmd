@@ -12,7 +12,7 @@ vignette: >
 
 # 9 Session information
 
-This chapter records the version of the package and of the R session that built the guide, and it lists the references.
+This chapter records the package version, the R session that built the guide, and the references.
 
 ## 9.1 bridgenorm version
 
@@ -22,7 +22,7 @@ packageVersion("bridgenorm")
 
 ## 9.2 Session info
 
-The two lines that name the linear algebra libraries are left out, because they hold paths of the machine that built the guide.
+We leave out the BLAS and LAPACK lines, because they hold paths of the build machine.
 
 ```{r session}
 info <- capture.output(sessionInfo())

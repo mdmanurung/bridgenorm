@@ -1,0 +1,169 @@
+---
+title: "bridgenorm in one page"
+output:
+  rmarkdown::html_vignette:
+    toc: true
+    toc_depth: 2
+vignette: >
+  %\VignetteIndexEntry{bridgenorm in one page}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 3)
+```
+
+This page is a quick reference for the whole bridgenorm workflow. It runs on the toy data of the package and gives the call, the choice to make and the chapter that explains it for each step. Read the [guide](bridgenorm.html) for the reasoning.
+
+```{r library}
+suppressPackageStartupMessages({
+  library(bridgenorm)
+  library(dplyr)
+})
+source(system.file("examples/bn-toy.R", package = "bridgenorm")) # creates `cells`
+```
+
+# The workflow at a glance
+
+| Step | Function | Question it answers | Chapter |
+|---|---|---|---|
+| 0 | `bn_columns()` | Which columns hold the sample, batch, reference and aliquot? | 2 |
+| 1 | `bn_check()` | Can the design support a correction, and which batch is the anchor? | 3 |
+| 2 | `bn_fit()` | What is the correction? Returns a frozen model. | 4 |
+| 3 | `bn_apply()` | What are the corrected cells? | 4 |
+| 4 | `bn_evaluate()` | Did it work, also on a bridge the fit never saw? | 5 |
+| 5 | `bn_extend()` | How do I add a batch that arrives later? | 6 |
+| 6 | `bn_explore()` | Which settings suit my data? A Shiny app on a subsample. | 4 |
+
+# Before you start
+
+Each row is one cell. You need one column per marker, already gated, compensated or unmixed, and transformed (for example asinh), plus these columns:
+
+- a sample id, a batch and a reference id (the bridge donor, `NA` for study cells);
+- optionally an aliquot (the bridge well) and a population label.
+
+Every batch needs a bridge sample from the same donor as the anchor, with at least 50 cells per aliquot. A batch without one stays raw.
+
+# 0. Name your columns
+
+```{r columns}
+cols <- bn_columns(
+  sample = "sample_id",
+  batch = "batch",
+  reference = "reference_id",
+  aliquot = "aliquot"
+)
+```
+
+The model stores the names, so later calls need no `columns` argument.
+
+# 1. Check the bridges
+
+```{r check}
+bn_check(cells, anchor = "b1", markers = "M", columns = cols)
+```
+
+Choose the anchor here: the batch that sets the target scale. A good anchor is bridged to every other batch, has bridge samples that meet `min_cells` and agree (low `replicate_sd`), and has a scale you want for your gates. `bn_check()` never picks it, so run it once per candidate.
+
+# 2. Fit
+
+```{r fit}
+model <- bn_fit(
+  cells,
+  markers = c("Lin", "M"),
+  anchor = "b1",
+  transform = list(name = "asinh", cofactor = 5),
+  cluster_markers = "Lin",
+  grid = c(2, 1),
+  seed = 1,
+  columns = cols,
+  control = bn_control(rlen = 20)
+)
+```
+
+Five arguments have no default because they depend on your data:
+
+| Argument | Set it to |
+|---|---|
+| `anchor` | the batch every other batch is mapped onto |
+| `transform` | the scale you used. It is recorded, never applied |
+| `cluster_markers` | the markers that define cell states on the SOM |
+| `grid` | the SOM size, for example `c(8, 8)` |
+| `seed` | any integer, for the SOM |
+
+All other settings live in `bn_control()` and have tested defaults. Leave them alone first. The toy data use `rlen = 20` only to train the SOM faster.
+
+# 3. Apply
+
+```{r apply}
+res <- bn_apply(model, cells)
+head(res$x, 3)
+```
+
+`res$x` has the rows, order and columns of the input, with corrected marker values. `res$actions` records, for every pass, batch, node and marker, what was done and why:
+
+```{r actions}
+res$actions |>
+  count(batch, reason_code)
+```
+
+An `abstain` row means the original value was kept. `bn_apply()` also prints a message when a whole batch stays raw.
+
+# 4. Evaluate
+
+```{r evaluate}
+bn_evaluate(cells, res)
+```
+
+With real data, hold a bridge donor out. It is the primary score, because the fit never saw those cells:
+
+```{r holdout, eval = FALSE}
+bn_evaluate(cells, res, holdout = "R3")
+```
+
+A holdout needs at least two bridge donors in the data. `autoplot()` draws the result. The toy data are too small for the scores to mean much.
+
+# 5. Keep the model, add late batches
+
+```{r frozen, eval = FALSE}
+saveRDS(model, "model.rds")
+model <- readRDS("model.rds") # the digest is checked on use
+
+extended <- bn_extend(model, cells_with_new_batches)
+res_new <- bn_apply(extended, cells_with_new_batches)
+```
+
+The model is frozen, so earlier corrections never change. A new batch gets quantile maps only if its bridge donors match the anchor's. Otherwise it keeps node shifts, and a warning names it.
+
+# 6. Try settings interactively
+
+```{r explore, eval = FALSE}
+bn_explore(
+  cells,
+  markers = c("Lin", "M"),
+  anchor = "b1",
+  transform = list(name = "asinh", cofactor = 5),
+  cluster_markers = "Lin",
+  grid = c(2, 1),
+  columns = cols
+)
+```
+
+The app refits on up to 5,000 cells per sample, shows the plots and prints the `bn_fit()` call to copy.
+
+# Common questions
+
+| If you see | Do this | Chapter |
+|---|---|---|
+| a warning that data may be untransformed | transform the values first; more than 1% of a marker lie above 100 | 1 |
+| a batch stays raw | the batch has no bridge donor shared with the anchor; fix the design or accept it | 3 |
+| many `abstain` rows | read the reason codes in `res$actions` | 4 |
+| a batch has few bridge cells per node | raise `shrink_k` (default 1000) or use a smaller `grid` | 4 |
+| scores look good but you tuned on the same bridges | score on a held-out donor | 5 |
+| a batch arrives after the fit | `bn_extend()`, not a refit | 6 |
+| no common anchor suits all batches | `bn_fit(target = "virtual")` | 7 |
+
+# Limits
+
+bridgenorm needs bridge samples, and it was tested on spectral and conventional flow cytometry only. In simulations with a known truth, CytoNorm reaches a lower held-out bridge EMD. Chapter 8 shows the comparison and its limits.

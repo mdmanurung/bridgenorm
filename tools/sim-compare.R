@@ -1,6 +1,6 @@
 # Purpose: Simulated comparison of bridgenorm with CytoNorm and cyCombine for the "Compare with CytoNorm and
 #          cyCombine" article. The design and the batch-effect sizes are set to realistic values (numbers below);
-#          no data are used. Four scenarios (batch effect global only, or
+#          no data are used (the v3 24-population scenario reads Samusik_01 population means, see below). Four scenarios (batch effect global only, or
 #          global plus cell-state-specific shift and scale) x (condition balanced within batch, or confounded with
 #          batch), 10 simulation seeds x 3 SOM seeds each. A task is one scenario x simulation seed x SOM seed
 #          (120 tasks); the data depend on the simulation seed only, the methods on the SOM seed.
@@ -356,8 +356,9 @@ run_methods <- function(sim, som_seed, v3 = FALSE) {
       normParams = list(nQ = 99, goal = cyn_goal[[arm]]),
       seed = som_seed
     )
-    # The apply sometimes returns uninitialised rows (1e23, NaN; D OP18): repeat it, count the repeats.
-    for (attempt in 0:CYN_RETRIES) {
+    # The apply sometimes returns uninitialised rows (1e23, NaN; D OP18). A garbage row can also be small, so a
+    # result counts as clean only if it is finite, under 1e3 and identical to a second apply; else repeat.
+    apply_once <- function() {
       normed <- CytoNorm::CytoNorm.normalize(
         cyn,
         files = to_fs(ids),
@@ -373,13 +374,19 @@ run_methods <- function(sim, som_seed, v3 = FALSE) {
         stopifnot("CytoNorm keeps cell counts" = nrow(normed[[k]]) == sum(rows))
         cyn_x[rows, ] <- flowCore::exprs(normed[[k]])[, MARKERS]
       }
-      if (all(is.finite(cyn_x)) && max(abs(cyn_x)) < 1e3) {
+      cyn_x
+    }
+    clean <- FALSE
+    for (attempt in 0:CYN_RETRIES) {
+      cyn_x <- apply_once()
+      clean <- all(is.finite(cyn_x)) &&
+        max(abs(cyn_x)) < 1e3 &&
+        identical(cyn_x, apply_once())
+      if (clean) {
         break
       }
     }
-    stopifnot(
-      "CytoNorm apply is clean within the retries" = attempt < CYN_RETRIES
-    )
+    stopifnot("CytoNorm apply is clean within the retries" = clean)
     retries[[arm]] <- attempt
     out[[arm]] <- cyn_x
   }
@@ -627,6 +634,14 @@ if (args[[1]] == "combine") {
     )
   )
   if (seeds$v3) {
+    # each row names the scenarios it holds for
+    settings$setting[
+      settings$setting == "populations"
+    ] <- "populations (scenarios 1-4)"
+    settings$setting[settings$setting == "effect"] <- "effect (scenarios 1-4)"
+    settings$setting[
+      settings$setting == "SOM grid (all methods)"
+    ] <- "SOM grid (all arms except CytoNorm_default, all scenarios)"
     settings <- rbind(
       settings,
       data.frame(
@@ -635,7 +650,9 @@ if (args[[1]] == "combine") {
           "scenarios",
           "24-population scenario",
           "CytoNorm_default",
-          "oracle floor"
+          "oracle floor",
+          "populations (scenario 5)",
+          "effect (scenario 5)"
         ),
         value = c(
           sprintf(
@@ -654,7 +671,9 @@ if (args[[1]] == "combine") {
             packageVersion("CytoNorm"),
             paste(GRID_CYN_DEFAULT, collapse = "x")
           ),
-          "emd_excess = held-out EMD minus the oracle arm of the same task"
+          "emd_excess = held-out EMD minus the oracle arm of the same task",
+          "24",
+          "+0.4 on M05 in population P03"
         )
       )
     )

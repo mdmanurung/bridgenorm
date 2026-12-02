@@ -424,7 +424,7 @@ read_data("scale.csv") |>
 
 This is a smoke test, not a validation. The chapter above covers simulated data; the benchmarks behind the defaults covered conventional and spectral flow cytometry. To see that the tools run on mass cytometry data, `tools/mass-check.R` ran them on the six control files that ship with CytoNorm: three plates, each with a Control_1 and a Control_2 file of 1,000 cells. The two controls come from two volunteers. We trained on Control_1 of each plate (the bridge) and scored Control_2, which no tool fitted on, except that cyCombine corrects all cells together. The score is the earth mover's distance (EMD) between the Control_2 cells of two plates, on 99 quantiles, as the median over 37 channels, averaged over the other plates. Values use asinh with cofactor 5. The settings are in `tools/mass-check.R`: the channel set of the CytoNorm README, an 8 by 8 map for bridgenorm and cyCombine, and CytoNorm at 15 by 15 (its default) and 8 by 8. Seeds are 473 to 475. The planned set, FlowRepository FR-FCM-Z247 (10 plates), could not be fetched without a browser, so nothing here speaks to it.
 
-```{r mass-smoke, out.width = "75%", fig.cap = "Figure 8.8: Held-out EMD between plates in the smoke test. Points are plates (3 seeds each), the tick is the mean of the 9 values. Lower is better. The arm "bridgenorm, min_cells 5" is a sensitivity run, not a recommendation."}
+```{r mass-smoke, out.width = "75%", fig.cap = "Figure 8.6: Held-out EMD between plates in the smoke test. Points are plates (3 seeds each), the tick is the mean of the 9 values. Lower is better. The arm bridgenorm with min_cells 5 is a sensitivity run, not a recommendation."}
 knitr::include_graphics("compare-data/mass-smoke.png")
 ```
 

@@ -21,7 +21,6 @@ suppressPackageStartupMessages({
   library(bridgenorm)
   library(dplyr)
 })
-source(system.file("examples/bn-toy.R", package = "bridgenorm")) # creates `cells`
 ```
 
 # The workflow at a glance
@@ -36,14 +35,69 @@ source(system.file("examples/bn-toy.R", package = "bridgenorm")) # creates `cell
 | 5 | `bn_extend()` | How do I add a batch that arrives later? | 6 |
 | 6 | `bn_explore()` | Which settings suit my data? A Shiny app on a subsample. | 4 |
 
-# Before you start
+# Format your data
 
-Each row is one cell. You need one column per marker, already gated, compensated or unmixed, and transformed (for example asinh), plus these columns:
+bridgenorm takes one table with one row per cell. A toy data set ships with the package as a CSV file. We read it the way you would read your own file.
 
-- a sample id, a batch and a reference id (the bridge donor, `NA` for study cells);
-- optionally an aliquot (the bridge well) and a population label.
+```{r read-data}
+cells <- system.file("extdata", "bn-toy.csv", package = "bridgenorm") |>
+  read.csv() |>
+  tibble::as_tibble()
+cells
+```
 
-Every batch needs a bridge sample from the same donor as the anchor, with at least 50 cells per aliquot. A batch without one stays raw.
+The columns fall into three groups.
+
+| Column | Holds | Rules |
+|---|---|---|
+| marker columns (`Lin`, `M`) | one numeric value per cell and marker | already gated, compensated or unmixed, and transformed (for example asinh); finite, no `NA` |
+| `sample_id`, `batch` | which sample and batch the cell came from | constant within a sample |
+| `reference_id` | the bridge donor; `NA` for study cells | constant within a sample |
+| `aliquot` (optional) | the bridge well, when a donor has several per batch | constant within a sample |
+
+Other columns, such as a population label, pass through untouched. Your column names can differ, because `bn_columns()` (step 0) maps them. The design table below shows what the toy data hold: two batches, each with two wells of one bridge donor and one study sample.
+
+```{r design}
+cells |>
+  distinct(sample_id, batch, reference_id, aliquot)
+```
+
+Three rules decide whether a batch can be corrected:
+
+- Every batch needs a bridge sample from the same donor as the anchor, with at least 50 cells per aliquot (`min_cells`). A batch without one stays raw.
+- Study samples carry `NA` in `reference_id`. They are corrected but never enter the fit.
+- Marker values must be on a transformed scale. `bn_fit()` warns if more than 1% of the cells of a marker lie above 100.
+
+The functions stop with a clear message when the table breaks a rule. Here are the messages that you will meet most often.
+
+| Problem in your table | Message |
+|---|---|
+| `reference_id`, `batch` or `aliquot` changes inside one sample | `Sample(s) with more than one batch, reference id or aliquot in 'x': s_b1. These columns must be constant within a sample.` |
+| an `NA`, `NaN` or `Inf` in a marker | `Marker values must be finite; found NA, NaN or Inf.` |
+| a marker stored as text | `Marker columns of 'x' must be numeric.` |
+| a marker name that is not a column | `Marker(s) not in 'x': M.` |
+| an anchor batch that is not in the table | `Anchor batch 'b1' is not in 'x'.` |
+
+## From FCS files
+
+Real data usually start as FCS files. Read each file, bind the cells, join a sample sheet and transform. The sample sheet has one row per file with the columns `sample_id`, `batch`, `reference_id` and `aliquot`.
+
+```{r fcs, eval = FALSE}
+library(dplyr)
+library(purrr)
+library(tidyr)
+
+markers <- c("CD3", "CD4", "CD8") # the channels to correct
+
+cells <- list.files("fcs", pattern = "\\.fcs$", full.names = TRUE) |>
+  set_names(basename) |>
+  map(\(f) tibble::as_tibble(flowCore::exprs(flowCore::read.FCS(f)))) |>
+  list_rbind(names_to = "file") |>
+  left_join(sample_sheet, by = "file", relationship = "many-to-one", unmatched = "error") |>
+  mutate(across(all_of(markers), \(x) asinh(x / 5))) # use the cofactor that suits your instrument
+```
+
+Rename the channel columns to marker names first if your files carry channel names. Gate and compensate (or unmix) before this step, because bridgenorm does neither.
 
 # 0. Name your columns
 

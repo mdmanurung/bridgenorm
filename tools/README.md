@@ -1,6 +1,6 @@
 # tools
 
-`ext-spectral-prep.R` turns the public spectral flow data set below into one bridgenorm cell table. It does not run an evaluation.
+`ext-spectral-prep.R` turns the public spectral flow data set below into one bridgenorm cell table. It does not run an evaluation. `ext-spectral-eval.R` evaluates batch correction on that table (section "Spectral evaluation" below).
 
 ## Data source and licence
 
@@ -19,3 +19,22 @@ mv content Table_2.csv   # curl -J saves this file as "content"
 ## Mass cytometry smoke test
 
 `mass-check.R` runs on the six control files in the CytoNorm package: Van Gassen S et al. 2020. *CytoNorm: a normalization algorithm for cytometry data*. Cytometry A. [doi:10.1002/cyto.a.23904](https://doi.org/10.1002/cyto.a.23904). The files are `inst/extdata/Gates_PTLG0{21,28,34}_Unstim_Control_{1,2}.fcs` in [github.com/saeyslab/CytoNorm](https://github.com/saeyslab/CytoNorm) (GPL >= 2), the first 1,000 cells of files from FlowRepository FR-FCM-Z247. They are not stored here. Download them with `curl -O https://raw.githubusercontent.com/saeyslab/CytoNorm/master/inst/extdata/<file>` into a directory outside the repository, then run `Rscript tools/mass-check.R <data_dir> <new_out_dir>`. This is a smoke test (3 plates). FR-FCM-Z247 itself (10 plates) is behind a reCAPTCHA; download it in a browser and pass that folder as `<data_dir>` for a real check.
+
+## Spectral evaluation
+
+`ext-spectral-eval.R` runs a 4-fold control rotation on the table from `ext-spectral-prep.R`. In each fold one control (tcu1, tcu2, tcs3 or tcs4) is the only bridge: every fit sees that control in every batch, and it is the reference donor. The other three controls are held out of every fit and scored. The anchor is the first batch in the sorted batch labels. The score is the held-out EMD in the 99-quantile form of `tools/sim-compare.R` (its `w1`, read from that file), averaged over the shared markers, for each held-out control and batch against the anchor batch's same control.
+
+Arms: uncorrected, bridgenorm (grid 8x8, SOM seed 473), bridgenorm with `meta_clusters = 10`, bridgenorm grid 5x5, bridgenorm with `bn_control(min_cells = 15, table_min_cells = 50, shift_shrink_k = 100)`, CytoNorm defaults (15x15), CytoNorm 8x8, and cyCombine. cyCombine has no apply step, so it is scored in-sample (`in_sample = TRUE`). A failed arm is written as `NA` with its message and counts as "not lower". `paired_counts.csv` gives `k/n`, the replicates in which an arm is lower than bridgenorm, than CytoNorm default and than uncorrected, at two levels: `batch` (fold x held-out control x batch) and `fold_control` (EMD averaged over batches). A win means lower in every replicate.
+
+Full run (needs the prepared table from `ext-spectral-prep.R`; the job asks for 200 GB and 48 h, which is an estimate, see below):
+
+```
+R CMD INSTALL -l <lib> .
+EXT_LIB=<lib> EXT_CELLS_FILE=<dir>/ext_spectral_cells.rds sbatch tools/ext-spectral-eval.sh
+# cofactor 6000 sensitivity table
+EXT_LIB=<lib> EXT_CELLS_FILE=<dir>/ext_spectral_cells_cof6000.rds EXT_OUT_DIR=tools/ext-v3/cof6000 sbatch tools/ext-spectral-eval.sh
+```
+
+Output goes to `tools/ext-v3/` (`EXT_OUT_DIR`, which must not exist): `scores.csv`, `paired_counts.csv`, `summary.csv`, `settings.csv`, `sessionInfo.txt`. Smoke test on whole batches: `EXT_BATCHES=B01,B02,B03 EXT_CELLS_PER_FILE=20000 EXT_OUT_DIR=<new dir> Rscript tools/ext-spectral-eval.R`; `EXT_ARMS` takes a comma-separated subset of arm names.
+
+Resources. A smoke test (3 batches, 20,000 cells per file, 240,000 cells, 1 core) took 11 min and a peak of 4.3 GB. The full table has 13.8M cells (57 times more). Scaling the steps that grow with the cell count gives about 3 h per fold for the seven fit-and-apply arms (bridgenorm arms 8-15 s each and CytoNorm 45-65 s each in the smoke test), so about 12-14 h for four folds; CytoNorm's SOM fit uses at most 1e6 cells, so this may be an over-estimate. Peak memory for those arms is a few times the 3 GB table plus the bridge subset, below 100 GB. cyCombine runs on all 13.8M cells at once and was only tested at 240,000 cells (20 s); its time and memory at full size are unmeasured and may exceed the 200 GB and 48 h requested. Scores are written before cyCombine starts, so an out-of-memory kill there keeps the other arms. Set `EXT_ARMS` to rerun cyCombine alone with more memory.

@@ -24,3 +24,5 @@ src/*.dll
 # Lockbox task results (scratch; the combined scores live in tools/sim-v3/lockbox/)
 tools/sim-v3/lockbox_run/
 tools/sim-v3/lockbox.started/
+tools/ext-v3/sessionInfo.txt
+tools/ext-v3/cof6000/sessionInfo.txt

@@ -2,6 +2,8 @@
 #
 
 .bn_node_quantile_schema_version <- "bn_node_quantile_model/4"
+# Models fitted with meta_clusters, shift_shrink_k or table_min_cells take this tag (see .bn_node_schema_version_opt).
+.bn_node_quantile_schema_version_opt <- "bn_node_quantile_model/5"
 # The node-quantile fit on the internal input form; bn_fit() documents it.
 .bn_fit_quantile <- function(
   x,
@@ -23,7 +25,10 @@
   target = "anchor",
   goal_batches = NULL,
   sample_ids = NULL,
-  shrink_target = "value"
+  shrink_target = "value",
+  meta_clusters = NULL,
+  shift_shrink_k = NULL,
+  table_min_cells = NULL
 ) {
   .bn_stop_missing(c(
     x = missing(x),
@@ -57,6 +62,9 @@
   ) {
     stop("'shrink_k' must be one finite number >= 0, or \"eb\".", call. = FALSE)
   }
+  .bn_check_meta_clusters(meta_clusters)
+  .bn_check_shift_shrink_k(shift_shrink_k)
+  .bn_check_table_min_cells(table_min_cells)
   .bn_check_choice(
     unbridged,
     "unbridged",
@@ -120,7 +128,9 @@
       sample_ids = ids_ref,
       target = target,
       goal_batches = goal_batches,
-      keep = keep
+      keep = keep,
+      meta_clusters = meta_clusters,
+      shift_shrink_k = shift_shrink_k
     )
   }
   integrate_pass <- function(m, xp, keep) {
@@ -166,8 +176,10 @@
     logical(1),
     donors[[anchor]]
   )]
+  # The tables have their own gate when table_min_cells is set; the donors above and the shifts keep min_cells.
+  table_gate <- if (is.null(table_min_cells)) min_cells else table_min_cells
   groups <- groups[
-    n_cells >= min_cells &
+    n_cells >= table_gate &
       sub("\r.*", "", names(groups)) %in% same_donors
   ]
   no_tables <- setdiff(unique(d$cells$batch), c(same_donors, anchor))
@@ -259,9 +271,16 @@
     quantiles <- c(quantiles, target_q)
   }
 
+  opt <- !is.null(meta_clusters) ||
+    !is.null(shift_shrink_k) ||
+    !is.null(table_min_cells)
   model <- structure(
     list(
-      schema_version = .bn_node_quantile_schema_version,
+      schema_version = if (opt) {
+        .bn_node_quantile_schema_version_opt
+      } else {
+        .bn_node_quantile_schema_version
+      },
       settings = list(
         quantile_probs = quantile_probs,
         tail = "shift",
@@ -288,6 +307,10 @@
     ),
     class = c("bn_node_quantile_model", "bn_model")
   )
+  # Stored only when set, so default fits have no field for them.
+  model$settings$meta_clusters <- meta_clusters
+  model$settings$shift_shrink_k <- shift_shrink_k
+  model$settings$table_min_cells <- table_min_cells
   model$digest <- .bn_digest(model)
   model
 }
@@ -407,12 +430,21 @@
 
 # Stop unless `model` is an intact bn_node_quantile_model with intact passes.
 .bn_validate_node_quantile <- function(model) {
-  if (!identical(model$schema_version, .bn_node_quantile_schema_version)) {
+  if (
+    !isTRUE(
+      model$schema_version %in%
+        c(
+          .bn_node_quantile_schema_version,
+          .bn_node_quantile_schema_version_opt
+        )
+    )
+  ) {
     stop(
       sprintf(
-        "Unsupported schema_version '%s'; this package reads '%s'.",
+        "Unsupported schema_version '%s'; this package reads '%s'. It also reads '%s', the tag of models fitted with meta_clusters, shift_shrink_k or table_min_cells.",
         as.character(model$schema_version),
-        .bn_node_quantile_schema_version
+        .bn_node_quantile_schema_version,
+        .bn_node_quantile_schema_version_opt
       ),
       call. = FALSE
     )
@@ -564,8 +596,16 @@ print.bn_node_quantile_model <- function(x, ...) {
     "<bn_node_quantile_model>",
     "| anchor:",
     x$anchor,
-    "| nodes per pass:",
-    nrow(x$pass1$map$nodes),
+    if (is.null(x$settings$meta_clusters)) {
+      "| nodes per pass:"
+    } else {
+      "| metaclusters per pass:"
+    },
+    if (is.null(x$settings$meta_clusters)) {
+      nrow(x$pass1$map$nodes)
+    } else {
+      x$settings$meta_clusters
+    },
     "| quantile tables:",
     length(x$quantiles),
     "| digest:",

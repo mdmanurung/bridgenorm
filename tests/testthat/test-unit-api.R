@@ -39,6 +39,11 @@ test_that("bn_control returns a bn_control list with the eight settings, in orde
       "shrink_target"
     )
   )
+  # Opt-in settings are present only when set.
+  expect_named(
+    bn_control(meta_clusters = 4, table_min_cells = 20),
+    c(names(ctl), "meta_clusters", "table_min_cells")
+  )
   over <- bn_control(
     min_cells = 7,
     unbridged = "stop",

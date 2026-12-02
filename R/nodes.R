@@ -2,6 +2,9 @@
 #
 
 .bn_node_schema_version <- "bn_node_model/4"
+# Models fitted with meta_clusters or shift_shrink_k carry extra settings and take this tag; fits without them keep
+# the tag above, so earlier models stay readable and default fits do not change.
+.bn_node_schema_version_opt <- "bn_node_model/5"
 
 #' Fit a node-level batch-correction model
 #'
@@ -84,7 +87,9 @@
   sample_ids = NULL,
   target = "anchor",
   goal_batches = NULL,
-  keep = NULL
+  keep = NULL,
+  meta_clusters = NULL,
+  shift_shrink_k = NULL
 ) {
   .bn_stop_missing(c(
     x = missing(x),
@@ -142,6 +147,18 @@
   if (prod(grid) < 2) {
     stop("'grid' must have at least two nodes.", call. = FALSE)
   }
+  .bn_check_meta_clusters(meta_clusters)
+  if (!is.null(meta_clusters) && meta_clusters > prod(grid)) {
+    stop(
+      sprintf(
+        "'meta_clusters' is %d but the grid has %d nodes; it cannot exceed the number of nodes.",
+        as.integer(meta_clusters),
+        as.integer(prod(grid))
+      ),
+      call. = FALSE
+    )
+  }
+  .bn_check_shift_shrink_k(shift_shrink_k)
   for (arg in c("train_cells", "rlen")) {
     v <- get(arg)
     if (
@@ -187,6 +204,13 @@
   x_ref <- x[ref_rows, , drop = FALSE]
   ids_ref <- d$cells$sample_id[ref_rows]
   pop_ref <- population[ref_rows]
+  # A node mixes the populations, so the batch's global shift is one number per marker only with one population.
+  if (!is.null(shift_shrink_k) && length(unique(pop_ref)) > 1) {
+    stop(
+      "'shift_shrink_k' needs one population: the node shifts are pulled toward one global shift per batch and marker. Leave 'population' out of bn_columns() or set shift_shrink_k = NULL.",
+      call. = FALSE
+    )
+  }
   fit_one <- function(fit_method, pop, unbridged_rule, lacking) {
     args <- list(
       x = x_ref,
@@ -274,6 +298,14 @@
     cluster_markers = cluster_markers
   )
 
+  # Optional metaclusters: the node labels become the labels of the clusters that average-linkage hierarchical
+  # clustering of the codebook vectors cuts into meta_clusters groups (plain hclust, not FlowSOM's consensus clustering). Cells keep their nearest
+  # node; only the label, and so the unit of every fit below, changes.
+  if (!is.null(meta_clusters)) {
+    tree <- stats::hclust(stats::dist(map$nodes), method = "average")
+    map$labels <- paste0("MC", stats::cutree(tree, k = meta_clusters))
+  }
+
   # Node fits: every reference cell labelled by its nearest node.
   node_ref <- map$labels[.bn_node_nearest(mapped_ref, map)]
   if (!is.null(keep)) {
@@ -281,10 +313,38 @@
   }
   # Node fits abstain on batches without node summaries; the fallback covers them.
   local <- fit_one(method, node_ref, "abstain", "drop")
+  # Optional shift shrinkage: each (batch, node, marker) shift moves toward the batch's global shift for the marker,
+  # with weight n / (n + shift_shrink_k) on the node's own shift; n is the batch's reference cells in the node. A
+  # shift without a global shift to pull toward stays as fitted; se_donor stays the unshrunk standard error.
+  if (!is.null(shift_shrink_k)) {
+    n_node <- table(batch = d$cells$batch[ref_rows], node = node_ref)
+    ef <- local$effects
+    n_ef <- n_node[cbind(
+      match(ef$batch, rownames(n_node)),
+      match(ef$population, colnames(n_node))
+    )]
+    ge <- global_paired$effects
+    g_est <- ge$estimate[match(
+      paste(ef$batch, ef$marker),
+      paste(ge$batch, ge$marker)
+    )]
+    w <- ifelse(is.na(g_est) | is.na(n_ef), 1, n_ef / (n_ef + shift_shrink_k))
+    local$effects$estimate <- ifelse(
+      is.na(g_est),
+      ef$estimate,
+      g_est + w * (ef$estimate - g_est)
+    )
+    local$digest <- .bn_digest(local)
+  }
+  opt <- !is.null(meta_clusters) || !is.null(shift_shrink_k)
 
   model <- structure(
     list(
-      schema_version = .bn_node_schema_version,
+      schema_version = if (opt) {
+        .bn_node_schema_version_opt
+      } else {
+        .bn_node_schema_version
+      },
       method = method,
       settings = list(
         grid = as.integer(grid),
@@ -317,6 +377,9 @@
   )
   # Stored only when given, so fits without a goal have no goal field.
   model$settings$goal_batches <- goal_batches
+  # Likewise the opt-in settings.
+  model$settings$meta_clusters <- meta_clusters
+  model$settings$shift_shrink_k <- shift_shrink_k
   model$digest <- .bn_digest(model)
   model
 }
@@ -378,12 +441,18 @@
 
 # Stop unless `model` is an intact bn_node_model with intact component models.
 .bn_validate_node <- function(model) {
-  if (!identical(model$schema_version, .bn_node_schema_version)) {
+  if (
+    !isTRUE(
+      model$schema_version %in%
+        c(.bn_node_schema_version, .bn_node_schema_version_opt)
+    )
+  ) {
     stop(
       sprintf(
-        "Unsupported schema_version '%s'; this package reads '%s'.",
+        "Unsupported schema_version '%s'; this package reads '%s'. It also reads '%s', the tag of models fitted with meta_clusters or shift_shrink_k.",
         as.character(model$schema_version),
-        .bn_node_schema_version
+        .bn_node_schema_version,
+        .bn_node_schema_version_opt
       ),
       call. = FALSE
     )

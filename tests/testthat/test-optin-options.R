@@ -1,0 +1,383 @@
+# Opt-in settings of bn_control(): meta_clusters, shift_shrink_k and table_min_cells. Off, they change nothing.
+
+# Parts of a model that carry the estimates, as the fixture stores them (see make-defaults-fixture.R).
+MODEL_PARTS <- c(
+  "settings",
+  "markers",
+  "transform",
+  "anchor",
+  "pass1",
+  "pass2",
+  "quantiles",
+  "target_curve"
+)
+# Canonical form drops the fit time stamps and package classes.
+# `software` (R and package version) is dropped at every level, so the check survives a version bump.
+drop_software <- function(x) {
+  if (!is.list(x)) {
+    return(x)
+  }
+  if (!is.null(names(x))) {
+    x <- x[names(x) != "software"]
+  }
+  lapply(x, drop_software)
+}
+parts <- \(m) drop_software(bridgenorm:::.bn_canonical(m[MODEL_PARTS]))
+same_result <- function(res, ref) {
+  expect_identical(res$x, ref$x)
+  expect_identical(res$actions, ref$actions)
+  expect_identical(res$nodes, ref$nodes)
+}
+
+# A 3 x 2 grid on the guard data has six nodes for two cell states, so metaclusters can merge nodes.
+fit_mc <- function(d, min_cells = 50, ...) {
+  fit_cells(
+    d$x,
+    d$samples,
+    rep("T", nrow(d$x)),
+    markers = c("S", "M"),
+    transform = list(name = "asinh", cofactor = 5),
+    anchor = "b1",
+    grid = c(3, 2),
+    cluster_markers = "S",
+    seed = 1,
+    train_cells = 300,
+    rlen = 50,
+    min_cells = min_cells,
+    ...
+  )
+}
+apply_guard <- \(m, d) {
+  suppressMessages(apply_cells(m, d$x, d$samples, rep("T", nrow(d$x))))
+}
+
+test_that("default fits equal the result stored from main, bitwise", {
+  skip_if_not_installed("kohonen")
+  ref <- readRDS(test_path("fixtures", "defaults_main.rds"))
+
+  toy <- tibble::as_tibble(utils::read.csv(system.file(
+    "extdata",
+    "bn-toy.csv",
+    package = "bridgenorm"
+  )))
+  toy_model <- bn_fit(
+    toy,
+    markers = c("Lin", "M"),
+    anchor = "b1",
+    transform = list(name = "asinh", cofactor = 5),
+    cluster_markers = "Lin",
+    grid = c(2, 2),
+    seed = 1,
+    columns = bn_columns(aliquot = "aliquot")
+  )
+  same_result(bn_apply(toy_model, toy), ref$toy)
+  expect_identical(parts(toy_model), parts(ref$toy$model))
+
+  d <- guard_sim()
+  guard_model <- guard_fit(d)
+  same_result(apply_guard(guard_model, d), ref$guard)
+  expect_identical(parts(guard_model), parts(ref$guard$model))
+
+  e <- extend_setup()
+  ext <- extend_cells(e$model, e$x, e$samples, e$pop)
+  res <- suppressMessages(apply_cells(ext, e$x, e$samples, e$pop))
+  same_result(res, ref$extended)
+  expect_identical(parts(ext), parts(ref$extended$model))
+  # Default models keep the schema tag of earlier releases and have no field for the opt-in settings.
+  expect_identical(guard_model$schema_version, "bn_node_quantile_model/4")
+  expect_identical(guard_model$pass1$schema_version, "bn_node_model/4")
+  expect_false(any(
+    c("meta_clusters", "shift_shrink_k", "table_min_cells") %in%
+      names(guard_model$settings)
+  ))
+})
+
+test_that("bn_control has the opt-in settings off by default", {
+  ctl <- bn_control()
+  expect_true(all(
+    c("meta_clusters", "shift_shrink_k", "table_min_cells") %in% names(ctl)
+  ))
+  expect_null(ctl$meta_clusters)
+  expect_null(ctl$shift_shrink_k)
+  expect_null(ctl$table_min_cells)
+  expect_identical(bn_control(meta_clusters = 10)$meta_clusters, 10)
+})
+
+test_that("bad opt-in values stop with a clear message", {
+  d <- guard_sim()
+  bad <- list(
+    list(
+      meta_clusters = 1,
+      msg = "'meta_clusters' must be NULL (off) or one whole number of at least 2."
+    ),
+    list(meta_clusters = 2.5, msg = "'meta_clusters' must be NULL (off)"),
+    list(meta_clusters = c(2, 3), msg = "'meta_clusters' must be NULL (off)"),
+    list(meta_clusters = "ten", msg = "'meta_clusters' must be NULL (off)"),
+    list(meta_clusters = NA_real_, msg = "'meta_clusters' must be NULL (off)"),
+    list(
+      meta_clusters = 7,
+      msg = "'meta_clusters' is 7 but the grid has 6 nodes; it cannot exceed the number of nodes."
+    ),
+    list(
+      shift_shrink_k = 0,
+      msg = "'shift_shrink_k' must be NULL (off) or one number above 0."
+    ),
+    list(shift_shrink_k = -5, msg = "'shift_shrink_k' must be NULL (off)"),
+    list(shift_shrink_k = "eb", msg = "'shift_shrink_k' must be NULL (off)"),
+    list(shift_shrink_k = Inf, msg = "'shift_shrink_k' must be NULL (off)"),
+    list(shift_shrink_k = c(1, 2), msg = "'shift_shrink_k' must be NULL (off)"),
+    list(
+      table_min_cells = 0,
+      msg = "'table_min_cells' must be NULL (off) or one whole number of at least 1."
+    ),
+    list(table_min_cells = 20.5, msg = "'table_min_cells' must be NULL (off)")
+  )
+  for (b in bad) {
+    msg <- b$msg
+    b$msg <- NULL
+    expect_error(
+      do.call(fit_mc, c(list(d), b)),
+      msg,
+      fixed = TRUE
+    )
+  }
+  # A node shift is pulled toward one global shift, so several populations are refused.
+  pop <- rep(c("A", "B"), length.out = nrow(d$x))
+  expect_error(
+    fit_cells(
+      d$x,
+      d$samples,
+      pop,
+      markers = c("S", "M"),
+      transform = list(name = "asinh", cofactor = 5),
+      anchor = "b1",
+      grid = c(2, 1),
+      cluster_markers = "S",
+      seed = 1,
+      shift_shrink_k = 100
+    ),
+    "'shift_shrink_k' needs one population",
+    fixed = TRUE
+  )
+  # The paired method fits no map and refuses the settings.
+  expect_error(
+    bn_fit(
+      as.data.frame(build_cells(d$x, d$samples, rep("T", nrow(d$x)))),
+      markers = c("S", "M"),
+      anchor = "b1",
+      transform = list(name = "asinh", cofactor = 5),
+      method = "paired",
+      columns = bn_columns(aliquot = "aliquot", population = "population"),
+      control = bn_control(meta_clusters = 3, shift_shrink_k = 100)
+    ),
+    "leave out meta_clusters, shift_shrink_k",
+    fixed = TRUE
+  )
+})
+
+test_that("meta_clusters fits per metacluster, applies and keeps cell assignment by node", {
+  skip_if_not_installed("kohonen")
+  d <- guard_sim()
+  base <- fit_mc(d)
+  m <- fit_mc(d, meta_clusters = 2)
+  expect_identical(m$schema_version, "bn_node_quantile_model/5")
+  expect_identical(m$pass1$schema_version, "bn_node_model/5")
+  expect_identical(m$settings$meta_clusters, 2)
+  expect_identical(m$pass2$settings$meta_clusters, 2)
+  expect_identical(m$refit$control$meta_clusters, 2)
+  # The SOM is the same; only the labels of its nodes change.
+  expect_identical(m$pass1$map$nodes, base$pass1$map$nodes)
+  expect_identical(nrow(m$pass1$map$nodes), 6L)
+  expect_setequal(m$pass1$map$labels, c("MC1", "MC2"))
+  expect_true(all(m$pass1$map$labels %in% c("MC1", "MC2")))
+
+  res <- apply_guard(m, d)
+  expect_true(all(res$nodes %in% c("MC1", "MC2")))
+  expect_true(all(is.finite(res$x$M)))
+  expect_true(all(res$actions$node %in% c("MC1", "MC2")))
+  expect_true(all(sub("\r.*", "", names(m$quantiles)) %in% c("b1", "b2", "b3")))
+  expect_true(all(sub(".*\r", "", names(m$quantiles)) %in% c("MC1", "MC2")))
+  # The two cell states (S near 1 and near 4) end up in different metaclusters.
+  state <- d$x$S > 2.5
+  expect_identical(nrow(unique(cbind(state, res$nodes))), 2L)
+  # Cells go to the same SOM node as without metaclusters: the metacluster is a function of that node.
+  base_nodes <- apply_guard(base, d)$nodes
+  expect_identical(
+    unname(m$pass1$map$labels[match(base_nodes, base$pass1$map$labels)]),
+    res$nodes
+  )
+  expect_output(print(m), "metaclusters per pass: 2")
+})
+
+test_that("meta_clusters equal to the number of nodes reproduces the node fit", {
+  skip_if_not_installed("kohonen")
+  d <- guard_sim()
+  base <- apply_guard(fit_mc(d), d)
+  mc <- apply_guard(fit_mc(d, meta_clusters = 6), d)
+  expect_equal(mc$x, base$x)
+})
+
+test_that("a model with metaclusters round-trips through saveRDS and applies the same", {
+  skip_if_not_installed("kohonen")
+  d <- guard_sim()
+  m <- fit_mc(d, meta_clusters = 2)
+  f <- tempfile(fileext = ".rds")
+  on.exit(unlink(f))
+  saveRDS(m, f)
+  back <- readRDS(f)
+  expect_identical(back$digest, m$digest)
+  expect_identical(apply_guard(back, d)$x, apply_guard(m, d)$x)
+  expect_no_error(bridgenorm:::.bn_validate_node_quantile(back))
+  # A changed setting breaks the digest.
+  back$settings$meta_clusters <- 3
+  expect_error(bridgenorm:::.bn_validate_node_quantile(back), "Digest mismatch")
+})
+
+test_that("bn_extend works with metaclusters and leaves earlier corrections unchanged", {
+  skip_if_not_installed("kohonen")
+  e <- extend_setup(grid = c(3, 2), meta_clusters = 2)
+  ext <- extend_cells(e$model, e$x, e$samples, e$pop)
+  expect_s3_class(ext, "bn_node_quantile_model")
+  expect_identical(ext$settings$meta_clusters, 2)
+  expect_identical(ext$schema_version, "bn_node_quantile_model/5")
+  added <- setdiff(names(ext$quantiles), names(e$model$quantiles))
+  expect_true(length(added) > 0)
+  expect_true(all(grepl("^b3\rMC[12]$", added)))
+  expect_identical(ext$quantiles[names(e$model$quantiles)], e$model$quantiles)
+  pop_early <- rep("T", nrow(e$x_early))
+  before <- apply_cells(e$model, e$x_early, e$samples, pop_early)$x
+  after <- apply_cells(ext, e$x_early, e$samples, pop_early)$x
+  expect_identical(after, before)
+  late <- suppressMessages(apply_cells(ext, e$x, e$samples, e$pop))
+  expect_true(all(is.finite(late$x$M)))
+  expect_true(
+    "node_quantile" %in%
+      late$actions$reason_code[
+        late$actions$batch == "b3" & late$actions$pass == 2L
+      ]
+  )
+})
+
+test_that("shift_shrink_k pulls node shifts toward the batch's global shift", {
+  skip_if_not_installed("kohonen")
+  d <- guard_sim()
+  base <- guard_fit(d)
+  # A huge k leaves only the global shift; a tiny k leaves the fitted shifts.
+  big <- guard_fit(d, shift_shrink_k = 1e12)
+  tiny <- guard_fit(d, shift_shrink_k = 1e-9)
+  glob <- base$pass1$global_paired$effects
+  loc <- base$pass1$local$effects
+  g <- glob$estimate[match(
+    paste(loc$batch, loc$marker),
+    paste(glob$batch, glob$marker)
+  )]
+  expect_equal(big$pass1$local$effects$estimate, g, tolerance = 1e-8)
+  expect_equal(
+    tiny$pass1$local$effects$estimate,
+    loc$estimate,
+    tolerance = 1e-6
+  )
+  # In between, each shift lies between the node's own shift and the global one.
+  mid <- guard_fit(d, shift_shrink_k = 100)$pass1$local$effects$estimate
+  lo <- pmin(loc$estimate, g) - 1e-12
+  hi <- pmax(loc$estimate, g) + 1e-12
+  expect_true(all(mid >= lo & mid <= hi))
+  expect_false(isTRUE(all.equal(mid, loc$estimate)))
+  expect_identical(
+    mid,
+    guard_fit(d, shift_shrink_k = 100)$pass1$local$effects$estimate
+  )
+  # The weight is n / (n + k) on the node's own shift, n the batch's reference cells in the node.
+  m <- guard_fit(d, shift_shrink_k = 100)
+  expect_identical(m$settings$shift_shrink_k, 100)
+  expect_identical(m$schema_version, "bn_node_quantile_model/5")
+  expect_no_error(bridgenorm:::.bn_validate_node_quantile(m))
+  # Standard errors stay as fitted.
+  expect_identical(m$pass1$local$effects$se_donor, loc$se_donor)
+  # Off leaves the default fit.
+  expect_identical(
+    parts(guard_fit(d, shift_shrink_k = NULL)),
+    parts(base)
+  )
+})
+
+test_that("shift_shrink_k applies, round-trips through saveRDS and extends", {
+  skip_if_not_installed("kohonen")
+  d <- guard_sim()
+  m <- guard_fit(d, shift_shrink_k = 100)
+  res <- apply_guard(m, d)
+  expect_true(all(is.finite(res$x$M)))
+  expect_false(identical(res$x, apply_guard(guard_fit(d), d)$x))
+  f <- tempfile(fileext = ".rds")
+  on.exit(unlink(f))
+  saveRDS(m, f)
+  back <- readRDS(f)
+  expect_identical(back$digest, m$digest)
+  expect_identical(apply_guard(back, d)$x, res$x)
+
+  e <- extend_setup(shift_shrink_k = 100)
+  ext <- extend_cells(e$model, e$x, e$samples, e$pop)
+  expect_identical(ext$settings$shift_shrink_k, 100)
+  expect_identical(ext$settings$extended_batches, "b3")
+  pop_early <- rep("T", nrow(e$x_early))
+  before <- apply_cells(e$model, e$x_early, e$samples, pop_early)$x
+  after <- apply_cells(ext, e$x_early, e$samples, pop_early)$x
+  expect_identical(after, before)
+  # A late batch still gets node shifts from bn_apply(), not shrunk.
+  late <- suppressMessages(apply_cells(e$model, e$x, e$samples, e$pop))
+  expect_true(all(is.finite(late$x$M)))
+})
+
+test_that("table_min_cells gates the quantile tables only", {
+  skip_if_not_installed("kohonen")
+  d <- guard_sim()
+  base <- guard_fit(d)
+  # The same gate as min_cells changes nothing in the tables.
+  same <- guard_fit(d, table_min_cells = 50)
+  expect_identical(same$quantiles, base$quantiles)
+  expect_identical(same$pass1$local$effects, base$pass1$local$effects)
+  # A table gate above every node's cells leaves no table; the shifts still come from min_cells.
+  none <- guard_fit(d, table_min_cells = 1e6)
+  expect_length(none$quantiles, 0)
+  expect_identical(none$pass1$local$effects, base$pass1$local$effects)
+  expect_identical(none$settings$table_min_cells, 1e6)
+  res <- apply_guard(none, d)
+  expect_true(all(is.finite(res$x$M)))
+  expect_false(any(res$actions$reason_code == "node_quantile"))
+  # A lower min_cells with a table gate of 50 keeps the 50 cell tables of the default.
+  low <- guard_fit(d, min_cells = 15, table_min_cells = 50)
+  expect_identical(low$quantiles, base$quantiles)
+  # bn_extend() reads the table gate from the model.
+  e <- extend_setup(table_min_cells = 250)
+  ext <- extend_cells(e$model, e$x, e$samples, e$pop)
+  expect_identical(ext$settings$table_min_cells, 250)
+  expect_true(any(startsWith(names(ext$quantiles), "b3\r")))
+  e_none <- extend_setup(table_min_cells = 1e6)
+  expect_length(e_none$model$quantiles, 0)
+})
+
+test_that("all three options together fit, apply, round-trip and extend", {
+  skip_if_not_installed("kohonen")
+  d <- guard_sim()
+  m <- fit_mc(
+    d,
+    min_cells = 15,
+    table_min_cells = 50,
+    shift_shrink_k = 100,
+    meta_clusters = 2
+  )
+  res <- apply_guard(m, d)
+  expect_true(all(is.finite(res$x$M)))
+  f <- tempfile(fileext = ".rds")
+  on.exit(unlink(f))
+  saveRDS(m, f)
+  expect_identical(apply_guard(readRDS(f), d)$x, res$x)
+  e <- extend_setup(
+    grid = c(3, 2),
+    meta_clusters = 2,
+    shift_shrink_k = 100,
+    table_min_cells = 50
+  )
+  ext <- extend_cells(e$model, e$x, e$samples, e$pop)
+  expect_true(any(startsWith(names(ext$quantiles), "b3\r")))
+})

@@ -104,6 +104,35 @@
   }
 }
 
+# Opt-in settings of bn_control(): NULL (off) or one number that passes `ok`. `what` finishes the message.
+.bn_check_opt <- function(v, name, ok, what) {
+  if (
+    !is.null(v) &&
+      (!is.numeric(v) || length(v) != 1 || !is.finite(v) || !ok(v))
+  ) {
+    stop(sprintf("'%s' must be NULL (off) or %s.", name, what), call. = FALSE)
+  }
+}
+.bn_check_meta_clusters <- function(v) {
+  .bn_check_opt(
+    v,
+    "meta_clusters",
+    \(v) v >= 2 && v == round(v),
+    "one whole number of at least 2"
+  )
+}
+.bn_check_shift_shrink_k <- function(v) {
+  .bn_check_opt(v, "shift_shrink_k", \(v) v > 0, "one number above 0")
+}
+.bn_check_table_min_cells <- function(v) {
+  .bn_check_opt(
+    v,
+    "table_min_cells",
+    \(v) v >= 1 && v == round(v),
+    "one whole number of at least 1"
+  )
+}
+
 # Bridges recomputed from the summaries that passed min_cells: a batch whose shared references all fall
 # below min_cells is unbridged. Batches with no summary keep a row with no shared id.
 .bn_bridges_after_min_cells <- function(batches, summ, anchor) {

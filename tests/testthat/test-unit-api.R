@@ -23,7 +23,7 @@ u_fit_args <- function(...) {
   base
 }
 
-test_that("bn_control returns a bn_control list with the eight settings, in order", {
+test_that("bn_control returns a bn_control list with the eleven settings, in order", {
   ctl <- bn_control()
   expect_s3_class(ctl, "bn_control", exact = TRUE)
   expect_named(
@@ -36,7 +36,10 @@ test_that("bn_control returns a bn_control list with the eight settings, in orde
       "fallback",
       "quantile_probs",
       "shrink_k",
-      "shrink_target"
+      "shrink_target",
+      "meta_clusters",
+      "shift_shrink_k",
+      "table_min_cells"
     )
   )
   over <- bn_control(

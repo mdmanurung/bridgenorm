@@ -1,5 +1,5 @@
 # Purpose: Build the Quarto documentation site with altdoc into docs/, then fail if private material leaked into
-#          the site or the public sources.
+#          the site, the public sources, the code, the CI files or the commit messages.
 # Run:     Rscript tools/build-site.R   (from the package root; needs quarto on PATH and bridgenorm installed)
 # Inputs:
 #   DESCRIPTION, README.md, NEWS.md, man/, vignettes/    package sources
@@ -28,7 +28,25 @@ PUBLIC <- c(
   "man",
   "vignettes",
   "tests",
-  "DESCRIPTION"
+  "DESCRIPTION",
+  "R",
+  "tools",
+  "inst",
+  "src",
+  ".github"
+)
+# This file lists the patterns, so it would always match itself.
+SELF <- "build-site.R"
+# Commit messages that already hit a pattern before the scan covered the log. History is not rewritten, so these
+# stay listed here; any other commit with a hit fails the scan.
+LOG_ACCEPTED <- c(
+  "30ab3779b2f4fe499bc3c17d69129e8d10a387e0",
+  "a4dab8e4233eefb6e1ce1216f8be0fe910bbf8f7",
+  "0605d89bf4ce4a2e5b215614d883df64a50daa49",
+  "09bdf2982e1a2385c8afc2efd77dab39a3b6ebd4",
+  "0ec6f96b8be930e8abeb640ce39f12e06780855b",
+  "501ff16476e2674adc246278dae296e61eed2415",
+  "292191d58064b1fde3d243c843c8e11cd9a0085d"
 )
 
 # Build ------------------------------------------------------------------------
@@ -44,11 +62,29 @@ patterns <- patterns[nzchar(patterns)]
 leaks <- unlist(lapply(patterns, function(p) {
   hits <- suppressWarnings(system2(
     "grep",
-    c("-rliEI", shQuote(p), PUBLIC),
+    c("-rliEI", paste0("--exclude=", SELF), "-e", shQuote(p), PUBLIC),
     stdout = TRUE
   )) # exit 1 = no match
   if (length(hits) > 0) paste0(p, ": ", paste(hits, collapse = ", "))
 }))
+
+# Commit messages: one grep per commit, so a hit names the commit.
+commits <- setdiff(
+  system2("git", c("log", "--format=%H"), stdout = TRUE),
+  LOG_ACCEPTED
+)
+log_pattern <- paste(patterns, collapse = "|")
+log_leaks <- commits[vapply(
+  commits,
+  \(h) {
+    msg <- system2("git", c("log", "-1", "--format=%B", h), stdout = TRUE)
+    any(grepl(log_pattern, msg, ignore.case = TRUE, perl = FALSE))
+  },
+  logical(1)
+)]
+if (length(log_leaks) > 0) {
+  leaks <- c(leaks, paste0("commit message: ", log_leaks))
+}
 if (length(leaks) > 0) {
   stop("Private material in public files:\n", paste(leaks, collapse = "\n"))
 }

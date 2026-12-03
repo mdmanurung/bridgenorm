@@ -22,7 +22,7 @@
 "24-population scenario","means and proportions of the 24 gated populations of Samusik_01 (tools/sim-v3/samusik24.csv, built by tools/sim-samusik24.R); effect in the third"
 "CytoNorm_default","CytoNorm 2.0.10 defaults: FlowSOM 15x15, nClus 10, nQ 99, goal mean, nCells 1e+06, scale FALSE"
 "oracle floor","emd_excess = held-out EMD minus the oracle arm of the same task"
-"candidate arms","bridgenorm_A1 = bn_control(meta_clusters = 10), 8x8; bridgenorm_A2 = default control, 5x5; bridgenorm_A3 = bn_control(min_cells = 15, table_min_cells = 50, shift_shrink_k = 100), 8x8"
+"W2 candidate arms","bridgenorm_A1 = bn_control(meta_clusters = 10), 8x8; bridgenorm_A2 = default control, 5x5; bridgenorm_A3 = bn_control(min_cells = 15, table_min_cells = 50, shift_shrink_k = 100), 8x8"
 "populations (scenario 5)","24"
 "effect (scenario 5)","+0.4 on M05 in population P03"
 "bridgenorm build commit","3b6fafb896dbb190abd58cbb6254b7a2156277d0"

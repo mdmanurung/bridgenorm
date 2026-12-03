@@ -1,6 +1,6 @@
 Package: bridgenorm
 Title: Cytometry Batch Correction from Bridge Samples
-Version: 1.1.0
+Version: 1.1.1
 Date: 2026-12-03
 Authors@R:
     person("M. D.", "Manurung", email = "m.d.manurung@lumc.nl", role = c("aut", "cre"))

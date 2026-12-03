@@ -1,4 +1,6 @@
-# bridgenorm (development version)
+# bridgenorm 1.1.1
+
+This release changes no code. Model digests differ from 1.1.0 only because the package version is stored in them; corrected values of default fits are unchanged.
 
 ## Documentation
 

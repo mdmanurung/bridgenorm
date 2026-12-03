@@ -15,6 +15,7 @@
 # Inputs:  <scores_dir>/scores.csv  (tools/sim-compare.R combine)
 # Outputs: <out_dir>/w2_paired_counts.csv  arm, scenario, metric, n_pairs, n_lower, n_tie, n_higher
 #          <out_dir>/w2_accept.csv         arm, rule parts and the verdict
+#          <out_dir>/w2_na_scores.csv      method, n_na: arms with NA scores (the base arm included); empty if none
 
 suppressPackageStartupMessages({
   library(tidyverse)
@@ -77,14 +78,31 @@ paired <- scores |>
     unmatched = "error"
   ) |>
   mutate(
-    # an NA score (a CytoNorm arm that was not clean, decision PB37) is neither lower nor a tie: it counts as higher
+    # an NA score (a CytoNorm arm that was not clean) is neither lower nor a tie: it counts as higher
     is_tie = coalesce(
       abs(value - base_value) <= TIE_TOL * pmax(abs(value), abs(base_value)),
       FALSE
     ),
     is_lower = coalesce(value < base_value & !is_tie, FALSE)
   )
-n_na_scores <- sum(is.na(paired$value))
+# NA scores per arm, and NA in the base arm: a base NA makes the arm count as higher, which favours bridgenorm
+na_scores <- bind_rows(
+  paired |> summarise(n_na = sum(is.na(value)), .by = method),
+  tibble(method = BASE_ARM, n_na = sum(is.na(base$base_value)))
+) |>
+  filter(n_na > 0)
+n_na_scores <- sum(na_scores$n_na[na_scores$method != BASE_ARM])
+n_na_base <- sum(na_scores$n_na[na_scores$method == BASE_ARM])
+if (n_na_base > 0) {
+  warning(
+    n_na_base,
+    " NA score(s) in the base arm ",
+    BASE_ARM,
+    ": its comparisons count as higher, which favours the base arm",
+    call. = FALSE,
+    immediate. = TRUE
+  )
+}
 
 counts <- paired |>
   summarise(
@@ -136,6 +154,7 @@ accept <- counts |>
 
 write_csv(counts, file.path(out_dir, "w2_paired_counts.csv"))
 write_csv(accept, file.path(out_dir, "w2_accept.csv"))
+write_csv(na_scores, file.path(out_dir, "w2_na_scores.csv"))
 
 # Print ------------------------------------------------------------------------
 cat(
@@ -162,6 +181,7 @@ cat(
   "emd_excess differs from heldout_emd by the oracle term only, so both give the same counts up to ties.\n\n"
 )
 cat("NA scores counted as not lower:", n_na_scores, "\n")
+cat("NA scores in the base arm", BASE_ARM, ":", n_na_base, "\n")
 cat("Accept rule (PB5), candidates:", str_c(candidates, collapse = ", "), "\n")
 print(accept, width = Inf)
 cat("A default change would also need W3 (external set); not judged here.\n")

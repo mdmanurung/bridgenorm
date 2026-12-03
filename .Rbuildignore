@@ -11,3 +11,4 @@
 ^\.github$
 ^CITATION\.cff$
 ^codemeta\.json$
+^paper$

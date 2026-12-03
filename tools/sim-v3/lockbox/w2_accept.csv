@@ -1,0 +1,4 @@
+arm,complete,rule_a_emd,rule_b_rmse,rmse_higher_seeds,verdict
+bridgenorm_A1,TRUE,FALSE,FALSE,30,does not ship
+bridgenorm_A2,TRUE,FALSE,TRUE,0,does not ship
+bridgenorm_A3,TRUE,FALSE,TRUE,0,does not ship

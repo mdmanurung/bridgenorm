@@ -69,6 +69,10 @@ Short on time? [bridgenorm in one page](https://mdmanurung.github.io/bridgenorm/
 7. [Comparison with CytoNorm and cyCombine](https://mdmanurung.github.io/bridgenorm/vignettes/compare.html): simulated scores against a known truth (chapter 8).
 8. [Session information and references](https://mdmanurung.github.io/bridgenorm/vignettes/session.html) (chapter 9).
 
+## Experimental options
+
+`bn_control()` has three opt-in settings: `meta_clusters`, `shift_shrink_k` and `table_min_cells`. They are experimental and off by default (`NULL`), and no accepted evidence supports them yet. Fits without them are unchanged. See the comparison chapter (chapter 8) for the evidence so far. For the bridge design, the documented minimum is 2,500 bridge cells per fit aliquot (section 8.9 of the comparison chapter).
+
 ## Cite
 
 No method paper exists yet; cite the software with `citation("bridgenorm")`. `bn_evaluate()` follows CytoNorm's held-out bridge scoring (Van Gassen et al. 2020, doi:10.1002/cyto.a.23904) and reports the cyCombine scores (Pedersen et al. 2022, doi:10.1038/s41467-022-29383-5).

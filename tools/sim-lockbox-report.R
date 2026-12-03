@@ -1,4 +1,4 @@
-# Purpose: Apply the pre-registered W2 accept rule (decision PB5) to the benchmark v3 scores and print, per arm,
+# Purpose: Apply the pre-registered W2 accept rule to the benchmark v3 scores and print, per arm,
 #          scenario and metric, how many simulation seeds the arm is lower than, tied with and higher than
 #          bridgenorm defaults (strict comparison, ties counted separately).
 #          Accept rule: an option ships only if (a) its held-out EMD is lower than bridgenorm defaults in EVERY
@@ -15,6 +15,7 @@
 # Inputs:  <scores_dir>/scores.csv  (tools/sim-compare.R combine)
 # Outputs: <out_dir>/w2_paired_counts.csv  arm, scenario, metric, n_pairs, n_lower, n_tie, n_higher
 #          <out_dir>/w2_accept.csv         arm, rule parts and the verdict
+#          <out_dir>/w2_na_scores.csv      method, n_na: arms with NA scores (the base arm included); empty if none
 
 suppressPackageStartupMessages({
   library(tidyverse)
@@ -22,10 +23,10 @@ suppressPackageStartupMessages({
 
 # Parameters -------------------------------------------------------------------
 BASE_ARM <- "bridgenorm" # bridgenorm defaults, the comparison for every arm
-CALIBRATED_SCENARIOS <- c("calibrated_balanced_8", "calibrated_confounded_8") # PB5: "both calibrated scenarios"
+CALIBRATED_SCENARIOS <- c("calibrated_balanced_8", "calibrated_confounded_8") # "both calibrated scenarios"
 METRICS <- c("heldout_emd", "emd_excess", "rmse_truth", "effect_error")
 TIE_TOL <- 1e-13 # relative; the tolerance of the legacy rerun check, so float noise is a tie
-EXPECTED_SEEDS <- 501:530 # lockbox simulation seeds (PB2); a candidate must have all of them in every scenario
+EXPECTED_SEEDS <- 501:530 # lockbox simulation seeds; a candidate must have all of them in every scenario
 N_SCENARIOS <- 5 # 4 old scenarios + the 24-population one
 DEFAULT_CANDIDATES <- c("bridgenorm_A1", "bridgenorm_A2", "bridgenorm_A3")
 
@@ -77,10 +78,31 @@ paired <- scores |>
     unmatched = "error"
   ) |>
   mutate(
-    is_tie = abs(value - base_value) <=
-      TIE_TOL * pmax(abs(value), abs(base_value)),
-    is_lower = value < base_value & !is_tie
+    # an NA score (a CytoNorm arm that was not clean) is neither lower nor a tie: it counts as higher
+    is_tie = coalesce(
+      abs(value - base_value) <= TIE_TOL * pmax(abs(value), abs(base_value)),
+      FALSE
+    ),
+    is_lower = coalesce(value < base_value & !is_tie, FALSE)
   )
+# NA scores per arm, and NA in the base arm: a base NA makes the arm count as higher, which favours bridgenorm
+na_scores <- bind_rows(
+  paired |> summarise(n_na = sum(is.na(value)), .by = method),
+  tibble(method = BASE_ARM, n_na = sum(is.na(base$base_value)))
+) |>
+  filter(n_na > 0)
+n_na_scores <- sum(na_scores$n_na[na_scores$method != BASE_ARM])
+n_na_base <- sum(na_scores$n_na[na_scores$method == BASE_ARM])
+if (n_na_base > 0) {
+  warning(
+    n_na_base,
+    " NA score(s) in the base arm ",
+    BASE_ARM,
+    ": its comparisons count as higher, which favours the base arm",
+    call. = FALSE,
+    immediate. = TRUE
+  )
+}
 
 counts <- paired |>
   summarise(
@@ -132,6 +154,7 @@ accept <- counts |>
 
 write_csv(counts, file.path(out_dir, "w2_paired_counts.csv"))
 write_csv(accept, file.path(out_dir, "w2_accept.csv"))
+write_csv(na_scores, file.path(out_dir, "w2_na_scores.csv"))
 
 # Print ------------------------------------------------------------------------
 cat(
@@ -157,6 +180,8 @@ cat(
 cat(
   "emd_excess differs from heldout_emd by the oracle term only, so both give the same counts up to ties.\n\n"
 )
+cat("NA scores counted as not lower:", n_na_scores, "\n")
+cat("NA scores in the base arm", BASE_ARM, ":", n_na_base, "\n")
 cat("Accept rule (PB5), candidates:", str_c(candidates, collapse = ", "), "\n")
 print(accept, width = Inf)
 cat("A default change would also need W3 (external set); not judged here.\n")

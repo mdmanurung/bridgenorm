@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Purpose: Run the W2 lockbox of benchmark v3 as a Slurm array and combine it. Lockbox = simulation seeds 501-530,
 #          SOM seed 473, 5 scenarios (150 tasks), every arm of tools/sim-compare.R (the old arms, CytoNorm_default,
-#          the oracle, bridgenorm_A1/A2/A3). The lockbox is read once (decision PB5): `submit` works once.
+#          the oracle, bridgenorm_A1/A2/A3). The lockbox is read once: `submit` works once.
 # Arrays: the cluster caps array size (MaxArraySize), so the 150 ids go out in several arrays; task id =
 #          SLURM_ARRAY_TASK_ID + LOCKBOX_OFFSET, and ids keep their names task_NN.rds and their seeds.
 # Run:     From the package root (not on a login node). Install the build under test, then record its commit:

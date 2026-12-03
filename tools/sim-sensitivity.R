@@ -4,7 +4,7 @@
 #            cells    bridge cells per fit aliquot: 500, 1000, 2500, 5000 (default), 20000
 #            aliquots fit aliquots per batch: 1 or 2 (default); ref3 is always held out
 #            noise    SD of an aliquot-level shift (one draw per fit aliquot and marker, added to its cells): 0
-#                     (default), 0.018 (replicate SD on real wells, decision Q9), 0.05, 0.1. ref3 stays clean, so the
+#                     (default), 0.018 (replicate SD on real wells), 0.05, 0.1. ref3 stays clean, so the
 #                     held-out EMD measures what noisy bridges do to the correction.
 #            anchor   anchor batch: the batch with no batch effect (b01, default) and the batches at ranks 4, 8, 12
 #                     and 15 of 15 by uncorrected RMSE to truth in that simulation seed
@@ -38,8 +38,8 @@ suppressPackageStartupMessages({
 
 # Parameters -------------------------------------------------------------------
 GROUPS <- c("cells", "aliquots", "noise", "anchor") # one task group per factor
-SIM_SEEDS <- 411:420 # seed set "sensitivity" (decision PB2)
-SOM_SEED <- 473L # package evaluation default (D RP7)
+SIM_SEEDS <- 411:420 # seed set "sensitivity"
+SOM_SEED <- 473L # package evaluation default
 N_BRIDGE_DEFAULT <- 5000 # cells per bridge aliquot in tools/sim-compare.R
 N_CELLS_SIM <- 20000 # simulated per sample, the largest bridge level
 ANCHOR_RANKS <- c(1, 4, 8, 12, 15) # of 15 batches by uncorrected RMSE; rank 1 is b01 (no batch effect)

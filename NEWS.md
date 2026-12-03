@@ -27,7 +27,7 @@ Three new settings of `bn_control()` are opt-in and experimental until they are 
 
 ## What did not change
 
-* The defaults of `bn_control()` are the same, and every new argument is `NULL`.
+* No default changed. The defaults of `bn_control()` are the same, and every new argument is `NULL`.
 * Corrected values of default fits are identical to 1.0.0. A test compares them with a stored 1.0.0 result.
 * The package still has 8 exports.
 * Model digests include the package version. A 1.1.0 digest therefore differs from a 1.0.0 digest of the same fit for that reason only, and the corrected values are unchanged. A model saved by 1.0.0 still loads, passes its digest check and gives the same corrected values with `bn_apply()`.
@@ -41,10 +41,11 @@ Three new settings of `bn_control()` are opt-in and experimental until they are 
 * At 1 million and 5 million cells, bridgenorm needs 2.4 to 3.4 times the memory of CytoNorm.
 * The opt-in options have no accepted evidence yet.
 
-## Pending results
+## Evidence for the opt-in options
 
-* [PENDING: lockbox verdict]
-* [PENDING: external evaluation]
+* Lockbox: the three options (`meta_clusters = 10`, a 5 by 5 grid, and `min_cells = 15` with `table_min_cells = 50` and `shift_shrink_k = 100`) were tested on 30 fresh simulation seeds in five scenarios against a pre-registered accept rule. The rule needs a lower held-out EMD than the defaults in every seed of both calibrated 8-population scenarios, and no seed with a higher error to truth in any scenario. No option met it, so all three stay experimental and no default changed. Seeds with a lower held-out EMD than the defaults, in the two calibrated 8-population scenarios: `meta_clusters = 10` 29/30 and 29/30; 5 by 5 grid 28/30 and 28/30; `min_cells = 15` combination 15/30 and 15/30. `meta_clusters = 10` also had a higher error to truth than the defaults in 30/30 seeds of the 24-population scenario.
+* External evaluation: on a public Cytek spectral set (Zenodo 10.5281/zenodo.15388817; 18 batches, four controls; four-fold control rotation, run once) bridgenorm defaults had a lower held-out EMD than uncorrected data in 135/204 batch-pair comparisons (8/12 fold-control means). CytoNorm at its defaults was lower than bridgenorm in 121/204 (7/12). No option was lower than the defaults in every replicate. Limits: controls only, the record does not state the donor lot, and one control is the sole bridge in each fold.
+* The sensitivity study and the external evaluation are in sections 8.9 and 8.10 of the compare article.
 
 # bridgenorm 1.0.0
 

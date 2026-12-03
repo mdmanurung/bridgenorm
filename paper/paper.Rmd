@@ -241,6 +241,26 @@ mass_plate <- mass |>
   pivot_wider(names_from = arm, values_from = emd)
 mass_bn_vs_seed <- mass |> filter(arm == "bridgenorm") |> summarise(n_values = n_distinct(round(emd, 10)), .by = plate)
 
+# Balanced and confounded designs share the bridge samples, so arms fitted on bridge cells alone score the same EMD.
+# DISTINCT picks one panel per result in the order of Table 1: global, calibrated 8 populations, calibrated 24 populations.
+DISTINCT <- c(1, 3, 5)
+same_emd <- \(d) {
+  d |>
+    filter(!str_detect(method, "^cyCombine")) |>
+    select(batch_effect, any_of(c("populations", "sim_seed", "som_seed")), method, design, heldout_emd) |>
+    pivot_wider(names_from = design, values_from = heldout_emd) |>
+    filter(!is.na(balanced), !is.na(confounded)) |>
+    summarise(n = n(), n_equal = sum(abs(balanced - confounded) <= 1e-13 * pmax(abs(balanced), 1e-300)))
+}
+same_emd_n <- map(list(dev = dev, legacy = legacy, lockbox = read_csv(file.path(V3_DIR, "lockbox", "scores.csv"), show_col_types = FALSE)), same_emd)
+stopifnot(
+  "bridge-fitted EMD is equal in balanced and confounded" = all(map_lgl(same_emd_n, \(x) x$n == x$n_equal)),
+  "dev counts repeat in each balanced-confounded pair" = all(
+    emd_cn15[1] == emd_cn15[2], emd_cn15[3] == emd_cn15[4], emd_cn8[1] == emd_cn8[2], emd_cn8[3] == emd_cn8[4],
+    rmse_bn_cn15[1] == rmse_bn_cn15[2], rmse_bn_cn15[3] == rmse_bn_cn15[4], rmse_cna_bn[1] == rmse_cna_bn[2], rmse_cna_bn[3] == rmse_cna_bn[4]
+  )
+)
+
 # Memory ratio of bridgenorm to CytoNorm at 1 and 5 million cells.
 mem_ratio <- c(
   scale_at("bridgenorm", 1, "peak_gb") / scale_at("CytoNorm", 1, "peak_gb"),
@@ -270,6 +290,8 @@ lock_from_scores <- \(arm, metric) {
 }
 for (a in c("bridgenorm_A1", "bridgenorm_A2", "bridgenorm_A3", "CytoNorm_default")) {
   for (m in c("heldout_emd", "rmse_truth")) stopifnot(lk(a, m) == lock_from_scores(a, m))
+  # the balanced and confounded scenarios repeat each other's counts
+  for (m in c("heldout_emd", "rmse_truth")) stopifnot(lk(a, m)[1] == lk(a, m)[2], lk(a, m)[3] == lk(a, m)[4])
 }
 stopifnot(
   lock_cn$emd_cytonorm_lower == lk("CytoNorm_default", "heldout_emd"),
@@ -321,7 +343,7 @@ sens_n_seeds <- n_distinct(sens$sim_seed)
 
 ## Abstract
 
-Batch effects shift marker intensities between cytometry runs. A bridge sample, one donor measured in every batch, shows these shifts without biology in the way. We present bridgenorm, an R package that learns each batch's effect from bridge cells only and maps every batch onto an anchor batch. Cells are assigned to nodes of a self-organising map, a paired shift is fitted per batch and node in two passes, and per-node quantile maps are shrunk toward the batch-wide map. A fitted model is frozen with a digest, and later batches are added without changing earlier results. We benchmark bridgenorm against CytoNorm and cyCombine on simulated data with known truth, on a public spectral data set of technical controls and on a mass-cytometry smoke test. CytoNorm has the lower simulated held-out bridge EMD: in `r sum(emd_cn15)` of `r 5 * n_dev` seed-scenario pairs of the development seeds, and on the lockbox it is lower than bridgenorm defaults in `r lk("CytoNorm_default", "heldout_emd")[3]` of 30 seeds in both calibrated 8-population scenarios and `r lk("CytoNorm_default", "heldout_emd")[5]` of 30 in the 24-population one. Its error to truth is lower in `r lk("CytoNorm_default", "rmse_truth")[3]` of 30 seeds (8 populations) and `r lk("CytoNorm_default", "rmse_truth")[5]` of 30 (24 populations). None of three experimental options meets the accept rule fixed before the lockbox read, so none ships. On the public set bridgenorm defaults are lower than the uncorrected data in `r ext_kn("primary", "bridgenorm", "uncorrected")` batch pairs and `r ext_kn("primary", "bridgenorm", "uncorrected", "fold_control")` fold and control means, not in every replicate, and CytoNorm at its defaults is lower than bridgenorm in `r ext_kn("primary", "CytoNorm_default", "bridgenorm")` and `r ext_kn("primary", "CytoNorm_default", "bridgenorm", "fold_control")`. In a sensitivity study, the documented minimum is 2,500 bridge cells per fit aliquot. The real-data evidence is thin: two private data sets with one bridge donor each, whose held-out wells were reused six or more times, and one public set of controls. Mass cytometry was only smoke-tested, timings are not paired, cyCombine is scored on cells it was fitted on, and bridgenorm needs `r fmt(min(mem_ratio), 1)` to `r fmt(max(mem_ratio), 1)` times the memory of CytoNorm at 1 and 5 million cells. bridgenorm is on GitHub.
+Batch effects shift marker intensities between cytometry runs. A bridge sample, one donor measured in every batch, shows these shifts without biology in the way. We present bridgenorm, an R package that learns each batch's effect from bridge cells only and maps every batch onto an anchor batch. Cells are assigned to nodes of a self-organising map, a paired shift is fitted per batch and node in two passes, and per-node quantile maps are shrunk toward the batch-wide map. A fitted model is frozen with a digest, and later batches are added without changing earlier results. We benchmark bridgenorm against CytoNorm and cyCombine on simulated data with known truth, on a public spectral data set of technical controls and on a mass-cytometry smoke test. CytoNorm has the lower simulated held-out bridge EMD: in `r sum(emd_cn15[DISTINCT])` of `r 3 * n_dev` distinct seed-scenario pairs of the development seeds, and on the lockbox it is lower than bridgenorm defaults in `r lk("CytoNorm_default", "heldout_emd")[3]` of 30 seeds in the calibrated 8-population scenarios (one result, because the balanced and confounded designs share bridge samples) and `r lk("CytoNorm_default", "heldout_emd")[5]` of 30 in the 24-population one. Its error to truth is lower in `r lk("CytoNorm_default", "rmse_truth")[3]` of 30 seeds (8 populations) and `r lk("CytoNorm_default", "rmse_truth")[5]` of 30 (24 populations). None of three experimental options meets the accept rule fixed before the lockbox read, so none ships. On the public set bridgenorm defaults are lower than the uncorrected data in `r ext_kn("primary", "bridgenorm", "uncorrected")` batch pairs and `r ext_kn("primary", "bridgenorm", "uncorrected", "fold_control")` fold and control means, not in every replicate, and CytoNorm at its defaults is lower than bridgenorm in `r ext_kn("primary", "CytoNorm_default", "bridgenorm")` and `r ext_kn("primary", "CytoNorm_default", "bridgenorm", "fold_control")`. In a sensitivity study, the documented minimum is 2,500 bridge cells per fit aliquot. The real-data evidence is thin: two private data sets with one bridge donor each, whose held-out wells were reused six or more times, and one public set of controls. bridgenorm lost the mass-cytometry smoke test: its mean EMD is `r fmt(mass_mean[["bridgenorm"]])` against `r fmt(mass_mean[["uncorrected"]])` uncorrected, `r fmt(min(mass_mean[["CytoNorm_default"]], mass_mean[["CytoNorm_8x8"]]))` to `r fmt(max(mass_mean[["CytoNorm_default"]], mass_mean[["CytoNorm_8x8"]]))` for CytoNorm and `r fmt(mass_mean[["cyCombine"]])` for cyCombine (in-sample), and the test only checks that the tools run. Timings are not paired, cyCombine is scored on cells it was fitted on, and bridgenorm needs `r fmt(min(mem_ratio), 1)` to `r fmt(max(mem_ratio), 1)` times the memory of CytoNorm at 1 and 5 million cells. bridgenorm is on GitHub.
 
 ## 1 Introduction
 
@@ -331,11 +353,11 @@ Bridge or reference samples help here. A bridge is material from one source, suc
 
 Several methods use this idea or work without it.
 
-- CytoNorm clusters bridge cells with FlowSOM and learns a quantile correction per cluster and batch (Van Gassen et al. 2020).
+- CytoNorm clusters bridge cells with FlowSOM (Van Gassen et al. 2015) and learns a quantile correction per cluster and batch (Van Gassen et al. 2020).
 - CytofRUV uses replicate samples across batches to remove unwanted variation in mass-cytometry data (Trussart et al. 2020).
 - iMUBAC overlays cells from healthy controls across batches to integrate multibatch cytometry data (Ogishi et al. 2021).
 - cyCombine needs no technical replicates across batches and integrates cytometry data from different batches, experiments and technologies (Pedersen et al. 2022).
-- BatchVaria is not a correction method. It is an R package that profiles the variance a batch explains before and after correction (Moir et al. 2026).
+- BatchVaria is an R package that integrates correction, variance profiling and reassessment within SummarizedExperiment objects, and records the provenance of the analysis (Moir et al. 2026).
 
 This article has two aims. The first is to score bridge-based tools on the error to a known truth and on bridge samples held out of the fit, with a stated rule for what counts as a win. Section 3 sets out this design. The second is to correct batches measured later without changing earlier results, which bridgenorm is built for. We did not survey whether other tools state this second aim.
 
@@ -402,7 +424,7 @@ The calibrated effect uses spreads from an unpublished study (median SD 0.084 fo
 
 **Arms.** All arms share an 8 by 8 grid unless named. They are: uncorrected data; the paired shift; bridgenorm at its defaults; two bridgenorm variants (`k = 0`, and `k = 300` with the quantile target); CytoNorm 2.0.10 on the same bridge aliquots at 8 by 8, at 8 by 8 with the anchor as goal, and at its own defaults (15 by 15, 10 metaclusters, 99 quantiles, goal mean); cyCombine 0.3.0 with and without the true condition as covariate; and an oracle arm that holds the simulated values without batch effect. We ran every tool with one setting and did not tune any.
 
-**Seeds.** Development seeds are 401 to 410, sensitivity seeds 411 to 420 and lockbox seeds 501 to 530. The SOM seed is 473 throughout. We read the lockbox once. No code change is allowed to depend on it.
+**Seeds.** Development seeds are 401 to 410, sensitivity seeds 411 to 420 and lockbox seeds 501 to 530. The SOM seed is 473 throughout. We read the lockbox once. No code change may depend on the results of the options. One change followed a comparator failure and is disclosed in Section 4.5.
 
 **Metrics.** The held-out bridge EMD is the largest quantile distance between two batches, per marker, for the aliquot left out of the fit, then the median over markers:
 
@@ -410,9 +432,11 @@ $$EMD_{held\text{-}out} = \mathrm{median}_{j}\left( \max_{(a,b)} \frac{1}{99}\su
 
 This differs from the binned EMD of `bn_evaluate()` (bins of 0.1, `R/emd.R`), so the two do not compare. The oracle excess is the held-out EMD of an arm minus that of the oracle arm in the same task. The error to truth is the root mean squared difference between corrected study cells and their values without batch effect. We also record the error of the estimated case effect.
 
+**Shared bridge samples.** The balanced and confounded designs differ in the number of cases per batch, not in the bridge samples. Every arm that learns from bridge cells alone therefore scores the same held-out EMD in a balanced scenario and its confounded twin (equal in `r same_emd_n$dev$n_equal` of `r same_emd_n$dev$n` development rows, `r same_emd_n$legacy$n_equal` of `r same_emd_n$legacy$n` legacy rows and `r same_emd_n$lockbox$n_equal` of `r same_emd_n$lockbox$n` lockbox rows), and the two scenarios give one EMD result. Only the cyCombine arms, which use all cells, differ. The five scenarios of Table 1 give three distinct EMD results: global, calibrated with 8 populations, and calibrated with 24 populations. We list all five panels but count distinct results in the summaries.
+
 **Win rule.** An arm wins a comparison only if it is lower in every paired replicate. Replicates pair by simulation seed. We count wins over simulation seeds with one SOM seed each, so a seed is one replicate.
 
-**Candidate arms and the lockbox rule.** Three opt-in settings go to the lockbox: `bridgenorm_A1` (`meta_clusters = 10`), `bridgenorm_A2` (default control, 5 by 5 grid) and `bridgenorm_A3` (`min_cells = 15`, `table_min_cells = 50`, `shift_shrink_k = 100`). A candidate ships as an option only if its held-out EMD is lower than the defaults in every seed of both calibrated 8-population scenarios, and its error to truth is higher in no seed of any scenario (`tools/sim-lockbox-report.R`). A default change would also need the external set.
+**Candidate arms and the lockbox rule.** Three opt-in settings go to the lockbox: `bridgenorm_A1` (`meta_clusters = 10`), `bridgenorm_A2` (default control, 5 by 5 grid) and `bridgenorm_A3` (`min_cells = 15`, `table_min_cells = 50`, `shift_shrink_k = 100`). A candidate ships as an option only if its held-out EMD is lower than the defaults in every seed of both calibrated 8-population scenarios, and its error to truth is higher in no seed of any scenario (`tools/sim-lockbox-report.R`). We keep the rule as registered, although the held-out EMD of the two calibrated 8-population scenarios is the same quantity. A default change would also need the external set.
 
 ### 3.2 Legacy comparison
 
@@ -445,7 +469,7 @@ Figure 1 shows the held-out bridge EMD above the oracle arm (`paper/figures/fig1
 knitr::include_graphics(normalizePath(file.path(FIG_DIR, "fig1_emd_excess.png")))
 ```
 
-*Figure 1. Held-out bridge EMD above the oracle arm, development seeds 401 to 410. Points are seeds, the black tick is the mean. The uncorrected arm lies above the plotted range. Axes differ between panels.*
+*Figure 1. Held-out bridge EMD above the oracle arm, development seeds 401 to 410. Points are seeds, the black tick is the mean. The uncorrected arm lies above the plotted range. Axes differ between panels. The balanced and confounded panels with the same batch effect show identical EMD for the arms fitted on bridge cells; only cyCombine differs.*
 
 The CytoNorm points sit left of the bridgenorm points in the four 8-population panels and overlap them in the 24-population panel. CytoNorm at its defaults has the lower held-out EMD in `r as_text(emd_cn15)` of `r n_dev` seeds (scenarios in the order of Table 1), and CytoNorm at 8 by 8 in `r as_text(emd_cn8)`. In the first calibrated scenario the mean excess is `r fmt(mean_of(dev, "bridgenorm", cal_bal, "emd_excess"), 4)` for bridgenorm and `r fmt(mean_of(dev, cn15, cal_bal, "emd_excess"), 4)` for CytoNorm at its defaults. bridgenorm with `k = 0` has a lower mean excess than the defaults in all five panels (`r fmt(mean_of(dev, "bridgenorm_k0", cal_bal, "emd_excess"), 4)` in the first calibrated scenario). Under the calibrated effect the paired shift sits at about `r fmt(mean_of(dev, "paired", cal_bal, "emd_excess"), 3)` above the oracle, more than ten times the bridgenorm excess. bridgenorm has the lower held-out EMD than the paired shift in `r as_text(emd_bn_paired)` seeds, and than cyCombine in `r as_text(emd_bn_cyc)`. cyCombine is scored on cells it was fitted on, which favours it.
 
@@ -482,7 +506,7 @@ rows |>
   )
 ```
 
-Under the win rule, CytoNorm at its defaults wins on held-out EMD in `r sum(emd_cn15 == n_dev)` of the 5 scenarios, the four with 8 populations. bridgenorm wins on error to truth against CytoNorm at its defaults in `r sum(rmse_bn_cn15 == n_dev)` scenario, the one with 24 populations, and the counts in the calibrated 8-population scenarios are 5 of 10. Against CytoNorm with the anchor as goal, bridgenorm wins on error to truth only in the 24-population scenario, so the truth ranking depends on the goal that CytoNorm uses. We chose no setting on these seeds. The lockbox (Section 4.5) decides the candidate settings.
+Under the win rule, CytoNorm at its defaults wins on held-out EMD in `r sum(emd_cn15[DISTINCT] == n_dev)` of the 3 distinct results, the two with 8 populations (the global and the calibrated one). bridgenorm wins on error to truth against CytoNorm at its defaults in `r sum(rmse_bn_cn15[DISTINCT] == n_dev)` of the 3, the one with 24 populations, and the count in the calibrated 8-population result is `r rmse_bn_cn15[3]` of 10. Against CytoNorm with the anchor as goal, bridgenorm wins on error to truth only in the 24-population scenario, so the truth ranking depends on the goal that CytoNorm uses. We chose no setting on these seeds. The lockbox (Section 4.5) decides the candidate settings.
 
 ### 4.2 Legacy comparison
 
@@ -492,7 +516,7 @@ Figure 3 shows the held-out EMD of the legacy comparison (`paper/figures/fig3_le
 knitr::include_graphics(normalizePath(file.path(FIG_DIR, "fig3_legacy_emd.png")))
 ```
 
-*Figure 3. Held-out bridge EMD in the legacy comparison, 30 replicates per scenario (10 simulation seeds times 3 SOM seeds). Points are replicates, the black tick is the mean. Axes differ between panels.*
+*Figure 3. Held-out bridge EMD in the legacy comparison, 30 replicates per scenario (10 simulation seeds times 3 SOM seeds). Points are replicates, the black tick is the mean. Axes differ between panels. The balanced and confounded panels with the same batch effect show identical EMD for the arms fitted on bridge cells; only cyCombine differs.*
 
 ```{r res-legacy-values}
 leg_cn_emd <- paired_counts(legacy, "CytoNorm", "bridgenorm", "heldout_emd", by = c("scenario", "sim_seed", "som_seed"))$lower
@@ -500,7 +524,7 @@ leg_bn_cyc <- paired_counts(legacy, "bridgenorm", "cyCombine", "heldout_emd", by
 leg_bn_k0 <- paired_counts(legacy, "bridgenorm_k0", "bridgenorm", "heldout_emd", by = c("scenario", "sim_seed", "som_seed"))$lower
 ```
 
-In the calibrated panels the arms sit in the order of Figure 1; in the global panels `k = 0` is level with CytoNorm and the paired shift is below cyCombine. CytoNorm at 8 by 8 has the lower held-out EMD than bridgenorm in `r as_text(leg_cn_emd)` of `r n_legacy` replicates in the four scenarios (global balanced, global confounded, calibrated balanced, calibrated confounded). bridgenorm with `k = 0` has the lower EMD than the defaults in `r as_text(leg_bn_k0)` replicates. The legacy replicates are not independent, so these counts are descriptive.
+In the calibrated panels the arms sit in the order of Figure 1; in the global panels `k = 0` is level with CytoNorm and the paired shift is below cyCombine. CytoNorm at 8 by 8 has the lower held-out EMD than bridgenorm in `r as_text(leg_cn_emd)` of `r n_legacy` replicates in the four scenarios (global balanced, global confounded, calibrated balanced, calibrated confounded). bridgenorm with `k = 0` has the lower EMD than the defaults in `r as_text(leg_bn_k0)` replicates. The balanced and confounded scenarios repeat each other's counts, so the four scenarios give two distinct results. The legacy replicates are not independent, so these counts are descriptive.
 
 Figure 4 shows the longitudinal simulation under the calibrated effect (`paper/figures/fig4_longitudinal.png`).
 
@@ -567,7 +591,7 @@ lock_accept |>
     `Meets error rule` = rule_b_rmse,
     Verdict = verdict
   ) |>
-  knitr::kable(caption = "Table 4: Accept rule on the lockbox. The EMD rule needs 30 of 30 seeds in both calibrated 8-population scenarios. The error rule needs no seed with a higher error to truth in any scenario.")
+  knitr::kable(caption = "Table 4: Accept rule on the lockbox. The EMD rule needs 30 of 30 seeds in both calibrated 8-population scenarios. The error rule needs no seed with a higher error to truth in any scenario. The two EMD columns are identical because the two scenarios share bridge samples (Section 3.1).")
 stopifnot(lock_accept$rmse_higher_seeds == map_dbl(lock_accept$arm, lock_max_higher))
 ```
 
@@ -577,7 +601,7 @@ Figure 7 shows the paired counts (`paper/figures/fig7_lockbox.png`).
 knitr::include_graphics(normalizePath(file.path(FIG_DIR, "fig7_lockbox.png")))
 ```
 
-*Figure 7. Lockbox, 30 seeds per scenario. Top row: seeds in which the arm has a lower held-out EMD than bridgenorm defaults. Bottom row: seeds in which the arm has a higher error to truth than bridgenorm defaults. Dashed lines mark the value the accept rule asks for (30 in the top row, in both calibrated 8-population scenarios; 0 in the bottom row, in every scenario).*
+*Figure 7. Lockbox, 30 seeds per scenario. Top row: seeds in which the arm has a lower held-out EMD than bridgenorm defaults. Bottom row: seeds in which the arm has a higher error to truth than bridgenorm defaults. Dashed lines mark the value the accept rule asks for (30 in the top row, in the two calibrated 8-population scenarios; 0 in the bottom row, in every scenario). The balanced and confounded panels with the same batch effect show identical EMD counts.*
 
 A1 has the lower held-out EMD than the defaults in `r lk("bridgenorm_A1", "heldout_emd")[3]` of 30 seeds in the calibrated balanced scenario and `r lk("bridgenorm_A1", "heldout_emd")[4]` in the calibrated confounded one. A2 has `r lk("bridgenorm_A2", "heldout_emd")[3]` and `r lk("bridgenorm_A2", "heldout_emd")[4]`, and A3 `r lk("bridgenorm_A3", "heldout_emd")[3]` and `r lk("bridgenorm_A3", "heldout_emd")[4]`. The rule needs 30 in both, so all three fail it on EMD by at least one seed. A1 also fails the error rule: its error to truth is higher than the defaults in all `r lk("bridgenorm_A1", "rmse_truth", "n_higher")[5]` seeds of the 24-population scenario, although it is lower in all 30 seeds of each 8-population scenario. A2 and A3 have a higher error to truth in no seed of any scenario (`r lock_max_higher("bridgenorm_A2")` and `r lock_max_higher("bridgenorm_A3")` seeds at the worst), so they fail on EMD alone. We do not change any default and ship none of the three as an option on this evidence.
 
@@ -592,7 +616,7 @@ tibble(
 
 The lockbox also repeats the loss that the development seeds showed. CytoNorm at its defaults has the lower held-out EMD than bridgenorm defaults in `r lk("CytoNorm_default", "heldout_emd")[3]` of 30 seeds in the calibrated balanced scenario and `r lk("CytoNorm_default", "heldout_emd")[4]` in the calibrated confounded one, and in `r lk("CytoNorm_default", "heldout_emd")[5]` of 30 in the 24-population scenario (Table 5, Figure 7). It is lower in all `r lk("CytoNorm_default", "heldout_emd")[1]` seeds of the two global scenarios. Its error to truth is lower than that of bridgenorm defaults in `r lk("CytoNorm_default", "rmse_truth")[3]` of 30 seeds in each calibrated 8-population scenario and in `r lk("CytoNorm_default", "rmse_truth")[5]` of 30 in the 24-population one, so bridgenorm defaults are the closer to the truth in the larger share of seeds there, but not under the win rule in the 8-population scenarios.
 
-One irregularity affects the CytoNorm arms at 8 by 8. In the 24-population calibrated scenario, `r str_c(ARM_LABELS[unique(lock_na$method)], collapse = " and ")` did not apply cleanly at simulation seed `r unique(lock_na$sim_seed)` after three attempts. The pre-decided fallback stored NA scores for both arms. The paired counts count an NA score as not lower, so the counts of these two arms in that scenario are lower by at most one seed than they would be with scores. The bridgenorm arms and CytoNorm at its defaults have scores in all `r n_lock_seeds` seeds, so none of the counts above is affected.
+One irregularity concerns seed `r unique(lock_na$sim_seed)` of the 24-population calibrated scenario. We submitted the lockbox with the package build recorded in `settings.csv`. Two tasks stopped on the comparison script's own check that a CytoNorm apply is clean (up to 7 applies per arm, `CYN_RETRIES` 6). One of them completed on a rerun. The task for seed `r unique(lock_na$sim_seed)` in the 24-population calibrated scenario stopped again in three full runs. These counts come from the job logs, not from the CSVs. After we saw this failure, and without reading any score, we changed the comparison script: an unclean CytoNorm apply now stores NA scores, and the summary and the report count an NA score as not lower. The change touches only how the script handles a failing comparator. It lives in the simulation script, which is newer than the recorded package build, and the package build is unchanged. We reran that task once under the changed script. On a development seed, the other 13 arms were `identical()` to a normal run. `r str_c(ARM_LABELS[unique(lock_na$method)], collapse = " and ")` have no score for that seed, so each of their counts in that scenario may be lower by one seed than with a score. CytoNorm 15x15 and all bridgenorm arms have scores in all `r n_lock_seeds` seeds, so none of the other counts above is affected.
 
 ### 4.6 External public set
 
@@ -675,13 +699,13 @@ knitr::include_graphics(normalizePath(file.path(FIG_DIR, "fig12_sens_anchor.png"
 
 ## 5 Discussion
 
-bridgenorm loses to CytoNorm on the simulated held-out bridge EMD. In the lockbox, CytoNorm at its defaults has the lower held-out EMD than bridgenorm defaults in `r lk("CytoNorm_default", "heldout_emd")[3]` of 30 seeds in both calibrated 8-population scenarios and in `r lk("CytoNorm_default", "heldout_emd")[5]` of 30 in the 24-population one, and in the development seeds in `r sum(emd_cn15)` of `r 5 * n_dev` seed-scenario pairs. The error to truth does not rescue bridgenorm: CytoNorm at its defaults is lower in `r lk("CytoNorm_default", "rmse_truth")[3]` of 30 lockbox seeds in the calibrated 8-population scenarios and in none in the 24-population one, and CytoNorm with the anchor as goal is closer to the truth than bridgenorm in `r sum(rmse_cna_bn == n_dev)` of the 5 development scenarios under the win rule.
+bridgenorm loses to CytoNorm on the simulated held-out bridge EMD. In the lockbox, CytoNorm at its defaults has the lower held-out EMD than bridgenorm defaults in `r lk("CytoNorm_default", "heldout_emd")[3]` of 30 seeds in the calibrated 8-population scenarios (one result, because the balanced and confounded designs share bridge samples) and in `r lk("CytoNorm_default", "heldout_emd")[5]` of 30 in the 24-population one. In the development seeds it is lower in `r sum(emd_cn15[DISTINCT])` of `r 3 * n_dev` seed-scenario pairs, counting distinct results. The error to truth does not rescue bridgenorm: CytoNorm at its defaults is lower in `r lk("CytoNorm_default", "rmse_truth")[3]` of 30 lockbox seeds in the calibrated 8-population scenarios and in none in the 24-population one, and CytoNorm with the anchor as goal is closer to the truth than bridgenorm in `r sum(rmse_cna_bn[DISTINCT] == n_dev)` of the 3 distinct development results under the win rule.
 
 No experimental option ships. None of A1, A2 and A3 meets the accept rule, and on the external set none of the three is lower than the bridgenorm defaults in every replicate. We therefore keep the defaults, and the options stay experimental.
 
 On the external set, bridgenorm defaults are lower than the uncorrected data in `r ext_kn("primary", "bridgenorm", "uncorrected")` comparisons and `r ext_kn("primary", "bridgenorm", "uncorrected", "fold_control")` means, not in every replicate, and CytoNorm is lower than bridgenorm in a majority of comparisons at cofactor 2400 (`r ext_kn("primary", "CytoNorm_default", "bridgenorm")` and `r ext_kn("primary", "CytoNorm_default", "bridgenorm", "fold_control")` for CytoNorm at its defaults). The mass-cytometry test is a smoke test only, and bridgenorm lowered the EMD less than the other tools there. bridgenorm needs `r fmt(min(mem_ratio), 1)` to `r fmt(max(mem_ratio), 1)` times the memory of CytoNorm at 1 and 5 million cells.
 
-What we can say for bridgenorm rests on its design and on narrower results: a frozen, digest-checked model that extends to later batches without changing earlier values (Section 2.4), a lower held-out EMD than the paired shift in the development seeds (Table 2), and a documented minimum of 2,500 bridge cells per fit aliquot. The simulation and the external set do not show that bridgenorm corrects batch effects more accurately than CytoNorm.
+What we can say for bridgenorm rests on its design and on narrower results: a frozen, digest-checked model that extends to later batches without changing earlier values (Section 2.4), a lower held-out EMD than the paired shift in `r as_text(emd_bn_paired)` of 10 development seeds in the five panels, so not in every seed of the global scenarios (Table 2), and a documented minimum of 2,500 bridge cells per fit aliquot. The simulation and the external set do not show that bridgenorm corrects batch effects more accurately than CytoNorm.
 
 ## 6 Limits
 
@@ -707,10 +731,11 @@ Simulation results are in `tools/sim-v3/` and `vignettes/compare-data/`, and thi
 
 - Chernozhukov V, Fernandez-Val I, Galichon A. 2010. Quantile and probability curves without crossing. Econometrica 78:1093-1125. doi:10.3982/ECTA7880
 - Koenig Z, Andorf S, Tilburgs T, Eswar S. 2025. CytoBatchFlagR: Spectral flow cytometry dataset. Zenodo. doi:10.5281/zenodo.15388817
-- Moir N, Sherwood K, Simpson TI. 2026. BatchVaria: variance-based evaluation of batch correction with provenance tracking. bioRxiv. doi:10.64898/2026.05.07.721996
+- Moir N, Sherwood K, Simpson I. 2026. BatchVaria: a variance-aware framework for evaluating batch correction in high-dimensional omics data. bioRxiv, 12 May 2026. doi:10.64898/2026.05.07.721996
 - Ogishi M, Yang R, Gruber C, Zhang P, et al. 2021. Multibatch cytometry data integration for optimal immunophenotyping. J Immunol 206:206-213. doi:10.4049/jimmunol.2000854
 - Pedersen CB, Dam SH, Barnkob MB, Leipold MD, et al. 2022. cyCombine allows for robust integration of single-cell cytometry datasets within and across technologies. Nat Commun 13. doi:10.1038/s41467-022-29383-5
 - Samusik N, Good Z, Spitzer MH, Davis KL, Nolan GP. 2016. Automated mapping of phenotype space with single-cell data. Nat Methods 13:493-496. doi:10.1038/nmeth.3863
 - Trussart M, Teh CE, Tan T, Leong L, Gray DHD, Speed TP. 2020. Removing unwanted variation with CytofRUV to integrate multiple CyTOF datasets. eLife 9. doi:10.7554/eLife.59630
+- Van Gassen S, Callebaut B, Van Helden MJ, Lambrecht BN, Demeester P, Dhaene T, Saeys Y. 2015. FlowSOM: using self-organizing maps for visualization and interpretation of cytometry data. Cytometry A 87:636-645. doi:10.1002/cyto.a.22625
 - Van Gassen S, Gaudilliere B, Angst MS, Saeys Y, Aghaeepour N. 2020. CytoNorm: a normalization algorithm for cytometry data. Cytometry A 97:268-278. doi:10.1002/cyto.a.23904
 - Weber LM, Soneson C. 2019. HDCytoData: collection of high-dimensional cytometry benchmark datasets in Bioconductor object formats. F1000Research 8:1459. doi:10.12688/f1000research.20210.2

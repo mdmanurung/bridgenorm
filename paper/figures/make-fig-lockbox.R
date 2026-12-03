@@ -13,7 +13,7 @@ ARMS <- c("bridgenorm_A1", "bridgenorm_A2", "bridgenorm_A3", "CytoNorm_default")
 ARM_LABELS <- c(
   bridgenorm_A1 = "A1: meta_clusters 10",
   bridgenorm_A2 = "A2: grid 5x5",
-  bridgenorm_A3 = "A3: min_cells 15, shift_shrink_k 100",
+  bridgenorm_A3 = "A3: min_cells 15, table_min_cells 50,\nshift_shrink_k 100",
   CytoNorm_default = "CytoNorm 15x15"
 )
 SCENARIOS <- c(
@@ -56,7 +56,12 @@ d <- read_csv(
   mutate(
     # one bar per cell: seeds lower for the EMD, seeds higher for the error to truth
     k = if_else(metric == "heldout_emd", n_lower, n_higher),
-    rule_line = if_else(metric == "heldout_emd", 30, 0),
+    # the EMD rule applies to the two calibrated 8-population scenarios only; the error rule to every scenario
+    rule_line = case_when(
+      metric == "rmse_truth" ~ 0,
+      scenario %in% c("calibrated_balanced_8", "calibrated_confounded_8") ~ 30,
+      .default = NA_real_
+    ),
     arm = factor(arm, levels = rev(ARMS)),
     scenario = factor(scenario, levels = SCENARIOS, labels = SCENARIO_LABELS),
     metric = factor(
@@ -72,6 +77,7 @@ p <- d |>
   geom_col(width = 0.7) +
   geom_text(aes(label = k), hjust = -0.25, size = 2.6) +
   geom_vline(
+    data = filter(d, !is.na(rule_line)),
     aes(xintercept = rule_line),
     linetype = "dashed",
     colour = "grey30"

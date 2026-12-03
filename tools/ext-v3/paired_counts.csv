@@ -1,0 +1,39 @@
+level,arm,versus,in_sample,k_lower,n,k_over_n,all_lower,n_unique,note
+batch,bridgenorm,uncorrected,FALSE,135,204,135/204,FALSE,68,"fold-independent arm in the pair: n repeats each (control, batch) across folds; see n_unique"
+batch,bridgenorm,CytoNorm_default,FALSE,83,204,83/204,FALSE,68,NA
+batch,bridgenorm_meta10,uncorrected,FALSE,133,204,133/204,FALSE,68,"fold-independent arm in the pair: n repeats each (control, batch) across folds; see n_unique"
+batch,bridgenorm_meta10,bridgenorm,FALSE,87,204,87/204,FALSE,68,NA
+batch,bridgenorm_meta10,CytoNorm_default,FALSE,54,204,54/204,FALSE,68,NA
+batch,bridgenorm_grid5,uncorrected,FALSE,137,204,137/204,FALSE,68,"fold-independent arm in the pair: n repeats each (control, batch) across folds; see n_unique"
+batch,bridgenorm_grid5,bridgenorm,FALSE,117,204,117/204,FALSE,68,NA
+batch,bridgenorm_grid5,CytoNorm_default,FALSE,78,204,78/204,FALSE,68,NA
+batch,bridgenorm_c043,uncorrected,FALSE,137,204,137/204,FALSE,68,"fold-independent arm in the pair: n repeats each (control, batch) across folds; see n_unique"
+batch,bridgenorm_c043,bridgenorm,FALSE,108,204,108/204,FALSE,68,NA
+batch,bridgenorm_c043,CytoNorm_default,FALSE,82,204,82/204,FALSE,68,NA
+batch,CytoNorm_default,uncorrected,FALSE,172,204,172/204,FALSE,68,"fold-independent arm in the pair: n repeats each (control, batch) across folds; see n_unique"
+batch,CytoNorm_default,bridgenorm,FALSE,121,204,121/204,FALSE,68,NA
+batch,CytoNorm_8x8,uncorrected,FALSE,177,204,177/204,FALSE,68,"fold-independent arm in the pair: n repeats each (control, batch) across folds; see n_unique"
+batch,CytoNorm_8x8,bridgenorm,FALSE,134,204,134/204,FALSE,68,NA
+batch,CytoNorm_8x8,CytoNorm_default,FALSE,108,204,108/204,FALSE,68,NA
+batch,cyCombine,uncorrected,TRUE,204,204,204/204,TRUE,68,"fold-independent arm in the pair: n repeats each (control, batch) across folds; see n_unique"
+batch,cyCombine,bridgenorm,TRUE,156,204,156/204,FALSE,68,"fold-independent arm in the pair: n repeats each (control, batch) across folds; see n_unique"
+batch,cyCombine,CytoNorm_default,TRUE,163,204,163/204,FALSE,68,"fold-independent arm in the pair: n repeats each (control, batch) across folds; see n_unique"
+fold_control,bridgenorm,uncorrected,FALSE,8,12,8/12,FALSE,4,"fold-independent arm in the pair: n repeats each (control, batch) across folds; see n_unique"
+fold_control,bridgenorm,CytoNorm_default,FALSE,5,12,5/12,FALSE,4,NA
+fold_control,bridgenorm_meta10,uncorrected,FALSE,8,12,8/12,FALSE,4,"fold-independent arm in the pair: n repeats each (control, batch) across folds; see n_unique"
+fold_control,bridgenorm_meta10,bridgenorm,FALSE,5,12,5/12,FALSE,4,NA
+fold_control,bridgenorm_meta10,CytoNorm_default,FALSE,2,12,2/12,FALSE,4,NA
+fold_control,bridgenorm_grid5,uncorrected,FALSE,8,12,8/12,FALSE,4,"fold-independent arm in the pair: n repeats each (control, batch) across folds; see n_unique"
+fold_control,bridgenorm_grid5,bridgenorm,FALSE,8,12,8/12,FALSE,4,NA
+fold_control,bridgenorm_grid5,CytoNorm_default,FALSE,6,12,6/12,FALSE,4,NA
+fold_control,bridgenorm_c043,uncorrected,FALSE,8,12,8/12,FALSE,4,"fold-independent arm in the pair: n repeats each (control, batch) across folds; see n_unique"
+fold_control,bridgenorm_c043,bridgenorm,FALSE,8,12,8/12,FALSE,4,NA
+fold_control,bridgenorm_c043,CytoNorm_default,FALSE,5,12,5/12,FALSE,4,NA
+fold_control,CytoNorm_default,uncorrected,FALSE,12,12,12/12,TRUE,4,"fold-independent arm in the pair: n repeats each (control, batch) across folds; see n_unique"
+fold_control,CytoNorm_default,bridgenorm,FALSE,7,12,7/12,FALSE,4,NA
+fold_control,CytoNorm_8x8,uncorrected,FALSE,12,12,12/12,TRUE,4,"fold-independent arm in the pair: n repeats each (control, batch) across folds; see n_unique"
+fold_control,CytoNorm_8x8,bridgenorm,FALSE,9,12,9/12,FALSE,4,NA
+fold_control,CytoNorm_8x8,CytoNorm_default,FALSE,11,12,11/12,FALSE,4,NA
+fold_control,cyCombine,uncorrected,TRUE,12,12,12/12,TRUE,4,"fold-independent arm in the pair: n repeats each (control, batch) across folds; see n_unique"
+fold_control,cyCombine,bridgenorm,TRUE,10,12,10/12,FALSE,4,"fold-independent arm in the pair: n repeats each (control, batch) across folds; see n_unique"
+fold_control,cyCombine,CytoNorm_default,TRUE,10,12,10/12,FALSE,4,"fold-independent arm in the pair: n repeats each (control, batch) across folds; see n_unique"

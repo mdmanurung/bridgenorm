@@ -487,7 +487,37 @@ knitr::include_graphics("compare-data/sensitivity_noise.png")
 knitr::include_graphics("compare-data/sensitivity_anchor.png")
 ```
 
-## 8.10 Limits of the simulation
+## 8.10 External real data set
+
+Do the simulated trade-offs also show on a public real data set? We read the results saved by `tools/ext-spectral-eval.R`; the data are not stored in this package.
+
+```{r external-data}
+ext_prefix <- c(primary = "external", cof6000 = "external_cof6000")
+ext_counts <- map(ext_prefix, \(p) read_data(paste0(p, "_paired_counts.csv")))
+ext_settings <- map(ext_prefix, \(p) read_data(paste0(p, "_settings.csv")))
+ext_setting <- \(run, name) ext_settings[[run]]$value[ext_settings[[run]]$setting == name]
+# the k/n string in which arm a is lower than arm v, at level lv ("batch" or "fold_control")
+ext_kn <- \(run, a, v, lv = "batch") {
+  ext_counts[[run]]$k_over_n[ext_counts[[run]]$arm == a & ext_counts[[run]]$versus == v & ext_counts[[run]]$level == lv]
+}
+ext_unique <- ext_counts$primary$n_unique[1]
+```
+
+**The data.** The record is Koenig et al., *CytoBatchFlagR: Spectral flow cytometry dataset*, Zenodo, [doi:10.5281/zenodo.15388817](https://doi.org/10.5281/zenodo.15388817), licence CC-BY-4.0. It holds Cytek spectral flow files of `r ext_setting("primary", "n_batches")` batches and four control samples (tcu1, tcu2, tcs3 and tcs4), `r ext_setting("primary", "n_markers")` shared markers and `r format(as.numeric(ext_setting("primary", "n_cells")), big.mark = ",")` cells. The record does not state that each control is one donor lot, and it has no study samples. We scaled the markers with asinh at cofactor `r ext_setting("primary", "cofactor")`.
+
+**The design.** We rotated the controls in four folds. In each fold one control was the only bridge: every fit saw that control and nothing else, and it was the reference donor. The other three controls were held out and scored. The anchor was batch `r ext_setting("primary", "anchor")`. The score is the held-out EMD, the mean over markers, of a held-out control in a batch against the same control in the anchor batch, so each fold has 3 controls times `r as.numeric(ext_setting("primary", "n_batches")) - 1` batches. We fixed the arms before the run and ran them once, with seed `r ext_setting("primary", "seed")` and no tuning: uncorrected, bridgenorm at its defaults (8 by 8 grid), three bridgenorm options (`meta_clusters = 10`, a 5 by 5 grid, and `bn_control(min_cells = 15, table_min_cells = 50, shift_shrink_k = 100)`), CytoNorm at its defaults (15 by 15) and on an 8 by 8 grid, and cyCombine. cyCombine corrects all cells at once, so it is scored on cells it saw and does not compare with the other arms. Figure 8.11 shows the mean EMD per held-out control.
+
+```{r external, out.width = "100%", fig.cap = "Figure 8.11: **Held-out EMD on the external data.** One point per held-out control (mean over its batches and the folds in which it was held out), the black bar is the mean of the four points; the right panel is the run at cofactor 6000. Open circles mark cyCombine, which is scored in-sample. Lower is better.", fig.alt = "Dot plot of the held-out EMD for eight arms in two panels, the primary run and the cofactor 6000 run. Uncorrected data score highest in both panels. The bridgenorm arms lie between the uncorrected data and CytoNorm, the two CytoNorm arms are close together, and cyCombine, scored in-sample, is lowest."}
+knitr::include_graphics("compare-data/external.png")
+```
+
+**The results.** We count the paired comparisons in which an arm is lower, as k of n. A comparison is one fold, held-out control and batch (n = 204, from `r ext_unique` distinct control and batch pairs, because an arm that does not depend on the fold repeats its values across folds), or the EMD of one fold and held-out control averaged over batches (n = 12). bridgenorm at its defaults is lower than the uncorrected data in `r ext_kn("primary", "bridgenorm", "uncorrected")` comparisons and in `r ext_kn("primary", "bridgenorm", "uncorrected", "fold_control")` fold and control means. It is higher in the rest, so it does not lower the EMD in every replicate. CytoNorm at its defaults is lower than bridgenorm in `r ext_kn("primary", "CytoNorm_default", "bridgenorm")` comparisons and `r ext_kn("primary", "CytoNorm_default", "bridgenorm", "fold_control")` means, and CytoNorm on an 8 by 8 grid in `r ext_kn("primary", "CytoNorm_8x8", "bridgenorm")` and `r ext_kn("primary", "CytoNorm_8x8", "bridgenorm", "fold_control")`. None of the three bridgenorm options is lower than the bridgenorm defaults in every replicate: the 5 by 5 grid is lower in `r ext_kn("primary", "bridgenorm_grid5", "bridgenorm")` comparisons, `min_cells = 15` in `r ext_kn("primary", "bridgenorm_c043", "bridgenorm")` and `meta_clusters = 10` in `r ext_kn("primary", "bridgenorm_meta10", "bridgenorm")`. cyCombine is lower than bridgenorm in `r ext_kn("primary", "cyCombine", "bridgenorm")`, but it is scored in-sample and the number is not comparable.
+
+**Cofactor 6000.** We ran the same arms on the table scaled at cofactor `r ext_setting("cof6000", "cofactor")`. bridgenorm is lower than the uncorrected data in `r ext_kn("cof6000", "bridgenorm", "uncorrected")` comparisons and `r ext_kn("cof6000", "bridgenorm", "uncorrected", "fold_control")` means. CytoNorm at its defaults is lower than bridgenorm in `r ext_kn("cof6000", "CytoNorm_default", "bridgenorm")` and `r ext_kn("cof6000", "CytoNorm_default", "bridgenorm", "fold_control")`, and the 8 by 8 grid in `r ext_kn("cof6000", "CytoNorm_8x8", "bridgenorm")` and `r ext_kn("cof6000", "CytoNorm_8x8", "bridgenorm", "fold_control")`. The options against the bridgenorm defaults are `r ext_kn("cof6000", "bridgenorm_grid5", "bridgenorm")` (5 by 5 grid), `r ext_kn("cof6000", "bridgenorm_c043", "bridgenorm")` (`min_cells = 15`) and `r ext_kn("cof6000", "bridgenorm_meta10", "bridgenorm")` (`meta_clusters = 10`). At cofactor 6000, CytoNorm at its defaults is lower than bridgenorm in more than half of the comparisons (`r ext_kn("cof6000", "CytoNorm_default", "bridgenorm")`) but in exactly half of the fold and control means (`r ext_kn("cof6000", "CytoNorm_default", "bridgenorm", "fold_control")`), and the 8 by 8 grid sits at exactly half in both (`r ext_kn("cof6000", "CytoNorm_8x8", "bridgenorm")` and `r ext_kn("cof6000", "CytoNorm_8x8", "bridgenorm", "fold_control")`). At cofactor 2400 both were above half, so the CytoNorm share is smaller at 6000. The 5 by 5 grid and `min_cells = 15` stay lower than the defaults in more than half of the comparisons, `meta_clusters = 10` stays in fewer than half, and no option is lower in every replicate.
+
+Our reading is limited. One control was the only bridge in each fold, and the record does not state that the controls are one donor lot. The record describes tcu1 and tcu2 as unstimulated and tcs3 and tcs4 as stimulated (anti-CD3/CD28 beads for 7 days), so in each fold a bridge of one state is scored partly on controls of the other state. The data have no study samples, come from a single instrument platform, and are spectral, where we scored the EMD at a cofactor that differs from the simulation. We ran each arm once and did not tune any of them. We see no evidence of an advantage of bridgenorm over CytoNorm here, and no experimental option meets the win rule of the simulation, lower in every paired replicate.
+
+## 8.11 Limits of the simulation
 
 - The bridgenorm author wrote the simulation to bridgenorm's design: one donor in every batch, an anchor without batch effect, and shifts and stretches within populations.
 - Held-out bridge EMD suits methods that learn from bridge samples, and cyCombine is scored on cells it was fitted on.
@@ -497,7 +527,7 @@ knitr::include_graphics("compare-data/sensitivity_anchor.png")
 - cyCombine's bridge options (`ref.batch` with `anchor`) were dropped (section 8.3).
 - The longitudinal simulation has four subjects per cohort, one changing marker and consecutive batches.
 
-## 8.11 FAQ
+## 8.12 FAQ
 
 **Which tool should I use?** The simulation does not say. It shows a trade-off: CytoNorm leaves the lower held-out bridge EMD, bridgenorm is closer to the simulated truth in many replicates, and cyCombine needs no bridge but loses condition effects unless it is told the condition. Your design decides, and chapter 3 shows how to check it.
 

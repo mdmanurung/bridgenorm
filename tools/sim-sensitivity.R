@@ -15,7 +15,7 @@
 #          simulated once with 20,000 cells per sample; study samples and ref3 keep their first 5,000 cells (the
 #          default design) and a fit aliquot keeps its first n cells, so all levels see the same study cells.
 #          Anchor levels are scored on anchor-free metrics: held-out EMD, effect error and centred RMSE (study-cell
-#          mean error per marker removed, decision RV1). Error to truth (rmse_truth) is only meaningful for anchor b01.
+#          mean error per marker removed). Error to truth (rmse_truth) is only meaningful for anchor b01.
 # Run:     Rscript tools/sim-sensitivity.R run <task> <tmp_dir>       task 1-40: group (cells, aliquots, noise,
 #                                                                     anchor) x 10 simulation seeds, one core, 16 GB
 #          Rscript tools/sim-sensitivity.R combine <tmp_dir> <out_dir>  scores.csv, summary.csv, paired_counts.csv,
@@ -58,7 +58,7 @@ DEFAULT_LEVEL <- c(
   noise = "0",
   anchor = "smallest"
 )
-CYN_RETRIES <- 6 # CytoNorm.normalize sometimes returns uninitialised rows (D OP18), as in tools/sim-compare.R
+CYN_RETRIES <- 6 # CytoNorm.normalize sometimes returns uninitialised rows, as in tools/sim-compare.R
 METHOD_COLOURS <- c(
   bridgenorm = "#D55E00",
   CytoNorm_default = "#56B4E9",

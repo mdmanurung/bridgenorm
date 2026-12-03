@@ -42,7 +42,7 @@ SEED_SETS <- list(
   sensitivity = list(sim = 411:420, som = 473L, v3 = TRUE),
   lockbox = list(sim = 501:530, som = 473L, v3 = TRUE)
 )
-CYN_RETRIES <- 6 # CytoNorm.normalize sometimes returns uninitialised rows (D OP18); repeat the apply up to this often
+CYN_RETRIES <- 6 # CytoNorm.normalize sometimes returns uninitialised rows; repeat the apply up to this often
 N_BATCHES <- 15
 BATCHES <- sprintf("b%02d", seq_len(N_BATCHES)) # b01 = anchor, no batch effect
 N_REF <- 3 # bridge aliquots per batch; ref1 and ref2 fit, ref3 held out
@@ -357,7 +357,7 @@ run_methods <- function(sim, som_seed, v3 = FALSE) {
       normParams = list(nQ = 99, goal = cyn_goal[[arm]]),
       seed = som_seed
     )
-    # The apply sometimes returns uninitialised rows (1e23, NaN; D OP18). A garbage row can also be small, so a
+    # The apply sometimes returns uninitialised rows (1e23, NaN). A garbage row can also be small, so a
     # result counts as clean only if it is finite, under 1e3 and identical to a second apply; else repeat.
     apply_once <- function() {
       normed <- CytoNorm::CytoNorm.normalize(

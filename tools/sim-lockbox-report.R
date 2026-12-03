@@ -182,6 +182,6 @@ cat(
 )
 cat("NA scores counted as not lower:", n_na_scores, "\n")
 cat("NA scores in the base arm", BASE_ARM, ":", n_na_base, "\n")
-cat("Accept rule (PB5), candidates:", str_c(candidates, collapse = ", "), "\n")
+cat("Accept rule, candidates:", str_c(candidates, collapse = ", "), "\n")
 print(accept, width = Inf)
 cat("A default change would also need W3 (external set); not judged here.\n")

@@ -226,7 +226,7 @@ shrink_means <- tune_shrink |>
 
 From the numerical output (not shown here), the mean M1 is `r paste(round(shrink_means$m1, 3), collapse = ", ")` for 0, 300, 1000 and 3000. Without shrinkage the score is the highest, as expected if small nodes give noisy maps. From 300 on, the scores lie within `r round(diff(range(shrink_means$m1[shrink_means$shrink_k >= 300])), 3)` of each other. We keep the default of 1000. Chapter 8 reports that less shrinkage lowers the held-out EMD in simulated data, but that one variant with less shrinkage raises the error against truth in part of the replicates. The held-out bridge EMD alone does not settle this choice, so look at the plots too.
 
-> **Note:** `bn_control()` also has three experimental settings, `meta_clusters`, `shift_shrink_k` and `table_min_cells`. All are off by default, none has accepted evidence yet, and this chapter does not use them. Section 8.9 gives the evidence so far. For the bridge design, the documented minimum is 2,500 bridge cells per fit aliquot (section 8.9).
+> **Note:** `bn_control()` also has three experimental settings, `meta_clusters`, `shift_shrink_k` and `table_min_cells`. All are off by default, none has accepted evidence yet, and this chapter does not use them. Sections 8.10 (external data) and 8.11 (lockbox) give the evidence so far. For the bridge design, the documented minimum is 2,500 bridge cells per fit aliquot (section 8.9).
 
 ### 4.3.4 Check the seed
 

@@ -723,7 +723,7 @@ What we can say for bridgenorm rests on its design and on narrower results: a fr
 
 ## 7 Availability
 
-bridgenorm 1.0.0 is on GitHub at <https://github.com/mdmanurung/bridgenorm> under the MIT licence. The citation is in `inst/CITATION` and `CITATION.cff`. The archive DOI is `[PENDING: archive DOI after release]`. The guide is at <https://mdmanurung.github.io/bridgenorm/>.
+bridgenorm 1.1.0 is on GitHub at <https://github.com/mdmanurung/bridgenorm> under the MIT licence. The citation is in `inst/CITATION` and `CITATION.cff`. The archive DOI is `[PENDING: archive DOI after release]`. The guide is at <https://mdmanurung.github.io/bridgenorm/>.
 
 Simulation results are in `tools/sim-v3/` and `vignettes/compare-data/`, and this document reads only those files. The external data are at doi:10.5281/zenodo.15388817 (CC-BY-4.0). The mass-cytometry files are the CytoNorm package's `inst/extdata` controls (github.com/saeyslab/CytoNorm).
 

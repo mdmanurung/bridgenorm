@@ -17,6 +17,9 @@
 #          Rscript tools/sim-compare.R check <out_dir>        legacy scores against vignettes/compare-data/
 #          Rscript tools/sim-compare.R summarise <out_dir>    summary.csv: means and paired counts per scenario
 #          (package root; needs bridgenorm, kohonen, CytoNorm, flowCore, cyCombine)
+# Note:    A CytoNorm arm whose apply is still not clean after CYN_RETRIES repeats gets NA values and apply_retries NA
+#          with a warning, so the task and its bridgenorm arms are kept. summarise counts an NA
+#          comparison as not lower.
 # Inputs:  tools/sim-v3/samusik24.csv (24-population scenario only)
 # Outputs (OUT, default vignettes/compare-data/):
 #   scores.csv        batch_effect, design, sim_seed, som_seed, method, heldout_emd (held-out bridge aliquot: worst
@@ -387,8 +390,21 @@ run_methods <- function(sim, som_seed, v3 = FALSE) {
         break
       }
     }
-    stopifnot("CytoNorm apply is clean within the retries" = clean)
-    retries[[arm]] <- attempt
+    if (clean) {
+      retries[[arm]] <- attempt
+    } else {
+      # An apply still not clean after the retries gives this CytoNorm arm NA values (NA scores,
+      # apply_retries NA) instead of stopping the task, so the bridgenorm arms of the task are still scored.
+      warning(
+        "CytoNorm apply is not clean within the retries: ",
+        arm,
+        " gets NA values",
+        call. = FALSE,
+        immediate. = TRUE
+      )
+      retries[[arm]] <- NA_integer_
+      cyn_x[] <- NA_real_
+    }
     out[[arm]] <- cyn_x
   }
 
@@ -809,14 +825,19 @@ if (args[[1]] == "summarise") {
   counts <- wide |>
     summarise(
       n_pairs = n(),
+      n_bridgenorm_na = sum(is.na(heldout_emd_bridgenorm)), # an NA here favours bridgenorm in the counts below
+      # na.rm: a CytoNorm arm with NA scores counts as not lower; n_pairs still counts it
       emd_cytonorm_lower = sum(
-        heldout_emd_CytoNorm_default < heldout_emd_bridgenorm
+        heldout_emd_CytoNorm_default < heldout_emd_bridgenorm,
+        na.rm = TRUE
       ),
       rmse_cytonorm_lower = sum(
-        rmse_truth_CytoNorm_default < rmse_truth_bridgenorm
+        rmse_truth_CytoNorm_default < rmse_truth_bridgenorm,
+        na.rm = TRUE
       ),
       effect_error_cytonorm_lower = sum(
-        effect_error_CytoNorm_default < effect_error_bridgenorm
+        effect_error_CytoNorm_default < effect_error_bridgenorm,
+        na.rm = TRUE
       ),
       .by = scenario
     )

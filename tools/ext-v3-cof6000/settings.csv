@@ -1,0 +1,12 @@
+setting,value
+cells_file,ext_spectral_cells_cof6000.rds
+cofactor,6000
+seed,473
+anchor,B01
+n_batches,18
+n_markers,24
+n_cells,13821185
+cells_per_file_extra_cap,0
+bridgenorm,1.0.0
+CytoNorm,2.0.10
+cyCombine,0.3.0

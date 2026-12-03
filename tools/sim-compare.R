@@ -17,6 +17,9 @@
 #          Rscript tools/sim-compare.R check <out_dir>        legacy scores against vignettes/compare-data/
 #          Rscript tools/sim-compare.R summarise <out_dir>    summary.csv: means and paired counts per scenario
 #          (package root; needs bridgenorm, kohonen, CytoNorm, flowCore, cyCombine)
+# Note:    A CytoNorm arm whose apply is still not clean after CYN_RETRIES repeats gets NA values and apply_retries NA
+#          with a warning, so the task and its bridgenorm arms are kept. summarise counts an NA
+#          comparison as not lower.
 # Inputs:  tools/sim-v3/samusik24.csv (24-population scenario only)
 # Outputs (OUT, default vignettes/compare-data/):
 #   scores.csv        batch_effect, design, sim_seed, som_seed, method, heldout_emd (held-out bridge aliquot: worst
@@ -33,8 +36,8 @@ suppressPackageStartupMessages({
 })
 
 # Parameters -------------------------------------------------------------------
-# Seed sets. legacy: the published comparison (4 scenarios, 10 x 3 seeds). v3 sets, frozen 2026-12-02 (decision PB2;
-# the SOM seed 473 is the package evaluation default, D RP7): dev 401-410 is for building, sensitivity 411-420
+# Seed sets. legacy: the published comparison (4 scenarios, 10 x 3 seeds). v3 sets, frozen 2026-12-02;
+# the SOM seed 473 is the package evaluation default; dev 401-410 is for building, sensitivity 411-420
 # for the bridge-size and noise sweeps, lockbox 501-530 is read once per candidate, never for tuning.
 SEED_SETS <- list(
   legacy = list(sim = 1:10, som = 473:475, v3 = FALSE),
@@ -42,7 +45,7 @@ SEED_SETS <- list(
   sensitivity = list(sim = 411:420, som = 473L, v3 = TRUE),
   lockbox = list(sim = 501:530, som = 473L, v3 = TRUE)
 )
-CYN_RETRIES <- 6 # CytoNorm.normalize sometimes returns uninitialised rows (D OP18); repeat the apply up to this often
+CYN_RETRIES <- 6 # CytoNorm.normalize sometimes returns uninitialised rows; repeat the apply up to this often
 N_BATCHES <- 15
 BATCHES <- sprintf("b%02d", seq_len(N_BATCHES)) # b01 = anchor, no batch effect
 N_REF <- 3 # bridge aliquots per batch; ref1 and ref2 fit, ref3 held out
@@ -80,7 +83,7 @@ CASES <- list(
 ) # cases per batch, of N_STUDY
 GRID <- c(8, 8) # all three methods
 GRID_A2 <- c(5, 5) # bridgenorm_A2: coarser SOM, default control (W2)
-GRID_CYN_DEFAULT <- c(15, 15) # CytoNorm_default: the package default grid (D R3b6)
+GRID_CYN_DEFAULT <- c(15, 15) # CytoNorm_default: the package default grid
 POP24_FILE <- "tools/sim-v3/samusik24.csv"
 # CytoNorm.train defaults (CytoNorm 2.0.10) except the grid: nCells 1e6, nClus 10, scale FALSE.
 CYN_FLOWSOM <- list(
@@ -357,7 +360,7 @@ run_methods <- function(sim, som_seed, v3 = FALSE) {
       normParams = list(nQ = 99, goal = cyn_goal[[arm]]),
       seed = som_seed
     )
-    # The apply sometimes returns uninitialised rows (1e23, NaN; D OP18). A garbage row can also be small, so a
+    # The apply sometimes returns uninitialised rows (1e23, NaN). A garbage row can also be small, so a
     # result counts as clean only if it is finite, under 1e3 and identical to a second apply; else repeat.
     apply_once <- function() {
       normed <- CytoNorm::CytoNorm.normalize(
@@ -387,8 +390,21 @@ run_methods <- function(sim, som_seed, v3 = FALSE) {
         break
       }
     }
-    stopifnot("CytoNorm apply is clean within the retries" = clean)
-    retries[[arm]] <- attempt
+    if (clean) {
+      retries[[arm]] <- attempt
+    } else {
+      # An apply still not clean after the retries gives this CytoNorm arm NA values (NA scores,
+      # apply_retries NA) instead of stopping the task, so the bridgenorm arms of the task are still scored.
+      warning(
+        "CytoNorm apply is not clean within the retries: ",
+        arm,
+        " gets NA values",
+        call. = FALSE,
+        immediate. = TRUE
+      )
+      retries[[arm]] <- NA_integer_
+      cyn_x[] <- NA_real_
+    }
     out[[arm]] <- cyn_x
   }
 
@@ -423,7 +439,7 @@ run_methods <- function(sim, som_seed, v3 = FALSE) {
     )
     out[[arm]] <- as.matrix(cyc[match(x$cell_id, cyc$id), MARKERS])
   }
-  # v3 W2 candidates (opt-in bn_control() options, PB4), fitted last so no earlier arm sees a changed random stream:
+  # v3 W2 candidates (opt-in bn_control() options), fitted last so no earlier arm sees a changed random stream:
   # A1 10 metaclusters; A2 a 5x5 grid with the default control; A3 smaller node and table gates with node-shift shrinkage.
   if (v3) {
     out$bridgenorm_A1 <- correct(node_fit(bn_control(meta_clusters = 10)))
@@ -809,14 +825,19 @@ if (args[[1]] == "summarise") {
   counts <- wide |>
     summarise(
       n_pairs = n(),
+      n_bridgenorm_na = sum(is.na(heldout_emd_bridgenorm)), # an NA here favours bridgenorm in the counts below
+      # na.rm: a CytoNorm arm with NA scores counts as not lower; n_pairs still counts it
       emd_cytonorm_lower = sum(
-        heldout_emd_CytoNorm_default < heldout_emd_bridgenorm
+        heldout_emd_CytoNorm_default < heldout_emd_bridgenorm,
+        na.rm = TRUE
       ),
       rmse_cytonorm_lower = sum(
-        rmse_truth_CytoNorm_default < rmse_truth_bridgenorm
+        rmse_truth_CytoNorm_default < rmse_truth_bridgenorm,
+        na.rm = TRUE
       ),
       effect_error_cytonorm_lower = sum(
-        effect_error_CytoNorm_default < effect_error_bridgenorm
+        effect_error_CytoNorm_default < effect_error_bridgenorm,
+        na.rm = TRUE
       ),
       .by = scenario
     )

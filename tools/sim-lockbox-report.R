@@ -77,10 +77,14 @@ paired <- scores |>
     unmatched = "error"
   ) |>
   mutate(
-    is_tie = abs(value - base_value) <=
-      TIE_TOL * pmax(abs(value), abs(base_value)),
-    is_lower = value < base_value & !is_tie
+    # an NA score (a CytoNorm arm that was not clean, decision PB37) is neither lower nor a tie: it counts as higher
+    is_tie = coalesce(
+      abs(value - base_value) <= TIE_TOL * pmax(abs(value), abs(base_value)),
+      FALSE
+    ),
+    is_lower = coalesce(value < base_value & !is_tie, FALSE)
   )
+n_na_scores <- sum(is.na(paired$value))
 
 counts <- paired |>
   summarise(
@@ -157,6 +161,7 @@ cat(
 cat(
   "emd_excess differs from heldout_emd by the oracle term only, so both give the same counts up to ties.\n\n"
 )
+cat("NA scores counted as not lower:", n_na_scores, "\n")
 cat("Accept rule (PB5), candidates:", str_c(candidates, collapse = ", "), "\n")
 print(accept, width = Inf)
 cat("A default change would also need W3 (external set); not judged here.\n")

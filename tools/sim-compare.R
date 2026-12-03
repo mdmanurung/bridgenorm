@@ -33,8 +33,8 @@ suppressPackageStartupMessages({
 })
 
 # Parameters -------------------------------------------------------------------
-# Seed sets. legacy: the published comparison (4 scenarios, 10 x 3 seeds). v3 sets, frozen 2026-12-02 (decision PB2;
-# the SOM seed 473 is the package evaluation default, D RP7): dev 401-410 is for building, sensitivity 411-420
+# Seed sets. legacy: the published comparison (4 scenarios, 10 x 3 seeds). v3 sets, frozen 2026-12-02;
+# the SOM seed 473 is the package evaluation default; dev 401-410 is for building, sensitivity 411-420
 # for the bridge-size and noise sweeps, lockbox 501-530 is read once per candidate, never for tuning.
 SEED_SETS <- list(
   legacy = list(sim = 1:10, som = 473:475, v3 = FALSE),
@@ -42,7 +42,7 @@ SEED_SETS <- list(
   sensitivity = list(sim = 411:420, som = 473L, v3 = TRUE),
   lockbox = list(sim = 501:530, som = 473L, v3 = TRUE)
 )
-CYN_RETRIES <- 6 # CytoNorm.normalize sometimes returns uninitialised rows (D OP18); repeat the apply up to this often
+CYN_RETRIES <- 6 # CytoNorm.normalize sometimes returns uninitialised rows; repeat the apply up to this often
 N_BATCHES <- 15
 BATCHES <- sprintf("b%02d", seq_len(N_BATCHES)) # b01 = anchor, no batch effect
 N_REF <- 3 # bridge aliquots per batch; ref1 and ref2 fit, ref3 held out
@@ -80,7 +80,7 @@ CASES <- list(
 ) # cases per batch, of N_STUDY
 GRID <- c(8, 8) # all three methods
 GRID_A2 <- c(5, 5) # bridgenorm_A2: coarser SOM, default control (W2)
-GRID_CYN_DEFAULT <- c(15, 15) # CytoNorm_default: the package default grid (D R3b6)
+GRID_CYN_DEFAULT <- c(15, 15) # CytoNorm_default: the package default grid
 POP24_FILE <- "tools/sim-v3/samusik24.csv"
 # CytoNorm.train defaults (CytoNorm 2.0.10) except the grid: nCells 1e6, nClus 10, scale FALSE.
 CYN_FLOWSOM <- list(
@@ -357,7 +357,7 @@ run_methods <- function(sim, som_seed, v3 = FALSE) {
       normParams = list(nQ = 99, goal = cyn_goal[[arm]]),
       seed = som_seed
     )
-    # The apply sometimes returns uninitialised rows (1e23, NaN; D OP18). A garbage row can also be small, so a
+    # The apply sometimes returns uninitialised rows (1e23, NaN). A garbage row can also be small, so a
     # result counts as clean only if it is finite, under 1e3 and identical to a second apply; else repeat.
     apply_once <- function() {
       normed <- CytoNorm::CytoNorm.normalize(
@@ -423,7 +423,7 @@ run_methods <- function(sim, som_seed, v3 = FALSE) {
     )
     out[[arm]] <- as.matrix(cyc[match(x$cell_id, cyc$id), MARKERS])
   }
-  # v3 W2 candidates (opt-in bn_control() options, PB4), fitted last so no earlier arm sees a changed random stream:
+  # v3 W2 candidates (opt-in bn_control() options), fitted last so no earlier arm sees a changed random stream:
   # A1 10 metaclusters; A2 a 5x5 grid with the default control; A3 smaller node and table gates with node-shift shrinkage.
   if (v3) {
     out$bridgenorm_A1 <- correct(node_fit(bn_control(meta_clusters = 10)))

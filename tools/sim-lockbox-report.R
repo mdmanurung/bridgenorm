@@ -1,4 +1,4 @@
-# Purpose: Apply the pre-registered W2 accept rule (decision PB5) to the benchmark v3 scores and print, per arm,
+# Purpose: Apply the pre-registered W2 accept rule to the benchmark v3 scores and print, per arm,
 #          scenario and metric, how many simulation seeds the arm is lower than, tied with and higher than
 #          bridgenorm defaults (strict comparison, ties counted separately).
 #          Accept rule: an option ships only if (a) its held-out EMD is lower than bridgenorm defaults in EVERY
@@ -22,10 +22,10 @@ suppressPackageStartupMessages({
 
 # Parameters -------------------------------------------------------------------
 BASE_ARM <- "bridgenorm" # bridgenorm defaults, the comparison for every arm
-CALIBRATED_SCENARIOS <- c("calibrated_balanced_8", "calibrated_confounded_8") # PB5: "both calibrated scenarios"
+CALIBRATED_SCENARIOS <- c("calibrated_balanced_8", "calibrated_confounded_8") # "both calibrated scenarios"
 METRICS <- c("heldout_emd", "emd_excess", "rmse_truth", "effect_error")
 TIE_TOL <- 1e-13 # relative; the tolerance of the legacy rerun check, so float noise is a tie
-EXPECTED_SEEDS <- 501:530 # lockbox simulation seeds (PB2); a candidate must have all of them in every scenario
+EXPECTED_SEEDS <- 501:530 # lockbox simulation seeds; a candidate must have all of them in every scenario
 N_SCENARIOS <- 5 # 4 old scenarios + the 24-population one
 DEFAULT_CANDIDATES <- c("bridgenorm_A1", "bridgenorm_A2", "bridgenorm_A3")
 

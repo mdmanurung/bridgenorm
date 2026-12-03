@@ -220,6 +220,8 @@ Three caveats apply to a goal distribution.
 
 > **Note:** `shrink_k = "eb"` does not combine with `target = "virtual"`.
 
+**Evidence for the virtual target.** On two real data sets the virtual target had a lower M1 than the anchor target in 9 of 9 and 6 of 9 replicates (mean differences -0.039 and -0.021; section 8.12). The effect is small, and the held-out wells were reused six or more times. We treat it as exploratory and do not recommend it as a default. `anchor` is still required, because it defines the bridges.
+
 ## 7.4 FAQ
 
 **What if the anchor lies outside the goal?** The goal batches must then measure every bridge summary that the anchor has, or `bn_fit()` stops.

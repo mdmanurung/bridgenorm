@@ -556,7 +556,64 @@ CytoNorm at its defaults is lower than bridgenorm at its defaults in held-out EM
 
 Our reading is limited. The authors wrote the simulation, we used one SOM seed, and the scenarios have 8 or 24 populations. We did not tune the options on these seeds, and the test says nothing about real data. A default change would also need the external data of section 8.10.
 
-## 8.12 Limits of the simulation
+## 8.12 Scaling, a virtual reference and all bridge wells on the real data sets
+
+Does it help to scale the markers before bridgenorm, to fit a virtual reference, or to fit on every bridge well? We asked this on two real data sets that we cannot share, called real set 1 and real set 2; the package ships the scores (`real_scaling_m1.csv`, `real_scaling_paired.csv`, `real_allwells_paired.csv`), and `tools/real-scaling-tables.R` builds them from the saved runs. Each set has three bridge wells of one donor. We held out one well at a time, fitted without it with three SOM seeds (473 to 475) and scored it by M1, the worst batch-pair EMD (median over markers). That gives 9 replicates per arm. We ran every arm once and did not tune any of them.
+
+```{r real-data}
+rs_paired <- read_data("real_scaling_paired.csv")
+rs_m1 <- read_data("real_scaling_m1.csv")
+rs_all <- read_data("real_allwells_paired.csv")
+rs_sets <- c("real set 1", "real set 2")
+# the k/n string, or the mean difference to bridgenorm defaults, of an arm in one set
+rs_kn <- \(a, st) rs_paired$k_over_n[rs_paired$arm == a & rs_paired$set == st]
+rs_diff <- \(a, st) sprintf("%+.3f", rs_paired$mean_diff[rs_paired$arm == a & rs_paired$set == st])
+# replicates (well x SOM seed) in which an arm has a higher M1 than bridgenorm defaults
+rs_higher <- \(a, st) {
+  w <- rs_m1 |>
+    filter(set == st, arm %in% c(a, "bridgenorm defaults")) |>
+    pivot_wider(names_from = arm, values_from = m1)
+  sum(w[[a]] > w[["bridgenorm defaults"]])
+}
+# the same for the all-wells comparison
+rs_all_kn <- \(a, st) rs_all$k_over_n[rs_all$arm == a & rs_all$set == st]
+rs_all_diff <- \(a, st) sprintf("%+.3f", rs_all$mean_diff[rs_all$arm == a & rs_all$set == st])
+rs_scaled <- c("mean centring", "z-score", "median/MAD")
+rs_then <- paste0(rs_scaled, ", then bridgenorm")
+rs_then_diff <- rs_paired |>
+  filter(arm %in% rs_then[2:3])
+```
+
+**Scaling is not needed before bridgenorm.** We tried three per-batch scalings alone and each followed by bridgenorm at its defaults: mean centring, a z-score whose mean and SD are mapped to the anchor's, and a median and MAD map. The maps were estimated on the fit bridge cells. Used alone, each scaling had a higher M1 than bridgenorm defaults in `r min(map_int(rs_sets, \(st) min(map_int(rs_scaled, rs_higher, st = st))))` of 9 replicates in both sets (Fig. 8.13, Table 8.8). Mean centring then bridgenorm gave the same M1 as the defaults in every replicate (the mean difference is `r signif(sum(abs(rs_paired$mean_diff[rs_paired$arm == "mean centring, then bridgenorm"])), 2)` in both sets). It could not do otherwise: the fit first shifts the cluster markers by the batch-wide paired shift (`R/nodes.R`), so a prior mean centring changes nothing that follows. The z-score and the median/MAD map, then bridgenorm, were lower than the defaults in `r rs_kn("z-score, then bridgenorm", "real set 1")` and `r rs_kn("median/MAD, then bridgenorm", "real set 1")` replicates of real set 1 and in `r rs_kn("z-score, then bridgenorm", "real set 2")` and `r rs_kn("median/MAD, then bridgenorm", "real set 2")` of real set 2. Their mean differences were above 0 (from `r sprintf("%+.3f", min(rs_then_diff$mean_diff))` to `r sprintf("%+.3f", max(rs_then_diff$mean_diff))`), so the defaults were lower on average. We keep the defaults and do not scale first.
+
+```{r real-scaling, out.width = "100%", fig.cap = "Figure 8.13: **M1 of the scaling and virtual-target arms on two real data sets.** One line per replicate (held-out well times SOM seed, 9 per arm), the black bar is the mean; the scaling-only arms do not depend on the seed, so their three seeds repeat one value. The y axes differ between the sets. Lower is better.", fig.alt = "Dot plot with lines of M1 for eleven arms in two panels, real set 1 and real set 2. Uncorrected data score highest. Mean centring, z-score and median/MAD alone lie above bridgenorm defaults in every replicate. The three scalings followed by bridgenorm lie on the defaults, mean centring exactly. The two virtual-target arms lie slightly below the defaults on average, and CytoNorm defaults lie above them."}
+knitr::include_graphics("compare-data/real_scaling.png")
+```
+
+```{r real-scaling-table}
+rs_paired |>
+  filter(!arm %in% c("uncorrected", "CytoNorm defaults")) |>
+  mutate(cell = paste0(k_over_n, " (", sprintf("%+.3f", mean_diff), ")")) |>
+  select(arm, set, cell) |>
+  pivot_wider(names_from = set, values_from = cell) |>
+  knitr::kable(
+    caption = "Table 8.8: **Arms against bridgenorm defaults.** Replicates, out of 9, in which the arm has a lower M1 than the defaults, and the mean difference in M1 in brackets. A positive difference means a higher M1 than the defaults.",
+    col.names = c("Arm", "Real set 1", "Real set 2")
+  )
+```
+
+**A virtual target is exploratory.** `bn_fit(target = "virtual")` was lower than the defaults in `r rs_kn("bridgenorm, virtual target", "real set 1")` replicates of real set 1 (mean difference `r rs_diff("bridgenorm, virtual target", "real set 1")`) and `r rs_kn("bridgenorm, virtual target", "real set 2")` of real set 2 (`r rs_diff("bridgenorm, virtual target", "real set 2")`). A z-score followed by the virtual target was lower in `r rs_kn("z-score, then virtual target", "real set 1")` and `r rs_kn("z-score, then virtual target", "real set 2")`. The effect is small and the sets disagree on how often it holds, so we do not recommend it as a default. It still needs the `anchor` argument, which defines the bridges.
+
+**Use all bridge wells in the final fit.** Holding a well out is for scoring. To estimate how the correction performs on a new well, rotate the held-out well (leave-one-well-out), then fit once on all wells. Scores of that final fit on its own wells are in-sample and optimistic. In our runs the in-sample M1 of bridgenorm defaults was lower than the held-out M1 of the same well and seed in `r rs_all_kn("bridgenorm defaults, fit on all wells", "real set 1")` and `r rs_all_kn("bridgenorm defaults, fit on all wells", "real set 2")` replicates (mean difference `r rs_all_diff("bridgenorm defaults, fit on all wells", "real set 1")` and `r rs_all_diff("bridgenorm defaults, fit on all wells", "real set 2")`); for CytoNorm it was lower in `r rs_all_kn("CytoNorm defaults, fit on all wells", "real set 1")` and `r rs_all_kn("CytoNorm defaults, fit on all wells", "real set 2")`. The gap mixes optimism with the extra well in the fit, and we cannot separate the two here. The simulation of section 8.9 isolates the number of fit aliquots: one instead of two raised the held-out EMD in `r 10 - sens_vs("aliquots", "1", "heldout_emd")` of 10 seeds and the error to truth in `r 10 - sens_vs("aliquots", "1", "rmse_truth")` of 10.
+
+**What these tests do not show.**
+
+- They show no paired advantage of scaling or of the virtual target. Scaling alone is worse than the defaults, and scaling then bridgenorm differs from them by a mean of at most `r signif(max(abs(rs_paired$mean_diff[rs_paired$arm %in% rs_then])), 2)` M1.
+- The held-out wells were reused six or more times in earlier rounds, so all real-data scores are optimistic.
+- Three wells times three SOM seeds are 9 replicates, not 9 independent wells. The seeds change the SOM only.
+- M1 is the worst batch-pair EMD, so one pair decides it. We did not score the biology kept.
+
+## 8.13 Limits of the simulation
 
 - The bridgenorm author wrote the simulation to bridgenorm's design: one donor in every batch, an anchor without batch effect, and shifts and stretches within populations.
 - Held-out bridge EMD suits methods that learn from bridge samples, and cyCombine is scored on cells it was fitted on.
@@ -565,12 +622,17 @@ Our reading is limited. The authors wrote the simulation, we used one SOM seed, 
 - Ten simulation seeds times three SOM seeds give ranges, not confidence intervals.
 - cyCombine's bridge options (`ref.batch` with `anchor`) were dropped (section 8.3).
 - The longitudinal simulation has four subjects per cohort, one changing marker and consecutive batches.
+- The real-data tests of section 8.12 use three wells per data set and one run per arm, and give no paired advantage for scaling or a virtual target.
 
-## 8.13 FAQ
+## 8.14 FAQ
 
 **Which tool should I use?** The simulation does not say. It shows a trade-off: CytoNorm leaves the lower held-out bridge EMD, bridgenorm is closer to the simulated truth in many replicates, and cyCombine needs no bridge but loses condition effects unless it is told the condition. Your design decides, and chapter 3 shows how to check it.
 
 **Can I score a tool that I ran myself the same way?** Yes. Pass its corrected table to `bn_evaluate()` as a named list, as chapter 5 shows. Its binned EMDs do not carry over to the plots of this chapter.
+
+**Should I scale or centre the markers before `bn_fit()`?** No. Section 8.12 found no gain, and mean centring changes nothing, because the fit already shifts the cluster markers by the paired shift.
+
+**Which bridge wells go into the final fit?** All of them. Hold a well out only to score, and rotate it; section 8.12.
 
 **Why does the chapter not run the tools?** The simulation takes long, so the scripts in `tools/` ran it once.
 

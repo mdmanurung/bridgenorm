@@ -1,3 +1,11 @@
+# bridgenorm (development version)
+
+## Documentation
+
+* New section 8.12 of the compare article reports three tests on two real data sets: scaling before bridgenorm gives no gain (mean centring then bridgenorm gives the same M1, because the fit already pre-shifts the cluster markers), `target = "virtual"` has a small effect that stays exploratory, and the final model should use all bridge wells while a rotated held-out well scores it. The article lists what the tests do not show. The Limits and FAQ sections are now 8.13 and 8.14.
+* Short notes in chapters 4, 5 and 7, two rows in the common questions of "bridgenorm in one page" and two lines in the README repeat the three findings.
+* `tools/real-scaling-tables.R` builds the public scores and the figure of section 8.12.
+
 # bridgenorm 1.1.0
 
 This release adds opt-in options and the benchmarks and tools around them. The API grows by three arguments of `bn_control()`. The defaults, the corrected values of default fits and the 8 exports do not change.

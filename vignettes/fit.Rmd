@@ -98,6 +98,8 @@ model_quick
 
 The printed model lists the markers, the anchor, the batches with their bridges and the digest that freezes it.
 
+> **Note: Do not scale first.** Fit on the transformed values, without a per-batch scaling. On two real data sets (section 8.12), mean centring, a z-score mapped to the anchor and a median and MAD map, each estimated on the fit bridge cells, gave a higher M1 than the defaults when used alone, in all 9 replicates of both sets. Followed by bridgenorm, mean centring gave the same M1 as the defaults, because the fit already pre-shifts the cluster markers by the batch-wide paired shift; the z-score and the median/MAD map were lower than the defaults in 1 to 5 of 9 replicates (mean differences +0.002 to +0.031, in the direction of a higher M1).
+
 ## 4.3 Parameter choice
 
 Here we choose the settings that move the correction. Which markers cluster, how fine the grid is, how many cells a node needs and how strongly small nodes borrow from the batch-wide map depend on your data, so the package sets none of the first three, and its defaults for the other two come from benchmarks on other data. We score each candidate on a bridge donor that the fit never saw, the primary metric of chapter 5. `heldout_m1()` fits the model with one setting and returns the M1 score of one held-out donor, before and after the refit. We score `M` and `N` only, because `Lin1` and `Lin2` carry no batch effect and the median over all four would hide it.

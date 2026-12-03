@@ -1,0 +1,199 @@
+set,arm,well,som_seed,m1
+real set 1,bridgenorm defaults,well 1,473,0.99919992685318
+real set 1,bridgenorm defaults,well 1,474,1.0005998611450195
+real set 1,bridgenorm defaults,well 1,475,0.972399890422821
+real set 1,bridgenorm defaults,well 2,473,0.5118000507354736
+real set 1,bridgenorm defaults,well 2,474,0.5138005018234253
+real set 1,bridgenorm defaults,well 2,475,0.5073999762535095
+real set 1,bridgenorm defaults,well 3,473,0.6437993049621582
+real set 1,bridgenorm defaults,well 3,474,0.6155998706817627
+real set 1,bridgenorm defaults,well 3,475,0.6159996390342712
+real set 1,CytoNorm defaults,well 1,473,1.0256004333496094
+real set 1,CytoNorm defaults,well 1,474,1.0108004808425903
+real set 1,CytoNorm defaults,well 1,475,1.0196000337600708
+real set 1,CytoNorm defaults,well 2,473,0.6470000743865967
+real set 1,CytoNorm defaults,well 2,474,0.6589998006820679
+real set 1,CytoNorm defaults,well 2,475,0.6512001156806946
+real set 1,CytoNorm defaults,well 3,473,0.7415999174118042
+real set 1,CytoNorm defaults,well 3,474,0.7364001870155334
+real set 1,CytoNorm defaults,well 3,475,0.7569993138313293
+real set 1,uncorrected,well 1,473,2.5421998500823975
+real set 1,uncorrected,well 1,474,2.5421998500823975
+real set 1,uncorrected,well 1,475,2.5421998500823975
+real set 1,uncorrected,well 2,473,2.4801993370056152
+real set 1,uncorrected,well 2,474,2.4801993370056152
+real set 1,uncorrected,well 2,475,2.4801993370056152
+real set 1,uncorrected,well 3,473,2.340399742126465
+real set 1,uncorrected,well 3,474,2.340399742126465
+real set 1,uncorrected,well 3,475,2.340399742126465
+real set 1,"bridgenorm, virtual target",well 1,473,0.9246010780334472
+real set 1,"bridgenorm, virtual target",well 1,474,0.9752001166343688
+real set 1,"bridgenorm, virtual target",well 1,475,0.9563999772071838
+real set 1,"bridgenorm, virtual target",well 2,473,0.49260005354881287
+real set 1,"bridgenorm, virtual target",well 2,474,0.47959989309310913
+real set 1,"bridgenorm, virtual target",well 2,475,0.4857999980449677
+real set 1,"bridgenorm, virtual target",well 3,473,0.5785999894142151
+real set 1,"bridgenorm, virtual target",well 3,474,0.57399982213974
+real set 1,"bridgenorm, virtual target",well 3,475,0.5620000958442688
+real set 1,mean centring,well 1,473,1.5344001054763794
+real set 1,mean centring,well 1,474,1.5344001054763794
+real set 1,mean centring,well 1,475,1.5344001054763794
+real set 1,mean centring,well 2,473,1.35979962348938
+real set 1,mean centring,well 2,474,1.35979962348938
+real set 1,mean centring,well 2,475,1.35979962348938
+real set 1,mean centring,well 3,473,1.4322000741958618
+real set 1,mean centring,well 3,474,1.4322000741958618
+real set 1,mean centring,well 3,475,1.4322000741958618
+real set 1,"mean centring, then bridgenorm",well 1,473,0.99919992685318
+real set 1,"mean centring, then bridgenorm",well 1,474,1.0005998611450195
+real set 1,"mean centring, then bridgenorm",well 1,475,0.972399890422821
+real set 1,"mean centring, then bridgenorm",well 2,473,0.5118000507354736
+real set 1,"mean centring, then bridgenorm",well 2,474,0.5138005018234253
+real set 1,"mean centring, then bridgenorm",well 2,475,0.5073999762535095
+real set 1,"mean centring, then bridgenorm",well 3,473,0.6437993049621582
+real set 1,"mean centring, then bridgenorm",well 3,474,0.6155998706817627
+real set 1,"mean centring, then bridgenorm",well 3,475,0.6159996390342712
+real set 1,z-score,well 1,473,1.097999930381775
+real set 1,z-score,well 1,474,1.097999930381775
+real set 1,z-score,well 1,475,1.097999930381775
+real set 1,z-score,well 2,473,0.8379999995231628
+real set 1,z-score,well 2,474,0.8379999995231628
+real set 1,z-score,well 2,475,0.8379999995231628
+real set 1,z-score,well 3,473,0.8994001746177673
+real set 1,z-score,well 3,474,0.8994001746177673
+real set 1,z-score,well 3,475,0.8994001746177673
+real set 1,"z-score, then bridgenorm",well 1,473,0.9819999933242798
+real set 1,"z-score, then bridgenorm",well 1,474,0.9652000069618224
+real set 1,"z-score, then bridgenorm",well 1,475,0.9563999176025392
+real set 1,"z-score, then bridgenorm",well 2,473,0.5126000642776489
+real set 1,"z-score, then bridgenorm",well 2,474,0.5077999234199524
+real set 1,"z-score, then bridgenorm",well 2,475,0.5004000067710876
+real set 1,"z-score, then bridgenorm",well 3,473,0.6569995880126953
+real set 1,"z-score, then bridgenorm",well 3,474,0.6569998860359192
+real set 1,"z-score, then bridgenorm",well 3,475,0.6594002842903137
+real set 1,"z-score, then virtual target",well 1,473,0.8995999097824097
+real set 1,"z-score, then virtual target",well 1,474,0.8950000405311584
+real set 1,"z-score, then virtual target",well 1,475,0.8920000195503235
+real set 1,"z-score, then virtual target",well 2,473,0.47560030221939087
+real set 1,"z-score, then virtual target",well 2,474,0.4785999655723572
+real set 1,"z-score, then virtual target",well 2,475,0.5002001523971558
+real set 1,"z-score, then virtual target",well 3,473,0.6243999004364014
+real set 1,"z-score, then virtual target",well 3,474,0.6472001075744629
+real set 1,"z-score, then virtual target",well 3,475,0.6462000608444214
+real set 1,median/MAD,well 1,473,1.2943998575210571
+real set 1,median/MAD,well 1,474,1.2943998575210571
+real set 1,median/MAD,well 1,475,1.2943998575210571
+real set 1,median/MAD,well 2,473,0.98580002784729
+real set 1,median/MAD,well 2,474,0.98580002784729
+real set 1,median/MAD,well 2,475,0.98580002784729
+real set 1,median/MAD,well 3,473,1.5113999843597412
+real set 1,median/MAD,well 3,474,1.5113999843597412
+real set 1,median/MAD,well 3,475,1.5113999843597412
+real set 1,"median/MAD, then bridgenorm",well 1,473,0.99920058250427235
+real set 1,"median/MAD, then bridgenorm",well 1,474,0.99099999666214
+real set 1,"median/MAD, then bridgenorm",well 1,475,0.9995999932289124
+real set 1,"median/MAD, then bridgenorm",well 2,473,0.5329999923706055
+real set 1,"median/MAD, then bridgenorm",well 2,474,0.5587999820709229
+real set 1,"median/MAD, then bridgenorm",well 2,475,0.5546001195907593
+real set 1,"median/MAD, then bridgenorm",well 3,473,0.6594005227088928
+real set 1,"median/MAD, then bridgenorm",well 3,474,0.6918001174926758
+real set 1,"median/MAD, then bridgenorm",well 3,475,0.6718001961708069
+real set 2,bridgenorm defaults,well 1,473,1.2863999009132383
+real set 2,bridgenorm defaults,well 1,474,1.2906000018119812
+real set 2,bridgenorm defaults,well 1,475,1.272599995136261
+real set 2,bridgenorm defaults,well 2,473,0.6414999663829803
+real set 2,bridgenorm defaults,well 2,474,0.6436406373977661
+real set 2,bridgenorm defaults,well 2,475,0.6191968321800232
+real set 2,bridgenorm defaults,well 3,473,0.8382002115249634
+real set 2,bridgenorm defaults,well 3,474,0.8118044137954712
+real set 2,bridgenorm defaults,well 3,475,0.8360001742839813
+real set 2,CytoNorm defaults,well 1,473,1.7209999561309814
+real set 2,CytoNorm defaults,well 1,474,2.2206310033798218
+real set 2,CytoNorm defaults,well 1,475,1.8064002394676208
+real set 2,CytoNorm defaults,well 2,473,1.0465716123580933
+real set 2,CytoNorm defaults,well 2,474,1.8267001509666445
+real set 2,CytoNorm defaults,well 2,475,1.5599998831748962
+real set 2,CytoNorm defaults,well 3,473,2.0093191862106323
+real set 2,CytoNorm defaults,well 3,474,1.9422001242637632
+real set 2,CytoNorm defaults,well 3,475,2.0791962146759033
+real set 2,uncorrected,well 1,473,7.277700185775757
+real set 2,uncorrected,well 1,474,7.277700185775757
+real set 2,uncorrected,well 1,475,7.277700185775757
+real set 2,uncorrected,well 2,473,7.355600118637085
+real set 2,uncorrected,well 2,474,7.355600118637085
+real set 2,uncorrected,well 2,475,7.355600118637085
+real set 2,uncorrected,well 3,473,7.288300037384033
+real set 2,uncorrected,well 3,474,7.288300037384033
+real set 2,uncorrected,well 3,475,7.288300037384033
+real set 2,"bridgenorm, virtual target",well 1,473,1.2297000288963318
+real set 2,"bridgenorm, virtual target",well 1,474,1.1814999580383303
+real set 2,"bridgenorm, virtual target",well 1,475,1.2276999354362488
+real set 2,"bridgenorm, virtual target",well 2,473,0.6401998996734619
+real set 2,"bridgenorm, virtual target",well 2,474,0.6485999226570129
+real set 2,"bridgenorm, virtual target",well 2,475,0.6360657811164856
+real set 2,"bridgenorm, virtual target",well 3,473,0.8340934216976166
+real set 2,"bridgenorm, virtual target",well 3,474,0.8240757286548615
+real set 2,"bridgenorm, virtual target",well 3,475,0.8280971646308899
+real set 2,mean centring,well 1,473,2.434999942779541
+real set 2,mean centring,well 1,474,2.434999942779541
+real set 2,mean centring,well 1,475,2.434999942779541
+real set 2,mean centring,well 2,473,2.386100053787231
+real set 2,mean centring,well 2,474,2.386100053787231
+real set 2,mean centring,well 2,475,2.386100053787231
+real set 2,mean centring,well 3,473,2.30649995803833
+real set 2,mean centring,well 3,474,2.30649995803833
+real set 2,mean centring,well 3,475,2.30649995803833
+real set 2,"mean centring, then bridgenorm",well 1,473,1.2863999009132383
+real set 2,"mean centring, then bridgenorm",well 1,474,1.2906000018119812
+real set 2,"mean centring, then bridgenorm",well 1,475,1.272599995136261
+real set 2,"mean centring, then bridgenorm",well 2,473,0.6414999663829803
+real set 2,"mean centring, then bridgenorm",well 2,474,0.6436406373977661
+real set 2,"mean centring, then bridgenorm",well 2,475,0.6191968321800232
+real set 2,"mean centring, then bridgenorm",well 3,473,0.8382002115249634
+real set 2,"mean centring, then bridgenorm",well 3,474,0.8118044137954712
+real set 2,"mean centring, then bridgenorm",well 3,475,0.8360001742839813
+real set 2,z-score,well 1,473,1.5860999822616575
+real set 2,z-score,well 1,474,1.5860999822616575
+real set 2,z-score,well 1,475,1.5860999822616575
+real set 2,z-score,well 2,473,1.1967000365257263
+real set 2,z-score,well 2,474,1.1967000365257263
+real set 2,z-score,well 2,475,1.1967000365257263
+real set 2,z-score,well 3,473,1.161500096321106
+real set 2,z-score,well 3,474,1.161500096321106
+real set 2,z-score,well 3,475,1.161500096321106
+real set 2,"z-score, then bridgenorm",well 1,473,1.2950000166893003
+real set 2,"z-score, then bridgenorm",well 1,474,1.256500005722046
+real set 2,"z-score, then bridgenorm",well 1,475,1.2639999985694883
+real set 2,"z-score, then bridgenorm",well 2,473,0.6768957674503326
+real set 2,"z-score, then bridgenorm",well 2,474,0.6446000337600708
+real set 2,"z-score, then bridgenorm",well 2,475,0.6611930429935455
+real set 2,"z-score, then bridgenorm",well 3,473,0.8580001890659332
+real set 2,"z-score, then bridgenorm",well 3,474,0.8471768498420715
+real set 2,"z-score, then bridgenorm",well 3,475,0.8531002700328827
+real set 2,"z-score, then virtual target",well 1,473,1.180899977684021
+real set 2,"z-score, then virtual target",well 1,474,1.1572998762130735
+real set 2,"z-score, then virtual target",well 1,475,1.1469001173973083
+real set 2,"z-score, then virtual target",well 2,473,0.6723150312900543
+real set 2,"z-score, then virtual target",well 2,474,0.6529073417186737
+real set 2,"z-score, then virtual target",well 2,475,0.6830000281333923
+real set 2,"z-score, then virtual target",well 3,473,0.8286977708339691
+real set 2,"z-score, then virtual target",well 3,474,0.8321302831172943
+real set 2,"z-score, then virtual target",well 3,475,0.8350410163402557
+real set 2,median/MAD,well 1,473,1.9219999909400936
+real set 2,median/MAD,well 1,474,1.9219999909400936
+real set 2,median/MAD,well 1,475,1.9219999909400936
+real set 2,median/MAD,well 2,473,1.4002005457878113
+real set 2,median/MAD,well 2,474,1.4002005457878113
+real set 2,median/MAD,well 2,475,1.4002005457878113
+real set 2,median/MAD,well 3,473,1.552142858505249
+real set 2,median/MAD,well 3,474,1.552142858505249
+real set 2,median/MAD,well 3,475,1.552142858505249
+real set 2,"median/MAD, then bridgenorm",well 1,473,1.3070999383926392
+real set 2,"median/MAD, then bridgenorm",well 1,474,1.284000039100647
+real set 2,"median/MAD, then bridgenorm",well 1,475,1.2508000135421753
+real set 2,"median/MAD, then bridgenorm",well 2,473,0.6750726997852325
+real set 2,"median/MAD, then bridgenorm",well 2,474,0.6724000573158264
+real set 2,"median/MAD, then bridgenorm",well 2,475,0.6644450128078461
+real set 2,"median/MAD, then bridgenorm",well 3,473,0.8641999363899231
+real set 2,"median/MAD, then bridgenorm",well 3,474,0.8320637047290802
+real set 2,"median/MAD, then bridgenorm",well 3,475,0.8944003582000732

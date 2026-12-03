@@ -1,0 +1,5 @@
+set,arm,versus,k_lower,n,mean_diff,k_over_n
+real set 1,"bridgenorm defaults, fit on all wells",each well held out of its fit,9,9,-0.19406651457150778,9/9
+real set 1,"CytoNorm defaults, fit on all wells",each well held out of its fit,9,9,-0.09400008784400092,9/9
+real set 2,"bridgenorm defaults, fit on all wells",each well held out of its fit,9,9,-0.29930181801319117,9/9
+real set 2,"CytoNorm defaults, fit on all wells",each well held out of its fit,3,9,0.015076577663421582,3/9

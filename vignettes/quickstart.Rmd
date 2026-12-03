@@ -216,7 +216,9 @@ The app refits on up to 5,000 cells per sample, shows the plots and prints the `
 | a batch has few bridge cells per node | raise `shrink_k` (default 1000) or use a smaller `grid` | 4 |
 | scores look good but you tuned on the same bridges | score on a held-out donor | 5 |
 | a batch arrives after the fit | `bn_extend()`, not a refit | 6 |
-| no common anchor suits all batches | `bn_fit(target = "virtual")` | 7 |
+| no common anchor suits all batches | `bn_fit(target = "virtual")`; exploratory, small effect on two real data sets (section 8.12) | 7 |
+| you wonder whether to scale or centre markers first | do not; scaling gave no gain on two real data sets (section 8.12) | 4 |
+| you want a final model and a score | score by holding out one bridge well at a time, then fit once on all wells | 5 |
 
 # Limits
 

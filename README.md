@@ -6,7 +6,7 @@ bridgenorm removes batch effects from cytometry data with bridge samples: refere
 
 ## When to use it
 
-Use it when every batch holds the same bridge donor. Only bridge cells set the correction, so a condition that overlaps with batch cannot shape it.
+Use it when every batch holds the same bridge donor. Only bridge cells set the correction, so a condition that overlaps with batch cannot shape it. Fit on the transformed values without scaling first, and fit the final model on all bridge wells; hold a well out only to score it (section 8.12 of the comparison chapter).
 
 Do not use it when:
 
@@ -80,6 +80,7 @@ No method paper exists yet; cite the software with `citation("bridgenorm")`. `bn
 ## Limits
 
 - The defaults were tuned on held-out wells of two real data sets, one bridge donor each. The wells were reused in six or more rounds, so their scores are optimistic.
+- On two real data sets, scaling before bridgenorm gave no gain, and `target = "virtual"` had a small effect that we treat as exploratory. We claim no paired advantage for either (section 8.12 of the comparison chapter).
 - In simulations, CytoNorm leaves a lower held-out bridge EMD in most replicates, and bridgenorm is closer to the simulated truth in 15 to 21 of 30.
 - On one real spectral data set, the batch share of node medians is not reduced at 5,000 reference cells.
 - Quantile maps need bridge donors equal to the anchor's. Other bridged batches get node shifts.

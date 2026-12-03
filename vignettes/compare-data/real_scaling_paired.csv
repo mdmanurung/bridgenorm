@@ -1,0 +1,21 @@
+set,arm,versus,k_lower,n,mean_diff,k_over_n
+real set 1,uncorrected,bridgenorm defaults,0,9,1.74531086285909,0/9
+real set 1,mean centring,bridgenorm defaults,0,9,0.7331778208414714,0/9
+real set 1,z-score,bridgenorm defaults,0,9,0.236177921295166,0/9
+real set 1,median/MAD,bridgenorm defaults,0,9,0.5549111763636271,0/9
+real set 1,"mean centring, then bridgenorm",bridgenorm defaults,0,9,0,0/9
+real set 1,"z-score, then bridgenorm",bridgenorm defaults,5,9,0.00191118319829303,5/9
+real set 1,"median/MAD, then bridgenorm",bridgenorm defaults,1,9,0.03095583120981851,1/9
+real set 1,"bridgenorm, virtual target",bridgenorm defaults,9,9,-0.03908866643905642,9/9
+real set 1,"z-score, then virtual target",bridgenorm defaults,7,9,-0.03575539588928224,7/9
+real set 1,CytoNorm defaults,bridgenorm defaults,0,9,0.09640014833874172,0/9
+real set 2,uncorrected,bridgenorm defaults,0,9,6.3916509879959955,0/9
+real set 2,mean centring,bridgenorm defaults,0,9,1.460317525598738,0/9
+real set 2,z-score,bridgenorm defaults,0,9,0.3992175790998671,0/9
+real set 2,median/MAD,bridgenorm defaults,0,9,0.7092320058080884,0/9
+real set 2,"mean centring, then bridgenorm",bridgenorm defaults,0,9,0,0/9
+real set 2,"z-score, then bridgenorm",bridgenorm defaults,2,9,0.01294711563322279,2/9
+real set 2,"median/MAD, then bridgenorm",bridgenorm defaults,2,9,0.0227266252040863,2/9
+real set 2,"bridgenorm, virtual target",bridgenorm defaults,6,9,-0.02110114362504744,6/9
+real set 2,"z-score, then virtual target",bridgenorm defaults,5,9,-0.02786118785540263,5/9
+real set 2,CytoNorm defaults,bridgenorm defaults,0,9,0.8857862485779656,0/9

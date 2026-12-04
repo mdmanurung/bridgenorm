@@ -1,0 +1,19 @@
+# Fail when R code is not formatted the way `air format` writes it.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+name: format-check
+
+permissions: read-all
+
+jobs:
+  format-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: posit-dev/setup-air@v1
+      - run: air format --check R tests tools

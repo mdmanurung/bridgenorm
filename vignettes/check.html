@@ -1,0 +1,1294 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.10.19">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+<title>3 Checking the bridges – bridgenorm</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-bf27225e3a48a9273f3daa8f8e829971.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-dark-b626d73c4c936ccc3cb08be7d45d1df6.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-bf27225e3a48a9273f3daa8f8e829971.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-cbf1fd589b2feeb3da8b94d52fd10830.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-8394ba2926a69b74b325d882636bf2b7.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-cbf1fd589b2feeb3da8b94d52fd10830.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light"><script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+</head>
+<body class="nav-sidebar floating nav-fixed fullcontent quarto-light"><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+      // Hack to workaround the fact that safari doesn't
+      // properly recolor the scrollbar when toggling (#1455)
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        window.scrollTo(0, 1);
+        setTimeout(() => {
+          window.scrollTo(0, 0);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const darkModeDefault = authorPrefersDark;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top"><nav class="navbar navbar-expand-lg " data-bs-theme="dark"><div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="../index.html">
+    <span class="navbar-title">bridgenorm</span>
+    </a>
+  </div>
+            <div id="quarto-search" class="" title="Search"></div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+<li class="nav-item">
+    <a class="nav-link active" href="../index.html" aria-current="page"> 
+<span class="menu-text">Home</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../vignettes/quickstart.html"> 
+<span class="menu-text">Quick guide</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../vignettes/bridgenorm.html"> 
+<span class="menu-text">Guide</span></a>
+  </li>  
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-chapters" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Chapters</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-chapters">
+<li>
+    <a class="dropdown-item" href="../vignettes/bridgenorm.html">
+ <span class="dropdown-text">1-2 bridgenorm guide</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../vignettes/check.html">
+ <span class="dropdown-text">3 Checking the bridges</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../vignettes/fit.html">
+ <span class="dropdown-text">4 Fitting and applying a correction</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../vignettes/evaluate.html">
+ <span class="dropdown-text">5 Evaluating a correction</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../vignettes/frozen-model.html">
+ <span class="dropdown-text">6 Frozen models and late batches</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../vignettes/goal-distribution.html">
+ <span class="dropdown-text">7 Mapping to a goal distribution</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../vignettes/compare.html">
+ <span class="dropdown-text">8 Comparison with CytoNorm and cyCombine</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../vignettes/session.html">
+ <span class="dropdown-text">9 Session information and references</span></a>
+  </li>  
+    </ul>
+</li>
+  <li class="nav-item">
+    <a class="nav-link" href="../man/bn_fit.html"> 
+<span class="menu-text">Reference</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../NEWS.html"> 
+<span class="menu-text">News</span></a>
+  </li>  
+</ul>
+<ul class="navbar-nav navbar-nav-scroll ms-auto">
+<li class="nav-item compact">
+    <a class="nav-link" href="https://github.com/mdmanurung/bridgenorm"> <i class="bi bi-github" role="img" aria-label="bridgenorm GitHub">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+</ul>
+</div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+  <a href="" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="Toggle dark mode"><i class="bi"></i></a>
+</div>
+      </div> <!-- /container-fluid -->
+    </nav><nav class="quarto-secondary-nav"><div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../vignettes/quickstart.html">Guide</a></li><li class="breadcrumb-item"><a href="../vignettes/check.html">3 Checking the bridges</a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+    </div>
+  </nav></header><!-- content --><div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto"><div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+<li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Home</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Guide</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">
+<li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../vignettes/quickstart.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">bridgenorm in one page</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../vignettes/bridgenorm.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">1-2 bridgenorm guide</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../vignettes/check.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text">3 Checking the bridges</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../vignettes/fit.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">4 Fitting and applying a correction</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../vignettes/evaluate.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">5 Evaluating a correction</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../vignettes/frozen-model.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">6 Frozen models and late batches</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../vignettes/goal-distribution.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">7 Mapping to a goal distribution</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../vignettes/compare.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">8 Comparison with CytoNorm and cyCombine</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../vignettes/session.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">9 Session information and references</span></a>
+  </div>
+</li>
+      </ul>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false">
+ <span class="menu-text">Reference: set up</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 ">
+<li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../man/bridgenorm-package.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">bridgenorm-package</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../man/bn_columns.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">bn_columns()</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../man/bn_control.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">bn_control()</span></a>
+  </div>
+</li>
+      </ul>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="false">
+ <span class="menu-text">Reference: check</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 ">
+<li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../man/bn_check.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">bn_check()</span></a>
+  </div>
+</li>
+      </ul>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="false">
+ <span class="menu-text">Reference: fit, apply and extend</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 ">
+<li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../man/bn_fit.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">bn_fit()</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../man/bn_apply.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">bn_apply()</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../man/bn_extend.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">bn_extend()</span></a>
+  </div>
+</li>
+      </ul>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="false">
+ <span class="menu-text">Reference: evaluate and explore</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 ">
+<li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../man/bn_evaluate.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">bn_evaluate()</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../man/bn_explore.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">bn_explore()</span></a>
+  </div>
+</li>
+      </ul>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="false">
+ <span class="menu-text">Reference: plots and printing</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-6" class="collapse list-unstyled sidebar-section depth1 ">
+<li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../man/bridgenorm-autoplot.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">autoplot() methods</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../man/bridgenorm-print.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">print() methods</span></a>
+  </div>
+</li>
+      </ul>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../NEWS.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">News</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../LICENSE.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">License</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../CITATION.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Citation</span></a>
+  </div>
+</li>
+    </ul>
+</div>
+</nav><div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    
+<!-- main -->
+<main class="content" id="quarto-document-content"><header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../vignettes/quickstart.html">Guide</a></li><li class="breadcrumb-item"><a href="../vignettes/check.html">3 Checking the bridges</a></li></ol></nav><div class="quarto-title">
+<h1 class="title">3 Checking the bridges</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header><section id="checking-the-bridges" class="level1"><h1>3 Checking the bridges</h1>
+<p>What you will learn in this chapter:</p>
+<ul>
+<li>how to read the three tables of <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_check.html">bn_check()</a></code>: bridges, reference cells and bridge noise;</li>
+<li>how to choose the anchor batch before you fit;</li>
+<li>how to spot a design in which a batch cannot be corrected, even when the check calls it bridged.</li>
+</ul>
+<p>This chapter will demonstrate how to check whether your design can support a correction, and which batch should set the scale. We check before any fit, because every fit maps all batches onto the anchor, and a batch without a usable bridge stays raw. <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_check.html">bn_check()</a></code> looks at the bridge samples only, applies no threshold and never chooses the anchor.</p>
+<p>Our simulated data have four batches with two bridge wells each. Batch b3 measured another donor, and one well of b2 has only 30 cells.</p>
+<section id="load-the-data" class="level2"><h2 class="anchored" data-anchor-id="load-the-data">3.1 Load the data</h2>
+<p>We load the packages and create one design row per bridge well. Marker <code>M</code> carries a shift per batch. The table <code>cells</code> has the columns <code>sample_id</code>, <code>batch</code>, <code>reference_id</code> (donor1 or donor2), <code>aliquot</code> (a1 or a2) and <code>M</code>, on a transformed scale.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/message.html">suppressPackageStartupMessages</a></span><span class="op">(</span><span class="op">{</span></span>
+<span>  <span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://mdmanurung.github.io/bridgenorm/">bridgenorm</a></span><span class="op">)</span></span>
+<span>  <span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://dplyr.tidyverse.org">dplyr</a></span><span class="op">)</span></span>
+<span>  <span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://ggplot2.tidyverse.org">ggplot2</a></span><span class="op">)</span></span>
+<span><span class="op">}</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Warning: package 'ggplot2' was built under R version 4.5.3</span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/get_theme.html">theme_set</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html">theme_bw</a></span><span class="op">(</span>base_size <span class="op">=</span> <span class="fl">9</span><span class="op">)</span><span class="op">)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html">set.seed</a></span><span class="op">(</span><span class="fl">4</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">design</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://tibble.tidyverse.org/reference/tribble.html">tribble</a></span><span class="op">(</span></span>
+<span>  <span class="op">~</span><span class="va">batch</span>, <span class="op">~</span><span class="va">reference_id</span>, <span class="op">~</span><span class="va">aliquot</span>, <span class="op">~</span><span class="va">n_cells</span>,</span>
+<span>  <span class="st">"b1"</span>,   <span class="st">"donor1"</span>,      <span class="st">"a1"</span>,     <span class="fl">200</span>,</span>
+<span>  <span class="st">"b1"</span>,   <span class="st">"donor1"</span>,      <span class="st">"a2"</span>,     <span class="fl">200</span>,</span>
+<span>  <span class="st">"b2"</span>,   <span class="st">"donor1"</span>,      <span class="st">"a1"</span>,     <span class="fl">200</span>,</span>
+<span>  <span class="st">"b2"</span>,   <span class="st">"donor1"</span>,      <span class="st">"a2"</span>,     <span class="fl">30</span>,</span>
+<span>  <span class="st">"b3"</span>,   <span class="st">"donor2"</span>,      <span class="st">"a1"</span>,     <span class="fl">200</span>,</span>
+<span>  <span class="st">"b3"</span>,   <span class="st">"donor2"</span>,      <span class="st">"a2"</span>,     <span class="fl">200</span>,</span>
+<span>  <span class="st">"b4"</span>,   <span class="st">"donor1"</span>,      <span class="st">"a1"</span>,     <span class="fl">200</span>,</span>
+<span>  <span class="st">"b4"</span>,   <span class="st">"donor1"</span>,      <span class="st">"a2"</span>,     <span class="fl">200</span></span>
+<span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html">mutate</a></span><span class="op">(</span></span>
+<span>    sample_id <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html">paste</a></span><span class="op">(</span><span class="va">batch</span>, <span class="va">aliquot</span>, sep <span class="op">=</span> <span class="st">"_"</span><span class="op">)</span>,</span>
+<span>    batch_shift <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span>b1 <span class="op">=</span> <span class="fl">0</span>, b2 <span class="op">=</span> <span class="fl">0.4</span>, b3 <span class="op">=</span> <span class="op">-</span><span class="fl">0.3</span>, b4 <span class="op">=</span> <span class="fl">0.1</span><span class="op">)</span><span class="op">[</span><span class="va">batch</span><span class="op">]</span></span>
+<span>  <span class="op">)</span></span>
+<span></span>
+<span><span class="co"># One row per cell; marker M carries a shift per batch.</span></span>
+<span><span class="va">cells</span> <span class="op">&lt;-</span> <span class="va">design</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/reframe.html">reframe</a></span><span class="op">(</span></span>
+<span>    M <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html">rnorm</a></span><span class="op">(</span><span class="va">n_cells</span>, <span class="fl">2</span>, <span class="fl">0.3</span><span class="op">)</span> <span class="op">+</span> <span class="va">batch_shift</span>,</span>
+<span>    .by <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="va">sample_id</span>, <span class="va">batch</span>, <span class="va">reference_id</span>, <span class="va">aliquot</span>, <span class="va">n_cells</span>, <span class="va">batch_shift</span><span class="op">)</span></span>
+<span>  <span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html">select</a></span><span class="op">(</span><span class="va">sample_id</span>, <span class="va">batch</span>, <span class="va">reference_id</span>, <span class="va">aliquot</span>, <span class="va">M</span><span class="op">)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section><section id="example-bn_check" class="level2"><h2 class="anchored" data-anchor-id="example-bn_check">3.2 Example: bn_check()</h2>
+<section id="quick-start" class="level3"><h3 class="anchored" data-anchor-id="quick-start">3.2.1 Quick start</h3>
+<p>We run <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_check.html">bn_check()</a></code> with b1 as the anchor. Without the optional <code>markers</code>, the noise table is skipped. We name the aliquot column once in <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_columns.html">bn_columns()</a></code>.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">cols</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_columns.html">bn_columns</a></span><span class="op">(</span>aliquot <span class="op">=</span> <span class="st">"aliquot"</span><span class="op">)</span></span>
+<span><span class="va">chk</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_check.html">bn_check</a></span><span class="op">(</span><span class="va">cells</span>, anchor <span class="op">=</span> <span class="st">"b1"</span>, markers <span class="op">=</span> <span class="st">"M"</span>, columns <span class="op">=</span> <span class="va">cols</span><span class="op">)</span></span>
+<span><span class="va">chk</span></span>
+<span><span class="co">#&gt; &lt;bn_check&gt; 3 non-anchor batch(es), 1 unbridged; 8 reference sample(s), 1 below min_cells</span></span>
+<span><span class="co">#&gt; # A tibble: 3 × 4</span></span>
+<span><span class="co">#&gt;   batch n_shared_with_anchor shared_ids bridged</span></span>
+<span><span class="co">#&gt;   &lt;chr&gt;                &lt;int&gt; &lt;chr&gt;      &lt;lgl&gt;  </span></span>
+<span><span class="co">#&gt; 1 b2                       1 "donor1"   TRUE   </span></span>
+<span><span class="co">#&gt; 2 b3                       0 ""         FALSE  </span></span>
+<span><span class="co">#&gt; 3 b4                       1 "donor1"   TRUE   </span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; $noise:</span></span>
+<span><span class="co">#&gt; # A tibble: 4 × 8</span></span>
+<span><span class="co">#&gt;   batch population marker n_references n_aliquots replicate_sd cell_sd  loo_z</span></span>
+<span><span class="co">#&gt;   &lt;chr&gt; &lt;chr&gt;      &lt;chr&gt;         &lt;int&gt;      &lt;int&gt;        &lt;dbl&gt;   &lt;dbl&gt;  &lt;dbl&gt;</span></span>
+<span><span class="co">#&gt; 1 b1    all        M                 1          2      0.0150    0.290 -1.20 </span></span>
+<span><span class="co">#&gt; 2 b2    all        M                 1          1     NA         0.291  4.78 </span></span>
+<span><span class="co">#&gt; 3 b3    all        M                 1          2      0.00748   0.291 NA    </span></span>
+<span><span class="co">#&gt; 4 b4    all        M                 1          2      0.0251    0.309 -0.342</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The output holds three tables. <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html">autoplot()</a></code> draws each with <code>type = "bridges"</code>, <code>"cells"</code> or <code>"noise"</code>.</p>
+</section><section id="bridges" class="level3"><h3 class="anchored" data-anchor-id="bridges">3.2.2 Bridges</h3>
+<p><code>chk$bridges</code> has one row per non-anchor batch. A batch is <code>bridged</code> when it measures a reference id that the anchor also measures. A link through a third batch does not count, because each batch maps directly onto the anchor. An unbridged batch stays raw.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html">autoplot</a></span><span class="op">(</span><span class="va">chk</span>, type <span class="op">=</span> <span class="st">"bridges"</span><span class="op">)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure"><p><img src="check_files/figure-html/bridges-1.png" class="img-fluid figure-img" alt="Tile plot of reference ids by batch. Each tile shows the number of cells of one reference id in one batch, and grey tiles mean not measured. Batch b3 holds only donor2, and the other batches hold only donor1." width="672"></p>
+<figcaption>Figure 3.1: <strong>Bridges per batch.</strong> Cells per reference id and batch; grey tiles mean not measured.</figcaption></figure>
+</div>
+</div>
+</div>
+<p>In Figure 3.1, b3 has no tile in the anchor’s donor row, so it is not bridged. No setting can repair this afterwards.</p>
+</section><section id="cells" class="level3"><h3 class="anchored" data-anchor-id="cells">3.2.3 Cells</h3>
+<p><code>chk$cells</code> has one row per reference sample. The column <code>meets_min_cells</code> says whether the sample reaches <code>min_cells</code> (50 by default, set in <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_control.html">bn_control()</a></code>). <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_fit.html">bn_fit()</a></code> leaves smaller samples out, so a batch shown as bridged here can be unbridged in the fit (section 3.3).</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">chk</span><span class="op">$</span><span class="va">cells</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="op">!</span><span class="va">meets_min_cells</span><span class="op">)</span></span>
+<span><span class="co">#&gt; # A tibble: 1 × 6</span></span>
+<span><span class="co">#&gt;   sample_id batch reference_id aliquot n_cells meets_min_cells</span></span>
+<span><span class="co">#&gt;   &lt;chr&gt;     &lt;chr&gt; &lt;chr&gt;        &lt;chr&gt;     &lt;int&gt; &lt;lgl&gt;          </span></span>
+<span><span class="co">#&gt; 1 b2_a2     b2    donor1       a2           30 FALSE</span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html">autoplot</a></span><span class="op">(</span><span class="va">chk</span>, type <span class="op">=</span> <span class="st">"cells"</span><span class="op">)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure"><p><img src="check_files/figure-html/cells-1.png" class="img-fluid figure-img" alt="Bar plot of the number of cells per reference sample, one panel per batch, with a dashed line at the minimum cell count of 50. The well a2 of batch b2 falls below the line." width="672"></p>
+<figcaption>Figure 3.2: <strong>Cells per reference sample.</strong> Cells per bridge sample, one panel per batch, coloured by reference id; the dashed line is <code>min_cells</code>.</figcaption></figure>
+</div>
+</div>
+</div>
+<p>The table lists the one sample below <code>min_cells</code>, the 30-cell well of b2. Figure 3.2 shows it as a short bar.</p>
+</section><section id="bridge-noise" class="level3"><h3 class="anchored" data-anchor-id="bridge-noise">3.2.4 Bridge noise</h3>
+<p><code>chk$noise</code> has one row per batch, population and marker. It uses only samples that meet <code>min_cells</code>.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">chk</span><span class="op">$</span><span class="va">noise</span></span>
+<span><span class="co">#&gt; # A tibble: 4 × 8</span></span>
+<span><span class="co">#&gt;   batch population marker n_references n_aliquots replicate_sd cell_sd  loo_z</span></span>
+<span><span class="co">#&gt;   &lt;chr&gt; &lt;chr&gt;      &lt;chr&gt;         &lt;int&gt;      &lt;int&gt;        &lt;dbl&gt;   &lt;dbl&gt;  &lt;dbl&gt;</span></span>
+<span><span class="co">#&gt; 1 b1    all        M                 1          2      0.0150    0.290 -1.20 </span></span>
+<span><span class="co">#&gt; 2 b2    all        M                 1          1     NA         0.291  4.78 </span></span>
+<span><span class="co">#&gt; 3 b3    all        M                 1          2      0.00748   0.291 NA    </span></span>
+<span><span class="co">#&gt; 4 b4    all        M                 1          2      0.0251    0.309 -0.342</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The columns are:</p>
+<ul>
+<li>
+<code>n_references</code>, <code>n_aliquots</code>: the donors and aliquots behind the row.</li>
+<li>
+<code>replicate_sd</code>: the spread between aliquots of one donor in one batch, <code>NA</code> when no donor has two aliquots.</li>
+<li>
+<code>cell_sd</code>: the mean over aliquots of the SD of their cells.</li>
+<li>
+<code>loo_z</code>: the distance of the batch’s donor mean from the same donor’s mean in other batches, in units of their spread. A donor needs two other batches, so <code>loo_z</code> is <code>NA</code> for b3.</li>
+</ul>
+<p>In the output, b2 has the largest <code>loo_z</code>, 4.78, because it carries the largest shift. Its <code>replicate_sd</code> is <code>NA</code>, because only one well reaches <code>min_cells</code>. A large <code>replicate_sd</code> means that wells of one donor disagree, and a large <code>loo_z</code> that the batch sits far from the others. The check sets no threshold, so we judge the numbers against each other. This is subjective, and with a few wells the spread itself is noisy. Figure 3.3 plots <code>loo_z</code>.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html">autoplot</a></span><span class="op">(</span><span class="va">chk</span>, type <span class="op">=</span> <span class="st">"noise"</span><span class="op">)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure"><p><img src="check_files/figure-html/noise-plot-1.png" class="img-fluid figure-img" alt="Heat map of the leave-one-batch-out z score of marker M for batches b1 to b4. Batch b2 is dark red, b1 and b4 are pale blue and b3 is grey." width="672"></p>
+<figcaption>Figure 3.3: <strong>Bridge donor mean against the other batches.</strong> Leave-one-batch-out z score of marker M per batch, from blue (below the other batches) to red (above); grey means not available.</figcaption></figure>
+</div>
+</div>
+</div>
+</section><section id="choose-the-anchor" class="level3"><h3 class="anchored" data-anchor-id="choose-the-anchor">3.2.5 Choose the anchor</h3>
+<p>The bridges table depends on the anchor, so we run the check once per candidate. A good anchor has these properties:</p>
+<ul>
+<li>Every other batch is bridged to it.</li>
+<li>Its bridge samples meet <code>min_cells</code> and agree (low <code>replicate_sd</code>).</li>
+<li>Its <code>loo_z</code> is small.</li>
+<li>Its scale suits your downstream gates, because every corrected value ends up on it.</li>
+</ul>
+<p>Here b1 is a sensible anchor: b2 and b4 share its donor, and its two wells hold 200 cells each. No candidate helps b3, because donor2 is measured in b3 only. The choice is yours.</p>
+</section></section><section id="take-a-detour-faulty-bridges" class="level2"><h2 class="anchored" data-anchor-id="take-a-detour-faulty-bridges">3.3 Take a detour: faulty bridges</h2>
+<p>We look at two faults on small synthetic data sets with three batches and two cell states. In the first, the only bridge well of b2 has 30 cells. In the second, both wells of b3 hold another donor. Every other well has 150 cells.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html">set.seed</a></span><span class="op">(</span><span class="fl">7</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">synthetic</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/bind_rows.html">bind_rows</a></span><span class="op">(</span></span>
+<span>  too_small <span class="op">=</span> <span class="fu"><a href="https://tibble.tidyverse.org/reference/tribble.html">tribble</a></span><span class="op">(</span></span>
+<span>    <span class="op">~</span><span class="va">batch</span>, <span class="op">~</span><span class="va">reference_id</span>, <span class="op">~</span><span class="va">aliquot</span>, <span class="op">~</span><span class="va">n_cells</span>,</span>
+<span>    <span class="st">"b1"</span>,   <span class="st">"donor1"</span>,      <span class="st">"a1"</span>,     <span class="fl">150</span>,</span>
+<span>    <span class="st">"b1"</span>,   <span class="st">"donor1"</span>,      <span class="st">"a2"</span>,     <span class="fl">150</span>,</span>
+<span>    <span class="st">"b2"</span>,   <span class="st">"donor1"</span>,      <span class="st">"a1"</span>,     <span class="fl">30</span>,</span>
+<span>    <span class="st">"b3"</span>,   <span class="st">"donor1"</span>,      <span class="st">"a1"</span>,     <span class="fl">150</span>,</span>
+<span>    <span class="st">"b3"</span>,   <span class="st">"donor1"</span>,      <span class="st">"a2"</span>,     <span class="fl">150</span></span>
+<span>  <span class="op">)</span>,</span>
+<span>  other_donor <span class="op">=</span> <span class="fu"><a href="https://tibble.tidyverse.org/reference/tribble.html">tribble</a></span><span class="op">(</span></span>
+<span>    <span class="op">~</span><span class="va">batch</span>, <span class="op">~</span><span class="va">reference_id</span>, <span class="op">~</span><span class="va">aliquot</span>, <span class="op">~</span><span class="va">n_cells</span>,</span>
+<span>    <span class="st">"b1"</span>,   <span class="st">"donor1"</span>,      <span class="st">"a1"</span>,     <span class="fl">150</span>,</span>
+<span>    <span class="st">"b1"</span>,   <span class="st">"donor1"</span>,      <span class="st">"a2"</span>,     <span class="fl">150</span>,</span>
+<span>    <span class="st">"b2"</span>,   <span class="st">"donor1"</span>,      <span class="st">"a1"</span>,     <span class="fl">150</span>,</span>
+<span>    <span class="st">"b2"</span>,   <span class="st">"donor1"</span>,      <span class="st">"a2"</span>,     <span class="fl">150</span>,</span>
+<span>    <span class="st">"b3"</span>,   <span class="st">"donor2"</span>,      <span class="st">"a1"</span>,     <span class="fl">150</span>,</span>
+<span>    <span class="st">"b3"</span>,   <span class="st">"donor2"</span>,      <span class="st">"a2"</span>,     <span class="fl">150</span></span>
+<span>  <span class="op">)</span>,</span>
+<span>  .id <span class="op">=</span> <span class="st">"case"</span></span>
+<span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html">mutate</a></span><span class="op">(</span>sample_id <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html">paste</a></span><span class="op">(</span><span class="va">case</span>, <span class="va">batch</span>, <span class="va">aliquot</span>, sep <span class="op">=</span> <span class="st">"_"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/reframe.html">reframe</a></span><span class="op">(</span></span>
+<span>    Lin <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html">rnorm</a></span><span class="op">(</span><span class="va">n_cells</span> <span class="op">/</span> <span class="fl">2</span>, <span class="fl">1</span>, <span class="fl">0.2</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html">rnorm</a></span><span class="op">(</span><span class="va">n_cells</span> <span class="op">/</span> <span class="fl">2</span>, <span class="fl">4</span>, <span class="fl">0.2</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>    M <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html">rnorm</a></span><span class="op">(</span><span class="va">n_cells</span>, <span class="fl">2</span>, <span class="fl">0.3</span><span class="op">)</span> <span class="op">+</span> <span class="fl">0.4</span> <span class="op">*</span> <span class="op">(</span><span class="va">batch</span> <span class="op">==</span> <span class="st">"b2"</span><span class="op">)</span>,</span>
+<span>    .by <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="va">case</span>, <span class="va">sample_id</span>, <span class="va">batch</span>, <span class="va">reference_id</span>, <span class="va">aliquot</span>, <span class="va">n_cells</span><span class="op">)</span></span>
+<span>  <span class="op">)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>We fit a model on each data set with <code>fit_synthetic()</code>. <code>cluster_markers</code> names the marker that defines the cell states, <code>grid = c(2, 1)</code> is a SOM of two nodes, and <code>rlen = 20</code> shortens training (chapter 4).</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">fit_synthetic</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_fit.html">bn_fit</a></span><span class="op">(</span></span>
+<span>    <span class="va">x</span>,</span>
+<span>    markers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">"Lin"</span>, <span class="st">"M"</span><span class="op">)</span>,</span>
+<span>    anchor <span class="op">=</span> <span class="st">"b1"</span>,</span>
+<span>    transform <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span>name <span class="op">=</span> <span class="st">"asinh"</span>, cofactor <span class="op">=</span> <span class="fl">5</span><span class="op">)</span>,</span>
+<span>    cluster_markers <span class="op">=</span> <span class="st">"Lin"</span>,</span>
+<span>    grid <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">1</span><span class="op">)</span>,</span>
+<span>    seed <span class="op">=</span> <span class="fl">1</span>,</span>
+<span>    columns <span class="op">=</span> <span class="va">cols</span>,</span>
+<span>    control <span class="op">=</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_control.html">bn_control</a></span><span class="op">(</span>rlen <span class="op">=</span> <span class="fl">20</span><span class="op">)</span> <span class="co"># shortened for the small data</span></span>
+<span>  <span class="op">)</span></span>
+<span><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<section id="a-well-with-too-few-cells" class="level3"><h3 class="anchored" data-anchor-id="a-well-with-too-few-cells">3.3.1 A well with too few cells</h3>
+<p>The bridges table calls b2 bridged, because it measures the anchor’s donor. The cells table shows that its only well is below <code>min_cells</code>.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">too_small</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="va">synthetic</span>, <span class="va">case</span> <span class="op">==</span> <span class="st">"too_small"</span><span class="op">)</span></span>
+<span><span class="va">small_chk</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_check.html">bn_check</a></span><span class="op">(</span><span class="va">too_small</span>, anchor <span class="op">=</span> <span class="st">"b1"</span>, markers <span class="op">=</span> <span class="st">"M"</span>, columns <span class="op">=</span> <span class="va">cols</span><span class="op">)</span></span>
+<span><span class="va">small_chk</span><span class="op">$</span><span class="va">bridges</span></span>
+<span><span class="co">#&gt; # A tibble: 2 × 4</span></span>
+<span><span class="co">#&gt;   batch n_shared_with_anchor shared_ids bridged</span></span>
+<span><span class="co">#&gt;   &lt;chr&gt;                &lt;int&gt; &lt;chr&gt;      &lt;lgl&gt;  </span></span>
+<span><span class="co">#&gt; 1 b2                       1 donor1     TRUE   </span></span>
+<span><span class="co">#&gt; 2 b3                       1 donor1     TRUE</span></span>
+<span><span class="va">small_chk</span><span class="op">$</span><span class="va">cells</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html">select</a></span><span class="op">(</span><span class="va">batch</span>, <span class="va">reference_id</span>, <span class="va">aliquot</span>, <span class="va">n_cells</span>, <span class="va">meets_min_cells</span><span class="op">)</span></span>
+<span><span class="co">#&gt; # A tibble: 5 × 5</span></span>
+<span><span class="co">#&gt;   batch reference_id aliquot n_cells meets_min_cells</span></span>
+<span><span class="co">#&gt;   &lt;chr&gt; &lt;chr&gt;        &lt;chr&gt;     &lt;int&gt; &lt;lgl&gt;          </span></span>
+<span><span class="co">#&gt; 1 b1    donor1       a1          150 TRUE           </span></span>
+<span><span class="co">#&gt; 2 b1    donor1       a2          150 TRUE           </span></span>
+<span><span class="co">#&gt; 3 b2    donor1       a1           30 FALSE          </span></span>
+<span><span class="co">#&gt; 4 b3    donor1       a1          150 TRUE           </span></span>
+<span><span class="co">#&gt; 5 b3    donor1       a2          150 TRUE</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The check passes b2, but <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_fit.html">bn_fit()</a></code> leaves out wells below <code>min_cells</code>. We count the reasons that <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code> records per batch and pass.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">res_small</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply</a></span><span class="op">(</span><span class="fu">fit_synthetic</span><span class="op">(</span><span class="va">too_small</span><span class="op">)</span>, <span class="va">too_small</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Warning: No quantile maps for batch(es) b2: their reference donors passing</span></span>
+<span><span class="co">#&gt; min_cells differ from the anchor's (donor1). They get node shifts only, or stay</span></span>
+<span><span class="co">#&gt; raw if unbridged; see the fit's actions.</span></span>
+<span><span class="co">#&gt; bn_apply(): no correction applied to batch(es) b2; their values are unchanged. See result$actions$reason.</span></span>
+<span><span class="va">res_small</span><span class="op">$</span><span class="va">actions</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/count.html">count</a></span><span class="op">(</span><span class="va">batch</span>, <span class="va">pass</span>, <span class="va">reason_code</span><span class="op">)</span></span>
+<span><span class="co">#&gt; # A tibble: 6 × 4</span></span>
+<span><span class="co">#&gt;   batch  pass reason_code          n</span></span>
+<span><span class="co">#&gt;   &lt;chr&gt; &lt;int&gt; &lt;chr&gt;            &lt;int&gt;</span></span>
+<span><span class="co">#&gt; 1 b1        1 frozen_effect        4</span></span>
+<span><span class="co">#&gt; 2 b1        2 node_quantile        4</span></span>
+<span><span class="co">#&gt; 3 b2        1 unbridged_at_fit     4</span></span>
+<span><span class="co">#&gt; 4 b2        2 unbridged_at_fit     4</span></span>
+<span><span class="co">#&gt; 5 b3        1 frozen_effect        4</span></span>
+<span><span class="co">#&gt; 6 b3        2 node_quantile        4</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>b2 has the reason <code>unbridged_at_fit</code> in both passes, and the message of <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code> says that its values are unchanged. So a batch that the check shows as bridged can stay raw in the fit. We recommend reading both tables, and fixing every sample that fails <code>min_cells</code> before you fit.</p>
+</section><section id="a-batch-with-another-bridge-donor" class="level3"><h3 class="anchored" data-anchor-id="a-batch-with-another-bridge-donor">3.3.2 A batch with another bridge donor</h3>
+<p>Here b3 is not bridged, so its two wells are of no use for the correction.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">other_donor</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="va">synthetic</span>, <span class="va">case</span> <span class="op">==</span> <span class="st">"other_donor"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_check.html">bn_check</a></span><span class="op">(</span><span class="va">other_donor</span>, anchor <span class="op">=</span> <span class="st">"b1"</span>, markers <span class="op">=</span> <span class="st">"M"</span>, columns <span class="op">=</span> <span class="va">cols</span><span class="op">)</span><span class="op">$</span><span class="va">bridges</span></span>
+<span><span class="co">#&gt; # A tibble: 2 × 4</span></span>
+<span><span class="co">#&gt;   batch n_shared_with_anchor shared_ids bridged</span></span>
+<span><span class="co">#&gt;   &lt;chr&gt;                &lt;int&gt; &lt;chr&gt;      &lt;lgl&gt;  </span></span>
+<span><span class="co">#&gt; 1 b2                       1 "donor1"   TRUE   </span></span>
+<span><span class="co">#&gt; 2 b3                       0 ""         FALSE</span></span>
+<span></span>
+<span><span class="va">res_donor</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply</a></span><span class="op">(</span><span class="fu">fit_synthetic</span><span class="op">(</span><span class="va">other_donor</span><span class="op">)</span>, <span class="va">other_donor</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Warning: No quantile maps for batch(es) b3: their reference donors passing</span></span>
+<span><span class="co">#&gt; min_cells differ from the anchor's (donor1). They get node shifts only, or stay</span></span>
+<span><span class="co">#&gt; raw if unbridged; see the fit's actions.</span></span>
+<span><span class="co">#&gt; bn_apply(): no correction applied to batch(es) b3; their values are unchanged. See result$actions$reason.</span></span>
+<span><span class="va">res_donor</span><span class="op">$</span><span class="va">actions</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/count.html">count</a></span><span class="op">(</span><span class="va">batch</span>, <span class="va">pass</span>, <span class="va">reason_code</span><span class="op">)</span></span>
+<span><span class="co">#&gt; # A tibble: 6 × 4</span></span>
+<span><span class="co">#&gt;   batch  pass reason_code          n</span></span>
+<span><span class="co">#&gt;   &lt;chr&gt; &lt;int&gt; &lt;chr&gt;            &lt;int&gt;</span></span>
+<span><span class="co">#&gt; 1 b1        1 frozen_effect        4</span></span>
+<span><span class="co">#&gt; 2 b1        2 node_quantile        4</span></span>
+<span><span class="co">#&gt; 3 b2        1 frozen_effect        4</span></span>
+<span><span class="co">#&gt; 4 b2        2 node_quantile        4</span></span>
+<span><span class="co">#&gt; 5 b3        1 unbridged_at_fit     4</span></span>
+<span><span class="co">#&gt; 6 b3        2 unbridged_at_fit     4</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>b3 gets the same reason, <code>unbridged_at_fit</code>, and b2 is corrected. If you can, add a well of the anchor’s donor to such a batch. Methods that learn from study samples can correct a batch without a bridge, but may remove biology (chapter 8).</p>
+<blockquote class="blockquote">
+<p><strong>Note:</strong> By default, a fit leaves an unbridged batch raw and flags it. With <code>bn_control(unbridged = "stop")</code> it refuses to run, which suits a pipeline that must not continue silently.</p>
+</blockquote>
+</section></section><section id="faq" class="level2"><h2 class="anchored" data-anchor-id="faq">3.4 FAQ</h2>
+<p><strong>Can the anchor have a smaller bridge than the others?</strong> The check allows it, but the anchor’s bridge cells set the target of every batch. A small anchor bridge is likely to give a noisy target.</p>
+<p><strong>Do I need markers for the check?</strong> No.&nbsp;Without <code>markers</code>, <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_check.html">bn_check()</a></code> returns the bridges and the cells, and <code>noise</code> is <code>NULL</code>.</p>
+<p><strong>Why does the check not flag problems?</strong> The right limits depend on your assay, so the tables state facts and you decide.</p>
+<p><strong>What if every batch has a different donor?</strong> Then no batch is bridged and every batch stays raw. You need at least one donor that the anchor and the batch share.</p>
+<p><strong>Next:</strong> chapter 4 fits the model on the batches that pass the check.</p>
+
+
+</section></section></main><!-- /main --><script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const a = window.document.createElement('a');
+      a.classList.add('top-right');
+      a.classList.add('quarto-color-scheme-toggle');
+      a.href = "";
+      a.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      a.appendChild(i);
+      window.document.body.appendChild(a);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/mdmanurung\.github\.io\/bridgenorm\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+
+
+
+</body></html>

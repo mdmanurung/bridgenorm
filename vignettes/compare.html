@@ -1,0 +1,1953 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.10.19">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+<title>8 Comparison with CytoNorm and cyCombine – bridgenorm</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-bf27225e3a48a9273f3daa8f8e829971.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-dark-b626d73c4c936ccc3cb08be7d45d1df6.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-bf27225e3a48a9273f3daa8f8e829971.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-cbf1fd589b2feeb3da8b94d52fd10830.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-8394ba2926a69b74b325d882636bf2b7.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-cbf1fd589b2feeb3da8b94d52fd10830.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light"><script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script><script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script><script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script><script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+</head>
+<body class="nav-sidebar floating nav-fixed fullcontent quarto-light"><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+      // Hack to workaround the fact that safari doesn't
+      // properly recolor the scrollbar when toggling (#1455)
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        window.scrollTo(0, 1);
+        setTimeout(() => {
+          window.scrollTo(0, 0);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const darkModeDefault = authorPrefersDark;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top"><nav class="navbar navbar-expand-lg " data-bs-theme="dark"><div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="../index.html">
+    <span class="navbar-title">bridgenorm</span>
+    </a>
+  </div>
+            <div id="quarto-search" class="" title="Search"></div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+<li class="nav-item">
+    <a class="nav-link active" href="../index.html" aria-current="page"> 
+<span class="menu-text">Home</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../vignettes/quickstart.html"> 
+<span class="menu-text">Quick guide</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../vignettes/bridgenorm.html"> 
+<span class="menu-text">Guide</span></a>
+  </li>  
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-chapters" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Chapters</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-chapters">
+<li>
+    <a class="dropdown-item" href="../vignettes/bridgenorm.html">
+ <span class="dropdown-text">1-2 bridgenorm guide</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../vignettes/check.html">
+ <span class="dropdown-text">3 Checking the bridges</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../vignettes/fit.html">
+ <span class="dropdown-text">4 Fitting and applying a correction</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../vignettes/evaluate.html">
+ <span class="dropdown-text">5 Evaluating a correction</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../vignettes/frozen-model.html">
+ <span class="dropdown-text">6 Frozen models and late batches</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../vignettes/goal-distribution.html">
+ <span class="dropdown-text">7 Mapping to a goal distribution</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../vignettes/compare.html">
+ <span class="dropdown-text">8 Comparison with CytoNorm and cyCombine</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../vignettes/session.html">
+ <span class="dropdown-text">9 Session information and references</span></a>
+  </li>  
+    </ul>
+</li>
+  <li class="nav-item">
+    <a class="nav-link" href="../man/bn_fit.html"> 
+<span class="menu-text">Reference</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../NEWS.html"> 
+<span class="menu-text">News</span></a>
+  </li>  
+</ul>
+<ul class="navbar-nav navbar-nav-scroll ms-auto">
+<li class="nav-item compact">
+    <a class="nav-link" href="https://github.com/mdmanurung/bridgenorm"> <i class="bi bi-github" role="img" aria-label="bridgenorm GitHub">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+</ul>
+</div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+  <a href="" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="Toggle dark mode"><i class="bi"></i></a>
+</div>
+      </div> <!-- /container-fluid -->
+    </nav><nav class="quarto-secondary-nav"><div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../vignettes/quickstart.html">Guide</a></li><li class="breadcrumb-item"><a href="../vignettes/compare.html">8 Comparison with CytoNorm and cyCombine</a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+    </div>
+  </nav></header><!-- content --><div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto"><div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+<li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Home</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Guide</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">
+<li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../vignettes/quickstart.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">bridgenorm in one page</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../vignettes/bridgenorm.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">1-2 bridgenorm guide</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../vignettes/check.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">3 Checking the bridges</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../vignettes/fit.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">4 Fitting and applying a correction</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../vignettes/evaluate.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">5 Evaluating a correction</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../vignettes/frozen-model.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">6 Frozen models and late batches</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../vignettes/goal-distribution.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">7 Mapping to a goal distribution</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../vignettes/compare.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text">8 Comparison with CytoNorm and cyCombine</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../vignettes/session.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">9 Session information and references</span></a>
+  </div>
+</li>
+      </ul>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false">
+ <span class="menu-text">Reference: set up</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 ">
+<li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../man/bridgenorm-package.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">bridgenorm-package</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../man/bn_columns.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">bn_columns()</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../man/bn_control.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">bn_control()</span></a>
+  </div>
+</li>
+      </ul>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="false">
+ <span class="menu-text">Reference: check</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 ">
+<li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../man/bn_check.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">bn_check()</span></a>
+  </div>
+</li>
+      </ul>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="false">
+ <span class="menu-text">Reference: fit, apply and extend</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 ">
+<li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../man/bn_fit.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">bn_fit()</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../man/bn_apply.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">bn_apply()</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../man/bn_extend.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">bn_extend()</span></a>
+  </div>
+</li>
+      </ul>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="false">
+ <span class="menu-text">Reference: evaluate and explore</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 ">
+<li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../man/bn_evaluate.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">bn_evaluate()</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../man/bn_explore.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">bn_explore()</span></a>
+  </div>
+</li>
+      </ul>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="false">
+ <span class="menu-text">Reference: plots and printing</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-6" class="collapse list-unstyled sidebar-section depth1 ">
+<li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../man/bridgenorm-autoplot.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">autoplot() methods</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../man/bridgenorm-print.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">print() methods</span></a>
+  </div>
+</li>
+      </ul>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../NEWS.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">News</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../LICENSE.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">License</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../CITATION.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Citation</span></a>
+  </div>
+</li>
+    </ul>
+</div>
+</nav><div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    
+<!-- main -->
+<main class="content" id="quarto-document-content"><header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../vignettes/quickstart.html">Guide</a></li><li class="breadcrumb-item"><a href="../vignettes/compare.html">8 Comparison with CytoNorm and cyCombine</a></li></ol></nav><div class="quarto-title">
+<h1 class="title">8 Comparison with CytoNorm and cyCombine</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header><section id="comparison-with-cytonorm-and-cycombine" class="level1"><h1>8 Comparison with CytoNorm and cyCombine</h1>
+<p>What you will learn in this chapter:</p>
+<ul>
+<li>the four scores we use to compare tools, and why the tools do not share a target;</li>
+<li>how bridgenorm, CytoNorm and cyCombine score on simulated data with a known truth;</li>
+<li>how the tools behave in a longitudinal study, including when the bridge material drifts.</li>
+</ul>
+<p>This chapter will demonstrate how bridgenorm scores against <a href="https://github.com/saeyslab/CytoNorm">CytoNorm</a> and <a href="https://github.com/biosurf/cyCombine">cyCombine</a> when the true value of every cell is known. We read results saved by <code>tools/sim-compare.R</code> and <code>tools/sim-longitudinal.R</code>, so neither tool needs to be installed. CytoNorm leaves a lower held-out bridge EMD than bridgenorm in 27 to 30 of 30 replicates, and bridgenorm is closer to the simulated truth in 15 to 21. The bridgenorm author wrote the simulation, so read it as a test of trade-offs, not a ranking.</p>
+<section id="load-the-data" class="level2"><h2 class="anchored" data-anchor-id="load-the-data">8.1 Load the data</h2>
+<p>We read five files from the folder <code>compare-data</code>. The figure code is hidden; it is in the source of this vignette.</p>
+<ul>
+<li>
+<code>scores.csv</code>: one row per scenario, replicate and method, with <code>heldout_emd</code>, the estimated and true effect (<code>effect</code>, <code>effect_true</code>) and <code>rmse_truth</code>. Scenarios cross <code>batch_effect</code> (global or calibrated) with <code>design</code> (balanced or confounded). Replicates are <code>sim_seed</code> times <code>som_seed</code>.</li>
+<li>
+<code>settings.csv</code>: the settings of Table 8.2.</li>
+<li>
+<code>densities.csv</code>: marker values of the held-out aliquot for four batches.</li>
+<li>
+<code>batchvaria.csv</code>: the variance share assigned to batch.</li>
+<li>
+<code>longitudinal.csv</code>: the longitudinal scores.</li>
+</ul></section><section id="the-four-scores" class="level2"><h2 class="anchored" data-anchor-id="the-four-scores">8.2 The four scores</h2>
+<p>We compute four scores per replicate. In every dot plot, points are replicates and the black tick is their mean.</p>
+<p>The first is the held-out bridge EMD, the mean absolute difference between the marker quantiles of two batches at 99 probabilities, 0.01 to 0.99. It is not the binned EMD of <code>bn_evaluate()</code>, so the values do not compare. For the aliquot left out of the fit, we take the largest EMD between two batches per marker, then the median over markers. Lower is better:</p>
+<p><span class="math display">\[EMD_{a,b,j} = \frac{1}{99}\sum\limits_{k=1}^{99}\left|Q_{a,j}(p_k) - Q_{b,j}(p_k)\right|, \quad EMD_{held-out} = \mathrm{median}_{j=1}^{m} \left( \max_{(a,b)} EMD_{a,b,j} \right)\]</span></p>
+<p>Here Q is the quantile function of marker j in a batch, p is k divided by 100, m counts the markers and (a, b) runs over pairs of batches. Every EMD in this chapter has this form: Figures 8.1 and 8.4 and Tables 8.3, 8.5 and 8.7. The binned EMD of <code>bn_evaluate()</code> (bins of width 0.1, Chapter 5) appears in none of them. We hold an aliquot out because a sample that bridgenorm or CytoNorm was fitted on flatters it. cyCombine has no apply step, so we score it on cells it was fitted on.</p>
+<p>The second is the effect ratio: the case-control difference of per-sample medians of the effect marker in the effect population (true labels, no batch term), over the true difference (), which the simulation adds to one marker in one population. A ratio of 1 means the biology was kept:</p>
+<p><span class="math display">\[ratio = \frac{\hat{\beta}}{\beta}\]</span></p>
+<p>The third is the error against truth, the root mean squared error of study cells against their values without batch effect:</p>
+<p><span class="math display">\[RMSE_{truth} = \sqrt{\frac{1}{n}\sum\limits_{i=1}^{n}(x_i - t_i)^2}\]</span></p>
+<p>Here n counts pairs of a study cell and a marker, x is the corrected value and t the value without batch effect. A shift of the whole scale, such as the mean goal of CytoNorm, also counts as error, so the score depends on the target.</p>
+<p>The fourth is the share of variance that BatchVaria assigns to batch in population medians of study samples. The no-batch-effect column is the floor.</p>
+</section><section id="the-three-tools" class="level2"><h2 class="anchored" data-anchor-id="the-three-tools">8.3 The three tools</h2>
+<p>Table 8.1 lists what each tool needs and how it corrects.</p>
+<div class="cell">
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Table 8.1: <strong>The three tools.</strong> What each tool needs, how it corrects and its target in our runs.</caption>
+<colgroup>
+<col style="width: 6%">
+<col style="width: 16%">
+<col style="width: 56%">
+<col style="width: 20%">
+</colgroup>
+<thead><tr class="header">
+<th style="text-align: left;">Tool</th>
+<th style="text-align: left;">Needs</th>
+<th style="text-align: left;">How it corrects</th>
+<th style="text-align: left;">Target</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">bridgenorm</td>
+<td style="text-align: left;">the same bridge donor in every batch</td>
+<td style="text-align: left;">node shifts and quantile maps per batch and SOM node, learned from bridge cells only; study cells are corrected with the frozen model</td>
+<td style="text-align: left;">the anchor batch</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">CytoNorm 2.0.10</td>
+<td style="text-align: left;">the same bridge aliquots as bridgenorm</td>
+<td style="text-align: left;">quantiles per FlowSOM cluster, 99 per cluster, learned from the bridge aliquots</td>
+<td style="text-align: left;">the mean of the batches (default), or the anchor</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">cyCombine 0.3.0</td>
+<td style="text-align: left;">no bridge samples</td>
+<td style="text-align: left;">all cells, bridge and study cells together, on an 8 by 8 SOM; no apply step</td>
+<td style="text-align: left;">the mean of all cells</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>CytoNorm 2.0.10 trains on the same bridge aliquots as bridgenorm, with an 8 by 8 FlowSOM grid, 10 meta-clusters and 99 quantiles per cluster. Its default goal is the mean of the batches, so we also ran it with the anchor as goal (“CytoNorm (anchor)”).</p>
+<p>cyCombine 0.3.0 is fitted on study samples, so it can use a covariate: we ran it without one and with the true condition. Its bridge options were dropped, because its per-cluster ComBat stops when a cluster lacks cells of the reference batch, which happened in most runs.</p>
+<p>The tools therefore do not share a target: bridgenorm and “CytoNorm (anchor)” map to the anchor, CytoNorm to the mean of all batches and cyCombine to the mean of all cells.</p>
+</section><section id="simulation-design" class="level2"><h2 class="anchored" data-anchor-id="simulation-design">8.4 Simulation design</h2>
+<p><code>tools/sim-compare.R</code> ran the methods once. Table 8.2 lists the settings.</p>
+<table class="caption-top table">
+<caption>Table 8.2: <strong>Settings of the simulation.</strong> Data, batch effects, designs, fits and bridgenorm variants.</caption>
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead><tr class="header">
+<th>Item</th>
+<th>Setting</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td>Data</td>
+<td>15 batches; the first is the anchor without batch effect. Per batch: 3 (2 fit, 1 held out) bridge aliquots and 12 study samples, each with 5000 cells, 24 markers and 8 populations. Cases carry +0.4 on M05 in population P3.</td>
+</tr>
+<tr class="even">
+<td>Global effect</td>
+<td>One shift per batch and marker, median SD 0.084.</td>
+</tr>
+<tr class="odd">
+<td>Calibrated effect</td>
+<td>The global shift, a shift per batch, population and marker (median SD 0.1) and a stretch (median SD of the log scale 0.236, an upper estimate). The spreads come from an unpublished study.</td>
+</tr>
+<tr class="even">
+<td>Designs</td>
+<td>Balanced: six cases and six controls per batch. Confounded: 1 to 11 cases. Ten simulation seeds times three SOM seeds give 30 replicates per scenario.</td>
+</tr>
+<tr class="odd">
+<td>Fit</td>
+<td>An 8 by 8 SOM, package defaults. bridgenorm and CytoNorm hold out one of three bridge aliquots. cyCombine uses all cells.</td>
+</tr>
+<tr class="even">
+<td>Variants</td>
+<td>“k = 300, quantile”: <code>shrink_k = 300</code>, <code>shrink_target = "quantile"</code>. “k = 0”: no shrinkage. bridgenorm defaults: <code>shrink_k = 1000</code>, <code>shrink_target = "value"</code>.</td>
+</tr>
+</tbody>
+</table>
+<p>The batch effect is a global shift or a calibrated effect, and the design is balanced or confounded (cases mostly in a few batches).</p>
+</section><section id="results-per-metric" class="level2"><h2 class="anchored" data-anchor-id="results-per-metric">8.5 Results per metric</h2>
+<section id="held-out-bridge-emd" class="level3"><h3 class="anchored" data-anchor-id="held-out-bridge-emd">8.5.1 Held-out bridge EMD</h3>
+<p>Let us start with the held-out bridge EMD (Fig. 8.1).</p>
+<div class="cell">
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure"><p><img src="compare_files/figure-html/emd-1.png" class="img-fluid figure-img" alt="Dot plot of the held-out bridge EMD per method in four panels: global shift or calibrated effect, balanced or confounded design. Uncorrected data score about 0.3, and every correction scores below 0.15. The paired shift is the highest correction under the calibrated effect." width="672"></p>
+<figcaption>Figure 8.1: <strong>Held-out bridge EMD.</strong> One point per replicate and method, in four panels (batch effect by design); the black tick is the mean. Lower is better.</figcaption></figure>
+</div>
+</div>
+</div>
+<p>The design changes only study samples, so bridge-based scores repeat across designs. Under the global shift, CytoNorm, bridgenorm and the paired shift end at nearly the same level, and cyCombine leaves slightly more. Under the calibrated effect the paired shift falls behind, because one shift per batch and marker cannot follow effects that differ between cell states. CytoNorm is lower than bridgenorm in 30 of 30 replicates there.</p>
+<p>bridgenorm also pulls each node’s map toward the batch-wide map. With about 150 bridge cells per node and <code>shrink_k = 1000</code>, a node keeps about an eighth of its own map. This is one likely cause of the gap, because the EMD falls at <code>shrink_k = 0</code>.</p>
+<p>Against “k = 300, quantile”, the defaults lower the calibrated EMD (in 30 of 30 replicates) and raise the error against truth (in 30). Under the global shift both move the other way, by less.</p>
+</section><section id="biology-kept" class="level3"><h3 class="anchored" data-anchor-id="biology-kept">8.5.2 Biology kept</h3>
+<p>Next comes the effect ratio (Fig. 8.2).</p>
+<div class="cell">
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure"><p><img src="compare_files/figure-html/effect-1.png" class="img-fluid figure-img" alt="Dot plot of the estimated over the true effect per method in four panels. The values lie near 1 for most methods. In the confounded design cyCombine without a covariate lies below 1 and uncorrected data lie above 1 under the calibrated effect." width="672"></p>
+<figcaption>Figure 8.2: <strong>Effect ratio.</strong> The estimated over the true case-control difference, in the panels of Figure 8.1; the dashed line at 1 means the biology was kept.</figcaption></figure>
+</div>
+</div>
+</div>
+<p>The balanced design has cases and controls in every batch, so every method stays near the truth. In the confounded design, leftover batch effect and biology removed as batch effect both bias the estimate. Under the calibrated effect the uncorrected ratio is above 1, bridgenorm and CytoNorm bring it closer to 1, and the paired shift leaves more bias than bridgenorm. cyCombine without a covariate shrinks the effect, because it treats part of the case effect as batch effect when cases cluster in some batches. With the true condition as covariate it keeps the effect.</p>
+</section><section id="error-against-truth" class="level3"><h3 class="anchored" data-anchor-id="error-against-truth">8.5.3 Error against truth</h3>
+<p>With the anchor as goal, CytoNorm is closer to the truth than bridgenorm in 30 of 30 calibrated replicates. The rank on truth therefore depends on CytoNorm’s target. Table 8.3 gives the means.</p>
+</section><section id="summary-of-means" class="level3"><h3 class="anchored" data-anchor-id="summary-of-means">8.5.4 Summary of means</h3>
+<p>EMD and RMSE come from the balanced design, the ratio from the confounded design.</p>
+<div class="cell">
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Table 8.3: <strong>Means of three scores per method.</strong> Held-out bridge EMD and error against truth (balanced design), and effect ratio (confounded design), per batch effect.</caption>
+<colgroup>
+<col style="width: 26%">
+<col style="width: 9%">
+<col style="width: 13%">
+<col style="width: 11%">
+<col style="width: 14%">
+<col style="width: 10%">
+<col style="width: 13%">
+</colgroup>
+<thead><tr class="header">
+<th style="text-align: left;">Method</th>
+<th style="text-align: right;">EMD global</th>
+<th style="text-align: right;">EMD calibrated</th>
+<th style="text-align: right;">ratio global</th>
+<th style="text-align: right;">ratio calibrated</th>
+<th style="text-align: right;">RMSE global</th>
+<th style="text-align: right;">RMSE calibrated</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">no batch effect</td>
+<td style="text-align: right;">0.046</td>
+<td style="text-align: right;">0.048</td>
+<td style="text-align: right;">0.984</td>
+<td style="text-align: right;">1.017</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">0.000</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">uncorrected</td>
+<td style="text-align: right;">0.298</td>
+<td style="text-align: right;">0.348</td>
+<td style="text-align: right;">0.990</td>
+<td style="text-align: right;">1.119</td>
+<td style="text-align: right;">0.176</td>
+<td style="text-align: right;">0.217</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">paired shift</td>
+<td style="text-align: right;">0.054</td>
+<td style="text-align: right;">0.144</td>
+<td style="text-align: right;">0.983</td>
+<td style="text-align: right;">1.070</td>
+<td style="text-align: right;">0.014</td>
+<td style="text-align: right;">0.127</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">bridgenorm (k = 300, quantile)</td>
+<td style="text-align: right;">0.050</td>
+<td style="text-align: right;">0.066</td>
+<td style="text-align: right;">0.976</td>
+<td style="text-align: right;">0.996</td>
+<td style="text-align: right;">0.032</td>
+<td style="text-align: right;">0.067</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">bridgenorm</td>
+<td style="text-align: right;">0.052</td>
+<td style="text-align: right;">0.058</td>
+<td style="text-align: right;">0.979</td>
+<td style="text-align: right;">1.038</td>
+<td style="text-align: right;">0.031</td>
+<td style="text-align: right;">0.071</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">CytoNorm</td>
+<td style="text-align: right;">0.048</td>
+<td style="text-align: right;">0.049</td>
+<td style="text-align: right;">0.982</td>
+<td style="text-align: right;">1.063</td>
+<td style="text-align: right;">0.051</td>
+<td style="text-align: right;">0.076</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">CytoNorm (anchor)</td>
+<td style="text-align: right;">0.048</td>
+<td style="text-align: right;">0.049</td>
+<td style="text-align: right;">0.975</td>
+<td style="text-align: right;">1.017</td>
+<td style="text-align: right;">0.028</td>
+<td style="text-align: right;">0.049</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">cyCombine</td>
+<td style="text-align: right;">0.056</td>
+<td style="text-align: right;">0.073</td>
+<td style="text-align: right;">0.777</td>
+<td style="text-align: right;">0.895</td>
+<td style="text-align: right;">0.054</td>
+<td style="text-align: right;">0.085</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">cyCombine + cov.</td>
+<td style="text-align: right;">0.056</td>
+<td style="text-align: right;">0.069</td>
+<td style="text-align: right;">0.976</td>
+<td style="text-align: right;">1.065</td>
+<td style="text-align: right;">0.054</td>
+<td style="text-align: right;">0.085</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">bridgenorm (k = 0)</td>
+<td style="text-align: right;">0.048</td>
+<td style="text-align: right;">0.052</td>
+<td style="text-align: right;">0.969</td>
+<td style="text-align: right;">0.996</td>
+<td style="text-align: right;">0.043</td>
+<td style="text-align: right;">0.066</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</section><section id="what-the-correction-looks-like" class="level3"><h3 class="anchored" data-anchor-id="what-the-correction-looks-like">8.5.5 What the correction looks like</h3>
+<p>Figure 8.3 shows the effect marker in effect-population cells of the held-out aliquot, for four of fifteen batches (simulation seed 1, first SOM seed, balanced design). After a good correction the batches overlap.</p>
+<div class="cell">
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure"><p><img src="compare_files/figure-html/densities-1.png" class="img-fluid figure-img" alt="Density plots of the effect marker for four batches, with one column per method and one row per batch effect, global shift or calibrated." width="864"></p>
+<figcaption>Figure 8.3: <strong>Densities of the effect marker.</strong> Four batches, one column per method, one row per batch effect.</figcaption></figure>
+</div>
+</div>
+</div>
+</section><section id="variance-left-to-batch" class="level3"><h3 class="anchored" data-anchor-id="variance-left-to-batch">8.5.6 Variance left to batch</h3>
+<p>Table 8.4 gives the percent of variance that BatchVaria assigns to batch in population medians of study samples, averaged over three simulation seeds (<code>tools/eval-batchvaria.R</code>). Lower is better, and the no-batch-effect column is the floor. The <code>long_</code> rows are the longitudinal designs.</p>
+<div class="cell">
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Table 8.4: <strong>Variance left to batch.</strong> Percent of variance in population medians of study samples that BatchVaria assigns to batch, averaged over three simulation seeds. Lower is better.</caption>
+<colgroup>
+<col style="width: 14%">
+<col style="width: 4%">
+<col style="width: 9%">
+<col style="width: 6%">
+<col style="width: 10%">
+<col style="width: 17%">
+<col style="width: 5%">
+<col style="width: 9%">
+<col style="width: 8%">
+<col style="width: 7%">
+<col style="width: 6%">
+</colgroup>
+<thead><tr class="header">
+<th style="text-align: left;">scenario</th>
+<th style="text-align: right;">CytoNorm</th>
+<th style="text-align: right;">CytoNorm (anchor)</th>
+<th style="text-align: right;">bridgenorm</th>
+<th style="text-align: right;">bridgenorm (k = 0)</th>
+<th style="text-align: right;">bridgenorm (k = 300, quantile)</th>
+<th style="text-align: right;">cyCombine</th>
+<th style="text-align: right;">cyCombine + cov.</th>
+<th style="text-align: right;">no batch effect</th>
+<th style="text-align: right;">paired shift</th>
+<th style="text-align: right;">uncorrected</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">calibrated_balanced</td>
+<td style="text-align: right;">13.7</td>
+<td style="text-align: right;">13.7</td>
+<td style="text-align: right;">15.3</td>
+<td style="text-align: right;">14.5</td>
+<td style="text-align: right;">13.5</td>
+<td style="text-align: right;">6.4</td>
+<td style="text-align: right;">6.1</td>
+<td style="text-align: right;">7.8</td>
+<td style="text-align: right;">44.8</td>
+<td style="text-align: right;">64.3</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">calibrated_confounded</td>
+<td style="text-align: right;">13.5</td>
+<td style="text-align: right;">13.6</td>
+<td style="text-align: right;">15.1</td>
+<td style="text-align: right;">14.4</td>
+<td style="text-align: right;">13.4</td>
+<td style="text-align: right;">6.7</td>
+<td style="text-align: right;">6.2</td>
+<td style="text-align: right;">7.9</td>
+<td style="text-align: right;">44.1</td>
+<td style="text-align: right;">63.3</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">global_balanced</td>
+<td style="text-align: right;">8.7</td>
+<td style="text-align: right;">8.7</td>
+<td style="text-align: right;">9.1</td>
+<td style="text-align: right;">8.8</td>
+<td style="text-align: right;">8.9</td>
+<td style="text-align: right;">0.9</td>
+<td style="text-align: right;">0.9</td>
+<td style="text-align: right;">7.7</td>
+<td style="text-align: right;">8.4</td>
+<td style="text-align: right;">47.0</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">global_confounded</td>
+<td style="text-align: right;">8.7</td>
+<td style="text-align: right;">8.7</td>
+<td style="text-align: right;">9.1</td>
+<td style="text-align: right;">8.8</td>
+<td style="text-align: right;">8.8</td>
+<td style="text-align: right;">1.1</td>
+<td style="text-align: right;">0.9</td>
+<td style="text-align: right;">7.7</td>
+<td style="text-align: right;">8.3</td>
+<td style="text-align: right;">46.1</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">long_blocked</td>
+<td style="text-align: right;">4.1</td>
+<td style="text-align: right;">4.1</td>
+<td style="text-align: right;">5.0</td>
+<td style="text-align: right;">4.7</td>
+<td style="text-align: right;">4.1</td>
+<td style="text-align: right;">3.1</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">0.6</td>
+<td style="text-align: right;">23.0</td>
+<td style="text-align: right;">34.7</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">long_blocked_bridge_drift</td>
+<td style="text-align: right;">4.2</td>
+<td style="text-align: right;">4.2</td>
+<td style="text-align: right;">5.0</td>
+<td style="text-align: right;">4.7</td>
+<td style="text-align: right;">4.1</td>
+<td style="text-align: right;">3.2</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">0.6</td>
+<td style="text-align: right;">22.6</td>
+<td style="text-align: right;">34.7</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">long_staggered</td>
+<td style="text-align: right;">5.5</td>
+<td style="text-align: right;">5.4</td>
+<td style="text-align: right;">6.6</td>
+<td style="text-align: right;">6.2</td>
+<td style="text-align: right;">5.5</td>
+<td style="text-align: right;">6.0</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">0.9</td>
+<td style="text-align: right;">29.2</td>
+<td style="text-align: right;">44.7</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>CytoNorm and “k = 300, quantile” leave about the same share, and the bridgenorm defaults slightly more. In the cross-sectional scenarios cyCombine falls below the floor, likely because it is fitted on study samples and also removes chance differences between batches.</p>
+</section></section><section id="longitudinal-study" class="level2"><h2 class="anchored" data-anchor-id="longitudinal-study">8.6 Longitudinal study</h2>
+<p>Each batch holds visit 1 of a new cohort of four subjects, visit 2 of the previous cohort and visit 3 of the one before (13 cohorts, 52 subjects). One marker rises by 0.2 at t2 and 0.4 at t3. CytoNorm runs at 15 by 15, at 8 by 8 and with the anchor as goal (<code>tools/sim-longitudinal.R</code>). Lower is better except for the paired t, the mean change over its standard error. Effect error is the distance from 1 of the mean within-subject change over the true change. On no-change markers, drift is the median absolute mean change from t1 to t3 (truth 0) and noise SD the median SD of that change across subjects. Figure 8.4 shows the six scores per method.</p>
+<div class="cell">
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure"><p><img src="compare_files/figure-html/longitudinal-1.png" class="img-fluid figure-img" alt="Dot plots of six scores of the longitudinal simulation per method, in two rows for the global and calibrated batch effect: t2 and t3 effect error, drift, noise SD, paired t at t3 and held-out bridge EMD." width="864"></p>
+<figcaption>Figure 8.4: <strong>Longitudinal simulation.</strong> Six scores per method, one point per replicate, one row per batch effect; the black tick is the mean.</figcaption></figure>
+</div>
+</div>
+</div>
+<p>Table 8.5 gives the means under the calibrated effect.</p>
+<div class="cell">
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Table 8.5: <strong>Longitudinal means.</strong> Mean scores of each method under the calibrated batch effect.</caption>
+<colgroup>
+<col style="width: 36%">
+<col style="width: 21%">
+<col style="width: 10%">
+<col style="width: 15%">
+<col style="width: 15%">
+</colgroup>
+<thead><tr class="header">
+<th style="text-align: left;">Method</th>
+<th style="text-align: right;">t3 effect / truth</th>
+<th style="text-align: right;">Noise SD</th>
+<th style="text-align: right;">Paired t, t3</th>
+<th style="text-align: right;">Held-out EMD</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">uncorrected</td>
+<td style="text-align: right;">1.061</td>
+<td style="text-align: right;">0.204</td>
+<td style="text-align: right;">13.371</td>
+<td style="text-align: right;">0.348</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">paired shift</td>
+<td style="text-align: right;">1.049</td>
+<td style="text-align: right;">0.134</td>
+<td style="text-align: right;">18.507</td>
+<td style="text-align: right;">0.148</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">bridgenorm</td>
+<td style="text-align: right;">1.007</td>
+<td style="text-align: right;">0.063</td>
+<td style="text-align: right;">34.611</td>
+<td style="text-align: right;">0.056</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">CytoNorm 15x15</td>
+<td style="text-align: right;">1.052</td>
+<td style="text-align: right;">0.066</td>
+<td style="text-align: right;">43.572</td>
+<td style="text-align: right;">0.050</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">CytoNorm 8x8</td>
+<td style="text-align: right;">1.052</td>
+<td style="text-align: right;">0.066</td>
+<td style="text-align: right;">43.569</td>
+<td style="text-align: right;">0.050</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">CytoNorm (anchor)</td>
+<td style="text-align: right;">0.993</td>
+<td style="text-align: right;">0.064</td>
+<td style="text-align: right;">43.266</td>
+<td style="text-align: right;">0.050</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">bridgenorm (k = 0)</td>
+<td style="text-align: right;">0.986</td>
+<td style="text-align: right;">0.066</td>
+<td style="text-align: right;">43.787</td>
+<td style="text-align: right;">0.052</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">bridgenorm (k = 300, quantile)</td>
+<td style="text-align: right;">0.994</td>
+<td style="text-align: right;">0.060</td>
+<td style="text-align: right;">36.805</td>
+<td style="text-align: right;">0.065</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>Every method keeps the time effect, including no correction, because batch effects largely cancel in the mean change of a subject whose visits sit in different batches. Uncorrected data carry more noise and a lower paired t, which bridgenorm and CytoNorm improve. CytoNorm has the lower mean held-out EMD and the higher mean paired t, and bridgenorm the slightly lower noise (0.063 against 0.064 to 0.066).</p>
+<p>A method wins a comparison only when it is better in all 30 replicates. In 36 comparisons with the three CytoNorm settings, bridgenorm has 0 wins and 0 losses, so neither tool wins across scores.</p>
+<section id="drift-and-confounded-visits" class="level3"><h3 class="anchored" data-anchor-id="drift-and-confounded-visits">8.6.1 Drift and confounded visits</h3>
+<p>Four harder designs use the calibrated effect. Instrument drift: every sample reads the effect marker M05 and a no-change marker M10 higher by 0.05 per batch. Confounded: visits 1, 2 and 3 run in batches 1 to 5, 6 to 10 and 11 to 15. Bridge drift: the bridge material changes by 0.02 per batch on M05 and M10, and study samples do not. The fourth design combines the last two. The time effect comes from a mixed model with a random intercept per subject, then one per batch as well.</p>
+<div class="cell">
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure"><p><img src="compare_files/figure-html/designs-1.png" class="img-fluid figure-img" alt="Dot plots of the M05 effect at t3 over the truth, the same with a batch term, and the M10 effect at t3, per method, in five rows for the longitudinal designs. Under bridge drift and with visit confounded with batch the bridge-based methods fall below the truth on M05 and below 0 on M10." width="768"></p>
+<figcaption>Figure 8.5: <strong>Harder longitudinal designs.</strong> The M05 effect at t3 over the truth, the same with a batch term, and the M10 effect at t3, one row per design; the dashed line is the truth.</figcaption></figure>
+</div>
+</div>
+</div>
+<p>Table 8.6 gives the means of three methods per design.</p>
+<div class="cell">
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Table 8.6: <strong>Means per longitudinal design.</strong> The three scores of Figure 8.5 for no correction, bridgenorm and CytoNorm.</caption>
+<colgroup>
+<col style="width: 25%">
+<col style="width: 13%">
+<col style="width: 19%">
+<col style="width: 19%">
+<col style="width: 21%">
+</colgroup>
+<thead><tr class="header">
+<th style="text-align: left;">Design</th>
+<th style="text-align: left;">Method</th>
+<th style="text-align: right;">M05 t3 effect / truth</th>
+<th style="text-align: right;">… with a batch term</th>
+<th style="text-align: right;">M10 t3 effect (truth 0)</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">staggered</td>
+<td style="text-align: left;">uncorrected</td>
+<td style="text-align: right;">1.061</td>
+<td style="text-align: right;">1.066</td>
+<td style="text-align: right;">-0.005</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">staggered</td>
+<td style="text-align: left;">bridgenorm</td>
+<td style="text-align: right;">1.007</td>
+<td style="text-align: right;">1.011</td>
+<td style="text-align: right;">-0.001</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">staggered</td>
+<td style="text-align: left;">CytoNorm 15x15</td>
+<td style="text-align: right;">1.052</td>
+<td style="text-align: right;">1.053</td>
+<td style="text-align: right;">-0.005</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">instrument drift</td>
+<td style="text-align: left;">uncorrected</td>
+<td style="text-align: right;">1.311</td>
+<td style="text-align: right;">1.078</td>
+<td style="text-align: right;">0.095</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">instrument drift</td>
+<td style="text-align: left;">bridgenorm</td>
+<td style="text-align: right;">1.007</td>
+<td style="text-align: right;">1.011</td>
+<td style="text-align: right;">-0.001</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">instrument drift</td>
+<td style="text-align: left;">CytoNorm 15x15</td>
+<td style="text-align: right;">1.052</td>
+<td style="text-align: right;">1.053</td>
+<td style="text-align: right;">-0.005</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">visit confounded with batch</td>
+<td style="text-align: left;">uncorrected</td>
+<td style="text-align: right;">1.169</td>
+<td style="text-align: right;">1.170</td>
+<td style="text-align: right;">-0.100</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">visit confounded with batch</td>
+<td style="text-align: left;">bridgenorm</td>
+<td style="text-align: right;">0.995</td>
+<td style="text-align: right;">0.996</td>
+<td style="text-align: right;">0.005</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">visit confounded with batch</td>
+<td style="text-align: left;">CytoNorm 15x15</td>
+<td style="text-align: right;">1.040</td>
+<td style="text-align: right;">1.041</td>
+<td style="text-align: right;">0.000</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">bridge drift</td>
+<td style="text-align: left;">uncorrected</td>
+<td style="text-align: right;">1.061</td>
+<td style="text-align: right;">1.066</td>
+<td style="text-align: right;">-0.005</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">bridge drift</td>
+<td style="text-align: left;">bridgenorm</td>
+<td style="text-align: right;">0.904</td>
+<td style="text-align: right;">0.957</td>
+<td style="text-align: right;">-0.043</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">bridge drift</td>
+<td style="text-align: left;">CytoNorm 15x15</td>
+<td style="text-align: right;">0.942</td>
+<td style="text-align: right;">0.976</td>
+<td style="text-align: right;">-0.050</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">confounded + bridge drift</td>
+<td style="text-align: left;">uncorrected</td>
+<td style="text-align: right;">1.169</td>
+<td style="text-align: right;">1.170</td>
+<td style="text-align: right;">-0.100</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">confounded + bridge drift</td>
+<td style="text-align: left;">bridgenorm</td>
+<td style="text-align: right;">0.505</td>
+<td style="text-align: right;">0.505</td>
+<td style="text-align: right;">-0.207</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">confounded + bridge drift</td>
+<td style="text-align: left;">CytoNorm 15x15</td>
+<td style="text-align: right;">0.524</td>
+<td style="text-align: right;">0.525</td>
+<td style="text-align: right;">-0.229</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>Correction removes instrument drift but not bridge drift. Bridge-based methods read bridge drift as batch effect and subtract it from study samples, so the M05 effect shrinks and M10 gains a false change. Confounding visit with batch makes this much worse. A batch term recovers part of the effect under bridge drift with staggered visits, and none when visit and batch are confounded. So keep one bridge lot, check it for drift and spread each subject’s visits over batches.</p>
+</section></section><section id="trade-off" class="level2"><h2 class="anchored" data-anchor-id="trade-off">8.7 Trade-off</h2>
+<p>Table 8.7 counts, out of 30 replicates, how often each tool wins on one score.</p>
+<div class="cell">
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Table 8.7: <strong>Wins per score.</strong> Replicates in which CytoNorm has the lower held-out EMD and in which bridgenorm is closer to the truth, per scenario.</caption>
+<colgroup>
+<col style="width: 16%">
+<col style="width: 13%">
+<col style="width: 35%">
+<col style="width: 34%">
+</colgroup>
+<thead><tr class="header">
+<th style="text-align: left;">Batch effect</th>
+<th style="text-align: left;">Design</th>
+<th style="text-align: right;">CytoNorm lower held-out EMD</th>
+<th style="text-align: right;">bridgenorm closer to truth</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">global</td>
+<td style="text-align: left;">balanced</td>
+<td style="text-align: right;">27</td>
+<td style="text-align: right;">21</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">global</td>
+<td style="text-align: left;">confounded</td>
+<td style="text-align: right;">27</td>
+<td style="text-align: right;">21</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">calibrated</td>
+<td style="text-align: left;">balanced</td>
+<td style="text-align: right;">30</td>
+<td style="text-align: right;">15</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">calibrated</td>
+<td style="text-align: left;">confounded</td>
+<td style="text-align: right;">30</td>
+<td style="text-align: right;">15</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>CytoNorm has the lower held-out EMD in most replicates. bridgenorm is closer to the truth in about half under the calibrated effect and in more under the global shift. cyCombine loses condition effects unless it is told the condition.</p>
+<section id="time-and-memory-at-scale" class="level3"><h3 class="anchored" data-anchor-id="time-and-memory-at-scale">8.7.1 Time and memory at scale</h3>
+<p>We timed each tool on simulated cells with <code>tools/bench-memory.R</code> and saved the runs in <code>scale.csv</code>. Each run has 15 batches, 24 markers and four cell states, with one bridge sample of 5,000 cells and one study sample per batch. The column <code>cells_total</code> counts the study cells. bridgenorm fits on the bridge cells, applies the model to study plus the 75,000 bridge cells, and the script applies asinh with cofactor 5. CytoNorm trains on the bridge cells and normalizes the study cells, with no transform. cyCombine has no apply step: it corrects study plus bridge cells in one call, with no transform. Every tool used an 8 by 8 map. bridgenorm ran at the <code>bn_control()</code> defaults. CytoNorm and cyCombine ran at their package defaults except for the map. Each run used one core (threads were pinned to 1). The three tools shared one 2-core allocation on one AMD EPYC 7713 node, so the seconds are not paired across tools and are not a speed claim. <code>seconds</code> is wall time inside R from before the correction starts: bridgenorm, <code>bn_fit()</code> plus <code>bn_apply()</code>; CytoNorm and cyCombine, the same span plus building their inputs (flowSets for CytoNorm, a copied data frame for cyCombine). <code>peak_gb</code> is the peak resident memory of the whole process, input table included. We ran each size three times and show medians. We ran bridgenorm at 1, 5, 10 and 20 million cells, and CytoNorm and cyCombine at 1 and 5 million. All 24 runs finished.</p>
+<div class="cell">
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<colgroup>
+<col style="width: 14%">
+<col style="width: 29%">
+<col style="width: 6%">
+<col style="width: 10%">
+<col style="width: 19%">
+<col style="width: 19%">
+</colgroup>
+<thead><tr class="header">
+<th style="text-align: left;">Tool</th>
+<th style="text-align: right;">Study cells (millions)</th>
+<th style="text-align: right;">Runs</th>
+<th style="text-align: right;">Runs ok</th>
+<th style="text-align: right;">Median seconds</th>
+<th style="text-align: right;">Median peak GB</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">CytoNorm</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">67.4</td>
+<td style="text-align: right;">1.5</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">bridgenorm</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">41.9</td>
+<td style="text-align: right;">3.5</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">cyCombine</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">56.8</td>
+<td style="text-align: right;">3.0</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">CytoNorm</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">166.4</td>
+<td style="text-align: right;">4.9</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">bridgenorm</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">125.4</td>
+<td style="text-align: right;">16.9</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">cyCombine</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">236.1</td>
+<td style="text-align: right;">10.3</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">bridgenorm</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">246.8</td>
+<td style="text-align: right;">29.0</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">bridgenorm</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">480.1</td>
+<td style="text-align: right;">57.9</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</section></section><section id="mass-cytometry-smoke-test" class="level2"><h2 class="anchored" data-anchor-id="mass-cytometry-smoke-test">8.8 Mass cytometry smoke test</h2>
+<p>This is a smoke test, not a validation. The chapter above covers simulated data; the benchmarks behind the defaults covered conventional and spectral flow cytometry. To see that the tools run on mass cytometry data, <code>tools/mass-check.R</code> ran them on the six control files that ship with CytoNorm: three plates, each with a Control_1 and a Control_2 file of 1,000 cells. The two controls come from two volunteers. We trained on Control_1 of each plate (the bridge) and scored Control_2, which no tool fitted on, except that cyCombine corrects all cells together. The score is the earth mover’s distance (EMD) between the Control_2 cells of two plates, on 99 quantiles, as the median over 37 channels, averaged over the other plates. Values use asinh with cofactor 5. The settings are in <code>tools/mass-check.R</code>: the channel set of the CytoNorm README, an 8 by 8 map for bridgenorm and cyCombine, and CytoNorm at 15 by 15 (its default) and 8 by 8. Seeds are 473 to 475. The planned set, FlowRepository FR-FCM-Z247 (10 plates), could not be fetched without a browser, so nothing here speaks to it.</p>
+<div class="cell">
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure"><p><img src="compare-data/mass-smoke.png" class="img-fluid figure-img" style="width:75.0%"></p>
+<figcaption>Figure 8.6: Held-out EMD between plates in the smoke test. Points are plates (3 seeds each), the tick is the mean of the 9 values. Lower is better. The arm bridgenorm with min_cells 5 is a sensitivity run, not a recommendation.</figcaption></figure>
+</div>
+</div>
+</div>
+<p>Figure 8.6 shows the EMD per plate. Uncorrected, the mean EMD is 0.094. bridgenorm at its defaults gives 0.089 and is lower than uncorrected in 6 of 9 pairs (seed times plate); on the anchor plate it is higher in all three seeds (0.098 against 0.093). CytoNorm at 15 by 15 gives 0.064 and at 8 by 8 gives 0.060, and cyCombine gives 0.046. Each of the last three is lower than uncorrected in 9 of 9 pairs. bridgenorm lowered the EMD least of the three tools here and lost to all three.</p>
+<p>The bridgenorm result did not change with the seed. The cause is the default <code>min_cells = 50</code>: with 1,000 cells per file and 64 nodes, a node holds about 16 bridge cells per plate, so every node fell back to the plate-wide shift. A refit with <code>bn_control(min_cells = 5)</code> gave different output for each seed and a mean EMD of 0.066, lower than uncorrected in 9 of 9 pairs. That arm is a sensitivity run, not a recommendation: 1,000 cells per file is far below real designs, and we chose the value after seeing the result. With three plates, two volunteers and 1,000 cells per file, the test shows that the code runs on CyTOF files and says nothing about how well any tool works on mass cytometry.</p>
+</section><section id="sensitivity-to-the-bridge-design" class="level2"><h2 class="anchored" data-anchor-id="sensitivity-to-the-bridge-design">8.9 Sensitivity to the bridge design</h2>
+<p>How much bridge material does bridgenorm need, and how much do bridge noise and the anchor matter? We changed one factor at a time in the calibrated, balanced scenario with eight cell states and left the others at their defaults: 5,000 cells in each of two fit aliquots, no aliquot noise and the anchor without batch effect. The seeds are 411 to 420, kept apart from the seeds used to build the benchmark, and the SOM seed is 473. <code>tools/sim-sensitivity.R</code> ran bridgenorm at its defaults on an 8 by 8 grid, CytoNorm at its package defaults (15 by 15) and the uncorrected data; the data are in <code>sensitivity.csv</code>. In every figure, thin lines join one seed across the levels and the black bar is the mean over the seeds that gave a score. “Lower” counts seeds in which the first score is below the second, out of ten. A fit that stopped counts as not lower. The held-out aliquot always has 5,000 cells and no added noise, and the study cells are the same at every level.</p>
+<p><strong>Bridge cells per aliquot.</strong> With few cells, bridgenorm stops before it corrects (Fig. 8.7). It stopped with “Anchor batch has no reference summary” in 10 of ten seeds at 500 cells and in 3 at 1,000, which we read as a map node without anchor cells (we did not trace the node). At 500 cells bridgenorm has no score. CytoNorm fitted, but its error to truth (0.265) was above the uncorrected 0.229. At 1,000 cells its apply did not give clean output in 2 seeds. From 2,500 cells, bridgenorm had a lower error to truth than the uncorrected data in 10 of ten seeds (mean 0.085, against 0.229 uncorrected) and in the same number at 5,000 and 20,000 cells. At 1,000 cells it was lower in 7, the others being the seeds that stopped. The error to truth fell with more cells: 20,000 cells beat 5,000 in 10 of ten seeds (0.0503 against 0.068), and the held-out EMD fell in 9 of ten. CytoNorm kept the lower held-out EMD at every size, and bridgenorm’s EMD was lower in at most 2 of ten seeds. The effect error did not follow: bridgenorm was below the uncorrected data in only 4 of ten seeds at 5,000 cells, and the uncorrected data already had a mean effect error of 0.028 in this balanced design. <strong>Doc rule: use at least 2,500 cells per bridge aliquot, the smallest count at which the error to truth was below the uncorrected data in every seed.</strong> The rule rests on one simulation with one donor and 5,000-cell study samples. It is not a bound for other panels.</p>
+<div class="cell">
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure"><p><img src="compare-data/sensitivity_cells.png" class="img-fluid figure-img" alt="Four panels with bridge cells per aliquot from 500 to 20,000 on the x axis. Held-out EMD and error to truth fall with more cells for bridgenorm, which has no score at 500 cells and at three of ten seeds at 1,000. CytoNorm stays slightly below bridgenorm in held-out EMD. Uncorrected data stay near 0.34 held-out EMD." width="750"></p>
+<figcaption>Figure 8.7: <strong>Bridge cells per aliquot.</strong> One line per simulation seed, in four panels; the black bar is the mean over seeds with a score. Coloured text counts seeds in which that arm stopped. Lower is better.</figcaption></figure>
+</div>
+</div>
+</div>
+<p><strong>Fit aliquots.</strong> One fit aliquot cost bridgenorm accuracy (Fig. 8.8). Its held-out EMD rose from 0.0576 to 0.0682 and its error to truth from 0.068 to 0.0774; with two aliquots, the EMD was lower in 10 and the error to truth in 10 of ten seeds. Even with one aliquot, bridgenorm was below the uncorrected data on error to truth in 10 of ten seeds. The effect error leaned lower with one aliquot (lower in 7 of ten seeds, means 0.0283 against 0.031), so we read no direction into it.</p>
+<div class="cell">
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure"><p><img src="compare-data/sensitivity_aliquots.png" class="img-fluid figure-img" alt="Four panels with one or two fit aliquots on the x axis. Held-out EMD and error to truth are slightly higher with one aliquot for bridgenorm in every seed. Effect error lines cross." width="750"></p>
+<figcaption>Figure 8.8: <strong>Fit aliquots per batch.</strong> One line per simulation seed, in the layout of Figure 8.7.</figcaption></figure>
+</div>
+</div>
+</div>
+<p><strong>Aliquot noise.</strong> Noise between bridge aliquots raised the EMD and the RMSE (Fig. 8.9). Here each fit aliquot got a shift per marker drawn from a normal distribution with the SD on the x axis; 0.018 is a small noise level. The held-out EMD of bridgenorm was 0.0576, 0.0706, 0.131 and 0.244 at SD 0, 0.018, 0.05 and 0.1, and each noisy level was higher than the noise-free level in all ten seeds. At SD 0.1 the uncorrected data scored 0.337, so most of the gain was gone. The error to truth rose less, from 0.068 to 0.122, and stayed below the uncorrected data in 10 of ten seeds. CytoNorm rose in the same way, from 0.0522 to 0.256. bridgenorm had the lower held-out EMD in 7 of ten seeds at SD 0.05 and 9 at SD 0.1, but not at SD 0.018 (0 of ten). CytoNorm had the lower error to truth at SD 0.1: bridgenorm was lower in 0 of ten seeds (0.122 against 0.103).</p>
+<div class="cell">
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure"><p><img src="compare-data/sensitivity_noise.png" class="img-fluid figure-img" alt="Four panels with noise SD 0, 0.018, 0.05 and 0.1 on the x axis. Held-out EMD and error to truth rise steeply with noise for bridgenorm and CytoNorm, which follow each other. Held-out EMD at SD 0.1 is close to the uncorrected level." width="750"></p>
+<figcaption>Figure 8.9: <strong>Aliquot-level noise.</strong> One line per simulation seed, in the layout of Figure 8.7; the x axis is the SD of the shift added to each fit aliquot and marker.</figcaption></figure>
+</div>
+</div>
+</div>
+<p><strong>Anchor.</strong> The anchor moved the held-out EMD little and raised the centred RMSE (Fig. 8.10). We took the batch without batch effect, and the batches at four ranks of batch-effect size (mean RMSE to truth of the anchor batch before correction: 0.19, 0.22, 0.26, 0.34). We score only anchor-free quantities here, because the truth of the simulation sits on the scale of the first batch and an anchor with its own batch effect moves every corrected cell to another scale. The held-out EMD rose from 0.0576 at the batch without effect to 0.0625 at the largest batch effect, and it was higher in 9 of ten seeds at the largest; at the 25% anchor it was higher in 6. Every anchor stayed below the uncorrected data (0.337) in at least 10 of ten seeds. The centred RMSE, which removes the mean error per marker, was 0.0676 with the batch without effect and between 0.124 and 0.131 with the others, higher than with the batch without effect in 10 of ten seeds at every other anchor, and below the uncorrected data (0.224) in at least 10 of ten. Centring removes one shift per marker and so leaves the cell-state-specific part of the anchor’s own batch effect; read this rise as partly the score. CytoNorm does not use an anchor, and its centred RMSE of 0.0561 was below bridgenorm’s in 10 of ten seeds at every anchor. The effect error varied from seed to seed and the lines cross in Figure 8.10, but its mean was higher at every other anchor (0.0463, 0.0412, 0.0373, 0.0428 against 0.031 with the batch without effect).</p>
+<div class="cell">
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure"><p><img src="compare-data/sensitivity_anchor.png" class="img-fluid figure-img" alt="Four panels with the anchor ranked from smallest to largest batch effect. Held-out EMD of bridgenorm changes little across anchors. Centred RMSE of bridgenorm is lowest for the batch without effect and about twice as high for the other anchors. Effect error lines cross." width="750"></p>
+<figcaption>Figure 8.10: <strong>Anchor batch.</strong> One line per simulation seed, in the layout of Figure 8.7; the x axis ranks the anchor by the size of its own batch effect. The third panel is the centred RMSE. CytoNorm does not use an anchor, so its scores repeat.</figcaption></figure>
+</div>
+</div>
+</div>
+</section><section id="external-real-data-set" class="level2"><h2 class="anchored" data-anchor-id="external-real-data-set">8.10 External real data set</h2>
+<p>Do the simulated trade-offs also show on a public real data set? We read the results saved by <code>tools/ext-spectral-eval.R</code>; the data are not stored in this package.</p>
+<p><strong>The data.</strong> The record is Koenig et al., <em>CytoBatchFlagR: Spectral flow cytometry dataset</em>, Zenodo, <a href="https://doi.org/10.5281/zenodo.15388817">doi:10.5281/zenodo.15388817</a>, licence CC-BY-4.0. It holds Cytek spectral flow files of 18 batches and four control samples (tcu1, tcu2, tcs3 and tcs4), 24 shared markers and 13,821,185 cells. The record does not state that each control is one donor lot, and it has no study samples. We scaled the markers with asinh at cofactor 2400.</p>
+<p><strong>The design.</strong> We rotated the controls in four folds. In each fold one control was the only bridge: every fit saw that control and nothing else, and it was the reference donor. The other three controls were held out and scored. The anchor was batch B01. The score is the held-out EMD, the mean over markers, of a held-out control in a batch against the same control in the anchor batch, so each fold has 3 controls times 17 batches. We fixed the arms before the run and ran them once, with seed 473 and no tuning: uncorrected, bridgenorm at its defaults (8 by 8 grid), three bridgenorm options (<code>meta_clusters = 10</code>, a 5 by 5 grid, and <code>bn_control(min_cells = 15, table_min_cells = 50, shift_shrink_k = 100)</code>), CytoNorm at its defaults (15 by 15) and on an 8 by 8 grid, and cyCombine. cyCombine corrects all cells at once, so it is scored on cells it saw and does not compare with the other arms. Figure 8.11 shows the mean EMD per held-out control.</p>
+<div class="cell">
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure"><p><img src="compare-data/external.png" class="img-fluid figure-img" style="width:100.0%" alt="Dot plot of the held-out EMD for eight arms in two panels, the primary run and the cofactor 6000 run. Uncorrected data score highest in both panels. The bridgenorm arms lie between the uncorrected data and CytoNorm, the two CytoNorm arms are close together, and cyCombine, scored in-sample, is lowest."></p>
+<figcaption>Figure 8.11: <strong>Held-out EMD on the external data.</strong> One point per held-out control (mean over its batches and the folds in which it was held out), the black bar is the mean of the four points; the right panel is the run at cofactor 6000. Open circles mark cyCombine, which is scored in-sample. Lower is better.</figcaption></figure>
+</div>
+</div>
+</div>
+<p><strong>The results.</strong> We count the paired comparisons in which an arm is lower, as k of n.&nbsp;A comparison is one fold, held-out control and batch (n = 204, from 68 distinct control and batch pairs, because an arm that does not depend on the fold repeats its values across folds), or the EMD of one fold and held-out control averaged over batches (n = 12). bridgenorm at its defaults is lower than the uncorrected data in 135/204 comparisons and in 8/12 fold and control means. It is higher in the rest, so it does not lower the EMD in every replicate. CytoNorm at its defaults is lower than bridgenorm in 121/204 comparisons and 7/12 means, and CytoNorm on an 8 by 8 grid in 134/204 and 9/12. None of the three bridgenorm options is lower than the bridgenorm defaults in every replicate: the 5 by 5 grid is lower in 117/204 comparisons, <code>min_cells = 15</code> in 108/204 and <code>meta_clusters = 10</code> in 87/204. cyCombine is lower than bridgenorm in 156/204, but it is scored in-sample and the number is not comparable.</p>
+<p><strong>Cofactor 6000.</strong> We ran the same arms on the table scaled at cofactor 6000. bridgenorm is lower than the uncorrected data in 123/204 comparisons and 8/12 means. CytoNorm at its defaults is lower than bridgenorm in 106/204 and 6/12, and the 8 by 8 grid in 102/204 and 6/12. The options against the bridgenorm defaults are 128/204 (5 by 5 grid), 130/204 (<code>min_cells = 15</code>) and 93/204 (<code>meta_clusters = 10</code>). At cofactor 6000, CytoNorm at its defaults is lower than bridgenorm in more than half of the comparisons (106/204) but in exactly half of the fold and control means (6/12), and the 8 by 8 grid sits at exactly half in both (102/204 and 6/12). At cofactor 2400 both were above half, so the CytoNorm share is smaller at 6000. The 5 by 5 grid and <code>min_cells = 15</code> stay lower than the defaults in more than half of the comparisons, <code>meta_clusters = 10</code> stays in fewer than half, and no option is lower in every replicate.</p>
+<p>Our reading is limited. One control was the only bridge in each fold, and the record does not state that the controls are one donor lot. The record describes tcu1 and tcu2 as unstimulated and tcs3 and tcs4 as stimulated (antibody-coated stimulation beads for 7 days), so in each fold a bridge of one state is scored partly on controls of the other state. The data have no study samples, come from a single instrument platform, and are spectral, where we scored the EMD at a cofactor that differs from the simulation. We ran each arm once and did not tune any of them. We see no evidence of an advantage of bridgenorm over CytoNorm here, and no experimental option meets the win rule of the simulation, lower in every paired replicate.</p>
+</section><section id="lockbox-test-of-the-experimental-options" class="level2"><h2 class="anchored" data-anchor-id="lockbox-test-of-the-experimental-options">8.11 Lockbox test of the experimental options</h2>
+<p>Do the three experimental options of <code>bn_control()</code> hold up on data that nobody used to build them? We ran one test on a lockbox: 30 fresh simulation seeds (501 to 530) that we had never used, five scenarios (the four of section 8.4 and the 24-population scenario) and SOM seed 473. We read it once, after we had fixed the options and the accept rule. The data are in <code>lockbox_scores.csv</code> and <code>lockbox_w2_paired_counts.csv</code>; <code>tools/sim-lockbox-report.R</code> counted the pairs.</p>
+<p><strong>The accept rule.</strong> An option ships only if its held-out EMD is lower than that of bridgenorm defaults in every seed of both calibrated 8-population scenarios, and its RMSE to truth is not higher in any seed of any scenario. Figure 8.12 shows the two scores of the arms in the calibrated scenarios, one line per seed.</p>
+<div class="cell">
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure"><p><img src="compare-data/lockbox.png" class="img-fluid figure-img" style="width:100.0%" alt="Dot plot with lines joining the seeds across five arms, in six panels: held-out EMD and RMSE to truth in the calibrated balanced and confounded 8-population scenarios and the calibrated balanced 24-population scenario. Held-out EMD means are close for all arms, and CytoNorm default has the lowest mean. In the 8-population panels RMSE to truth is lowest for bridgenorm with meta_clusters 10 and highest for CytoNorm default, which has one seed far above the rest. In the 24-population panel the RMSE of meta_clusters 10 lies above that of bridgenorm, the 5 by 5 grid is lowest and CytoNorm default is highest."></p>
+<figcaption>Figure 8.12: <strong>Lockbox scores.</strong> One line per simulation seed (30 seeds), the black tick is the mean; the rows are the held-out EMD and the RMSE to truth, and the x axis is on a log scale. The columns are the two calibrated 8-population scenarios and the calibrated 24-population one. CytoNorm and CytoNorm_anchor have no score for seed 524 in the 24-population scenario; they are not drawn. Lower is better.</figcaption></figure>
+</div>
+</div>
+</div>
+<p><strong>The results.</strong> The held-out EMD is identical in the balanced and confounded calibrated 8-population scenarios (largest difference for the plotted arms and seeds 0), and the RMSE to truth differs by at most 0.00017. The two EMD counts below are therefore one result shown twice, not two independent tests. We count the seeds in which an arm is lower than bridgenorm at its defaults, as k of n.&nbsp;For the held-out EMD, <code>meta_clusters = 10</code> is lower in 29/30 and 29/30 seeds of the two scenarios, the 5 by 5 grid in 28/30 and 28/30, and <code>min_cells = 15</code> (with <code>table_min_cells = 50</code> and <code>shift_shrink_k = 100</code>) in 15/30 and 15/30. No option is lower in every seed, so rule one fails for all three. The RMSE to truth of <code>meta_clusters = 10</code> is higher than that of the defaults in 30/30 seeds of the 24-population scenario, so it also fails rule two. The 5 by 5 grid and <code>min_cells = 15</code> are not higher in any seed of any scenario. <strong>None of the options ships</strong>, and they stay experimental.</p>
+<p>CytoNorm at its defaults is lower than bridgenorm at its defaults in held-out EMD in 29/30 and 29/30 seeds of the 8-population scenarios and in 21/30 of the 24-population one. In RMSE to truth it is lower in 12/30 and 12/30 seeds of the 8-population scenarios and in 0/30 of the 24-population one.</p>
+<p><strong>One irregularity.</strong> We submitted the lockbox with the build recorded in <code>lockbox_settings.csv</code>. Two tasks stopped on the comparator’s own apply-cleanliness check (up to 7 applies per arm), and one of them completed on a rerun. The task for seed 524 in the 24-population calibrated scenario stopped in three full runs; this comes from the job logs, not from the CSVs. Only then, after we had seen the failure and without reading any score, we changed the comparison script: an unclean CytoNorm apply stores NA scores and counts as not lower, and the summary and the report count NA as not lower. We reran that task once under the change. On a development seed, the other 13 arms were <code><a href="https://rdrr.io/r/base/identical.html">identical()</a></code> to a normal run, and the package build did not change. CytoNorm and CytoNorm_anchor therefore have no score for seed 524 in that scenario, while CytoNorm default and all bridgenorm arms have 30 seeds. The accept rule allows no change that depends on the results of the options. This change was triggered by a comparator failure, and we disclose it here.</p>
+<p>Our reading is limited. The authors wrote the simulation, we used one SOM seed, and the scenarios have 8 or 24 populations. We did not tune the options on these seeds, and the test says nothing about real data. A default change would also need the external data of section 8.10.</p>
+</section><section id="scaling-a-virtual-reference-and-all-bridge-wells-on-the-real-data-sets" class="level2"><h2 class="anchored" data-anchor-id="scaling-a-virtual-reference-and-all-bridge-wells-on-the-real-data-sets">8.12 Scaling, a virtual reference and all bridge wells on the real data sets</h2>
+<p>Does it help to scale the markers before bridgenorm, to fit a virtual reference, or to fit on every bridge well? We asked this on two real data sets that we cannot share, called real set 1 and real set 2; the package ships the scores (<code>real_scaling_m1.csv</code>, <code>real_scaling_paired.csv</code>, <code>real_allwells_paired.csv</code>), and <code>tools/real-scaling-tables.R</code> builds them from the saved runs. Each set has three bridge wells of one donor. We held out one well at a time, fitted without it with three SOM seeds (473 to 475) and scored it by M1, the worst batch-pair EMD (median over markers). That gives 9 replicates per arm. We ran every arm once and did not tune any of them.</p>
+<p><strong>Scaling is not needed before bridgenorm.</strong> We tried three per-batch scalings alone and each followed by bridgenorm at its defaults: mean centring, a z-score whose mean and SD are mapped to the anchor’s, and a median and MAD map. The maps were estimated on the fit bridge cells. Used alone, each scaling had a higher M1 than bridgenorm defaults in 9 of 9 replicates in both sets (Fig. 8.13, Table 8.8). Mean centring then bridgenorm gave the same M1 as the defaults in every replicate (the mean difference is 0 in both sets). Bridgenorm already applies the same shift by construction: the fit first shifts the cluster markers by the batch-wide paired shift (<code>R/nodes.R</code>). The M1 values are identical, which we checked in the scores, not cell by cell. The z-score and the median/MAD map, then bridgenorm, were lower than the defaults in 5/9 and 1/9 replicates of real set 1 and in 2/9 and 2/9 of real set 2. Their mean differences were above 0 (from +0.002 to +0.031), so the defaults were lower on average. We keep the defaults and do not scale first.</p>
+<div class="cell">
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure"><p><img src="compare-data/real_scaling.png" class="img-fluid figure-img" style="width:100.0%" alt="Dot plot with lines of M1 for eleven arms in two panels, real set 1 and real set 2. Uncorrected data score highest. Mean centring, z-score and median/MAD alone lie above bridgenorm defaults in every replicate. The three scalings followed by bridgenorm lie on the defaults, mean centring exactly. The two virtual-target arms lie slightly below the defaults on average, and CytoNorm defaults lie above them."></p>
+<figcaption>Figure 8.13: <strong>M1 of the scaling and virtual-target arms on two real data sets.</strong> One line per replicate (held-out well times SOM seed, 9 per arm), the black bar is the mean; the scaling-only arms do not depend on the seed, so their three seeds repeat one value. The y axes differ between the sets. Lower is better.</figcaption></figure>
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Table 8.8: <strong>Arms against bridgenorm defaults.</strong> Replicates, out of 9, in which the arm has a lower M1 than the defaults, and the mean difference in M1 in brackets. A positive difference means a higher M1 than the defaults.</caption>
+<thead><tr class="header">
+<th style="text-align: left;">Arm</th>
+<th style="text-align: left;">Real set 1</th>
+<th style="text-align: left;">Real set 2</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">mean centring</td>
+<td style="text-align: left;">0/9 (+0.733)</td>
+<td style="text-align: left;">0/9 (+1.460)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">z-score</td>
+<td style="text-align: left;">0/9 (+0.236)</td>
+<td style="text-align: left;">0/9 (+0.399)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">median/MAD</td>
+<td style="text-align: left;">0/9 (+0.555)</td>
+<td style="text-align: left;">0/9 (+0.709)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">mean centring, then bridgenorm</td>
+<td style="text-align: left;">0/9 (+0.000)</td>
+<td style="text-align: left;">0/9 (+0.000)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">z-score, then bridgenorm</td>
+<td style="text-align: left;">5/9 (+0.002)</td>
+<td style="text-align: left;">2/9 (+0.013)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">median/MAD, then bridgenorm</td>
+<td style="text-align: left;">1/9 (+0.031)</td>
+<td style="text-align: left;">2/9 (+0.023)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">bridgenorm, virtual target</td>
+<td style="text-align: left;">9/9 (-0.039)</td>
+<td style="text-align: left;">6/9 (-0.021)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">z-score, then virtual target</td>
+<td style="text-align: left;">7/9 (-0.036)</td>
+<td style="text-align: left;">5/9 (-0.028)</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p><strong>A virtual target is exploratory.</strong> <code>bn_fit(target = "virtual")</code> was lower than the defaults in 9/9 replicates of real set 1 (mean difference -0.039) and 6/9 of real set 2 (-0.021). A z-score followed by the virtual target was lower in 7/9 and 5/9. The effect is small and the sets disagree on how often it holds, so we do not recommend it as a default. It still needs the <code>anchor</code> argument, which defines the bridges.</p>
+<p><strong>Use all bridge wells in the final fit.</strong> Holding a well out is for scoring. To estimate how the correction performs on a new well, rotate the held-out well (leave-one-well-out), then fit once on all wells. Scores of that final fit on its own wells are in-sample and optimistic. In our runs the in-sample M1 of bridgenorm defaults was lower than the held-out M1 of the same well and seed in 9/9 and 9/9 replicates (mean difference -0.194 and -0.299); for CytoNorm it was lower in 9/9 and 3/9. The gap mixes optimism with the extra well in the fit, and we cannot separate the two here. The simulation of section 8.9 isolates the number of fit aliquots: one instead of two raised the held-out EMD in 10 of 10 seeds and the error to truth in 10 of 10.</p>
+<p><strong>What these tests do not show.</strong></p>
+<ul>
+<li>They show no paired advantage of scaling or of the virtual target. Scaling alone is worse than the defaults, and scaling then bridgenorm differs from them by a mean of at most 0.031 M1.</li>
+<li>The held-out wells were reused six or more times in earlier rounds, so all real-data scores are optimistic.</li>
+<li>Three wells times three SOM seeds are 9 replicates, not 9 independent wells. The seeds change the SOM only.</li>
+<li>M1 is the worst batch-pair EMD, so one pair decides it. We did not score the biology kept.</li>
+</ul></section><section id="limits-of-the-simulation" class="level2"><h2 class="anchored" data-anchor-id="limits-of-the-simulation">8.13 Limits of the simulation</h2>
+<ul>
+<li>The bridgenorm author wrote the simulation to bridgenorm’s design: one donor in every batch, an anchor without batch effect, and shifts and stretches within populations.</li>
+<li>Held-out bridge EMD suits methods that learn from bridge samples, and cyCombine is scored on cells it was fitted on.</li>
+<li>The defaults were tuned on real held-out wells reused in six or more rounds, so their real-data scores are optimistic.</li>
+<li>Each tool ran with one setting on a shared 8 by 8 grid. Only the longitudinal section also runs CytoNorm at 15 by 15.</li>
+<li>Ten simulation seeds times three SOM seeds give ranges, not confidence intervals.</li>
+<li>cyCombine’s bridge options (<code>ref.batch</code> with <code>anchor</code>) were dropped (section 8.3).</li>
+<li>The longitudinal simulation has four subjects per cohort, one changing marker and consecutive batches.</li>
+<li>The real-data tests of section 8.12 use three wells per data set and one run per arm, and give no paired advantage for scaling or a virtual target.</li>
+</ul></section><section id="faq" class="level2"><h2 class="anchored" data-anchor-id="faq">8.14 FAQ</h2>
+<p><strong>Which tool should I use?</strong> The simulation does not say. It shows a trade-off: CytoNorm leaves the lower held-out bridge EMD, bridgenorm is closer to the simulated truth in many replicates, and cyCombine needs no bridge but loses condition effects unless it is told the condition. Your design decides, and chapter 3 shows how to check it.</p>
+<p><strong>Can I score a tool that I ran myself the same way?</strong> Yes. Pass its corrected table to <code>bn_evaluate()</code> as a named list, as chapter 5 shows. Its binned EMDs do not carry over to the plots of this chapter.</p>
+<p><strong>Should I scale or centre the markers before <code>bn_fit()</code>?</strong> No.&nbsp;Section 8.12 found no gain, and mean centring gave identical M1, because bridgenorm already applies the same shift by construction (the fit shifts the cluster markers by the paired shift).</p>
+<p><strong>Which bridge wells go into the final fit?</strong> All of them. Hold a well out only to score, and rotate it; section 8.12.</p>
+<p><strong>Why does the chapter not run the tools?</strong> The simulation takes long, so the scripts in <code>tools/</code> ran it once.</p>
+<p><strong>Next:</strong> chapter 9 lists the session information and the references.</p>
+
+
+</section></section></main><!-- /main --><script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const a = window.document.createElement('a');
+      a.classList.add('top-right');
+      a.classList.add('quarto-color-scheme-toggle');
+      a.href = "";
+      a.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      a.appendChild(i);
+      window.document.body.appendChild(a);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/mdmanurung\.github\.io\/bridgenorm\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+
+
+
+</body></html>

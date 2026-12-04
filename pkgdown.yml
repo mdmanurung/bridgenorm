@@ -1,0 +1,44 @@
+altdoc: 0.7.3
+pandoc: '3.4'
+pkgdown: 2.1.3
+pkgdown_sha: ~
+last_built: 2026-12-04T11:11:28+0000
+urls:
+  reference: https://mdmanurung.github.io/bridgenorm/man
+  article: https://mdmanurung.github.io/bridgenorm/vignettes
+articles:
+- title: The guide, in chapter order
+  contents:
+  - bridgenorm
+  - check
+  - fit
+  - evaluate
+  - frozen-model
+  - goal-distribution
+  - compare
+  - session
+reference:
+- title: Set up
+  desc: Name the columns of the cell table and hold the tuning settings.
+  contents:
+  - bridgenorm-package
+  - bn_columns
+  - bn_control
+- title: Check
+  desc: Look at bridges, reference cells and bridge noise before the fit.
+  contents: bn_check
+- title: Fit, apply and extend
+  desc: Fit a frozen model, correct cells with it and add late batches.
+  contents:
+  - bn_fit
+  - bn_apply
+  - bn_extend
+- title: Evaluate and explore
+  desc: Score the correction, and try settings on a subsample.
+  contents:
+  - bn_evaluate
+  - bn_explore
+- title: Plots and printing
+  contents:
+  - bridgenorm-autoplot
+  - bridgenorm-print

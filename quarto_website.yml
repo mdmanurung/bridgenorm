@@ -1,0 +1,120 @@
+project:
+  type: website
+  output-dir: ../docs/
+
+website:
+  title: "$ALTDOC_PACKAGE_NAME"
+  site-url: https://mdmanurung.github.io/bridgenorm/
+  repo-url: https://github.com/mdmanurung/bridgenorm
+  navbar:
+    search: true
+    left:
+      - text: Home
+        file: index.md
+      - text: Quick guide
+        file: vignettes/quickstart.Rmd
+      - text: Guide
+        file: vignettes/bridgenorm.Rmd
+      - text: Chapters
+        menu:
+          - text: "1-2 bridgenorm guide"
+            file: vignettes/bridgenorm.Rmd
+          - text: "3 Checking the bridges"
+            file: vignettes/check.Rmd
+          - text: "4 Fitting and applying a correction"
+            file: vignettes/fit.Rmd
+          - text: "5 Evaluating a correction"
+            file: vignettes/evaluate.Rmd
+          - text: "6 Frozen models and late batches"
+            file: vignettes/frozen-model.Rmd
+          - text: "7 Mapping to a goal distribution"
+            file: vignettes/goal-distribution.Rmd
+          - text: "8 Comparison with CytoNorm and cyCombine"
+            file: vignettes/compare.Rmd
+          - text: "9 Session information and references"
+            file: vignettes/session.Rmd
+      # Reference opens bn_fit(), the main function; the sidebar groups the rest by lifecycle stage.
+      - text: Reference
+        file: man/bn_fit.qmd
+      - text: News
+        file: $ALTDOC_NEWS
+    right:
+      - icon: github
+        href: $ALTDOC_PACKAGE_URL_GITHUB
+        aria-label: $ALTDOC_PACKAGE_NAME GitHub
+  sidebar:
+    collapse-level: 1
+    contents:
+      - text: Home
+        file: index.md
+      - section: Guide
+        contents:
+          - text: "bridgenorm in one page"
+            file: vignettes/quickstart.Rmd
+          - text: "1-2 bridgenorm guide"
+            file: vignettes/bridgenorm.Rmd
+          - text: "3 Checking the bridges"
+            file: vignettes/check.Rmd
+          - text: "4 Fitting and applying a correction"
+            file: vignettes/fit.Rmd
+          - text: "5 Evaluating a correction"
+            file: vignettes/evaluate.Rmd
+          - text: "6 Frozen models and late batches"
+            file: vignettes/frozen-model.Rmd
+          - text: "7 Mapping to a goal distribution"
+            file: vignettes/goal-distribution.Rmd
+          - text: "8 Comparison with CytoNorm and cyCombine"
+            file: vignettes/compare.Rmd
+          - text: "9 Session information and references"
+            file: vignettes/session.Rmd
+      - section: "Reference: set up"
+        contents:
+          - text: "bridgenorm-package"
+            file: man/bridgenorm-package.qmd
+          - text: "bn_columns()"
+            file: man/bn_columns.qmd
+          - text: "bn_control()"
+            file: man/bn_control.qmd
+      - section: "Reference: check"
+        contents:
+          - text: "bn_check()"
+            file: man/bn_check.qmd
+      - section: "Reference: fit, apply and extend"
+        contents:
+          - text: "bn_fit()"
+            file: man/bn_fit.qmd
+          - text: "bn_apply()"
+            file: man/bn_apply.qmd
+          - text: "bn_extend()"
+            file: man/bn_extend.qmd
+      - section: "Reference: evaluate and explore"
+        contents:
+          - text: "bn_evaluate()"
+            file: man/bn_evaluate.qmd
+          - text: "bn_explore()"
+            file: man/bn_explore.qmd
+      - section: "Reference: plots and printing"
+        contents:
+          - text: "autoplot() methods"
+            file: man/bridgenorm-autoplot.qmd
+          - text: "print() methods"
+            file: man/bridgenorm-print.qmd
+      - text: News
+        file: $ALTDOC_NEWS
+      - text: Changelog
+        file: $ALTDOC_CHANGELOG
+      - text: License
+        file: $ALTDOC_LICENSE
+      - text: Licence
+        file: $ALTDOC_LICENCE
+      - text: Code of conduct
+        file: $ALTDOC_CODE_OF_CONDUCT
+      - text: Citation
+        file: $ALTDOC_CITATION
+
+format:
+  html:
+    theme:
+      light: cosmo
+      dark: darkly
+    code-link: true

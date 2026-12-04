@@ -25,4 +25,4 @@
 "W2 candidate arms","bridgenorm_A1 = bn_control(meta_clusters = 10), 8x8; bridgenorm_A2 = default control, 5x5; bridgenorm_A3 = bn_control(min_cells = 15, table_min_cells = 50, shift_shrink_k = 100), 8x8"
 "populations (scenario 5)","24"
 "effect (scenario 5)","+0.4 on M05 in population P03"
-"bridgenorm build commit","3b6fafb896dbb190abd58cbb6254b7a2156277d0"
+"bridgenorm build commit","18038d48a22604119bb99c839d9315287fff1e33"

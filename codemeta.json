@@ -3,7 +3,7 @@
   "@type": "SoftwareSourceCode",
   "name": "bridgenorm: Cytometry Batch Correction from Bridge Samples",
   "description": "Estimates technical batch effects in flow cytometry data from bridge samples, reference material from the same donor measured in every batch. Cells are assigned to the nodes of a self-organising map, a paired shift is fitted per batch and node, and each batch's marker quantiles are mapped onto those of an anchor batch within each node, shrinking small nodes toward the batch-wide curve.",
-  "version": "1.1.1",
+  "version": "1.0.0",
   "dateModified": "2026-12-03",
   "license": "https://spdx.org/licenses/MIT",
   "codeRepository": "https://github.com/mdmanurung/bridgenorm",

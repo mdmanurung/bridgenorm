@@ -120,7 +120,7 @@ test_that("default fits equal the result stored from main", {
 
 # Bitwise equality with main, digests included. Floating-point results differ in the last bits across CPUs and
 # BLAS libraries, so this runs only on the machine that made the fixture. It passed on the build cluster (toy
-# default digest 98e5e81de902ed05d04c3c55a3590d66 for 1.1.1, R 4.5.1; the digest holds the package version). Rerun with: BN_PIN_BITWISE=1 Rscript -e
+# default digest a182583051acc448fe453052f3b06570 for 1.0.0, R 4.5.1; the digest holds the package version). Rerun with: BN_PIN_BITWISE=1 Rscript -e
 # 'testthat::test_file("tests/testthat/test-optin-options.R")'
 test_that("default fits equal the result stored from main, bitwise and by digest", {
   skip_if(
@@ -140,7 +140,7 @@ test_that("default fits equal the result stored from main, bitwise and by digest
     expect_identical(canon(m), canon(ref[[nm]]$model))
     expect_identical(capture.output(print(m)), ref[[nm]]$print)
   }
-  expect_identical(fits$toy$model$digest, "98e5e81de902ed05d04c3c55a3590d66")
+  expect_identical(fits$toy$model$digest, "a182583051acc448fe453052f3b06570")
 })
 
 test_that("bn_control has the opt-in settings off by default", {

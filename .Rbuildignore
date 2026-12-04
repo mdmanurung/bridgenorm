@@ -2,7 +2,6 @@
 ^README\.Rmd$
 ^plans$
 ^experiments$
-^HANDOFF\.md$
 ^docs$
 ^altdoc$
 ^_quarto$

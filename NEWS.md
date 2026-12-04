@@ -1,63 +1,3 @@
-# bridgenorm 1.1.1
-
-This release changes no code. Model digests differ from 1.1.0 only because the package version is stored in them; corrected values of default fits are unchanged.
-
-## Documentation
-
-* New section 8.12 of the compare article reports three tests on two real data sets: scaling before bridgenorm gives no gain (mean centring then bridgenorm gives identical M1, because the fit already applies the same shift to the cluster markers), `target = "virtual"` has a small effect that stays exploratory, and the final model should use all bridge wells while a rotated held-out well scores it. The article lists what the tests do not show. The Limits and FAQ sections are now 8.13 and 8.14.
-* Short notes in chapters 4, 5 and 7, two rows in the common questions of "bridgenorm in one page" and two lines in the README repeat the three findings.
-* `tools/real-scaling-tables.R` builds the public scores and the figure of section 8.12.
-
-# bridgenorm 1.1.0
-
-This release adds opt-in options and the benchmarks and tools around them. The API grows by three arguments of `bn_control()`. The defaults, the corrected values of default fits and the 8 exports do not change.
-
-## What is new
-
-### Opt-in options (experimental)
-
-Three new settings of `bn_control()` are opt-in and experimental until they are validated on public data. Fits without them give the same corrected values as 1.0.0, and a test pins that against a stored result.
-
-* `meta_clusters` groups the nodes of the SOM into metaclusters by average-linkage clustering of the codebook vectors (one plain hclust, not the consensus clustering of FlowSOM), and fits the node shifts and quantile tables per metacluster. Cells keep their nearest node. Default `NULL` (off). `bn_apply()` and `bn_extend()` use the stored labels.
-* `shift_shrink_k` pulls each node shift toward the batch's global shift with weight `n / (n + shift_shrink_k)` on the node's own shift. Default `NULL` (off). It needs one population. It acts at fit time: node shifts that `bn_apply()` estimates later for a new batch are not shrunk.
-* `table_min_cells` sets the gate of the quantile tables apart from `min_cells`, which keeps the gate of the shifts and of the donor rule. Default `NULL` (tables use `min_cells`). With `min_cells = 15`, `table_min_cells = 50` and `shift_shrink_k = 100`, small aliquots and nodes feed shrunk shifts, and tables still need 50 cells.
-* A model fitted with any of them has the schema tag `bn_node_quantile_model/5` (and `bn_node_model/5` for its passes), so an older bridgenorm refuses to read it. Models without them keep `/4` and stay readable.
-
-### Benchmarks, tests and tools
-
-* Scale and memory benchmark (`tools/bench-scale.sh`, `tools/bench-memory.R`): see section 8.7.1 of the compare article.
-* A mass-cytometry smoke test (`tools/mass-check.R`, section 8.8).
-* A sensitivity study of the bridge design, with the documented minimum of 2,500 bridge cells per fit aliquot (section 8.9, `tools/sim-sensitivity.R`).
-* Tools for the simulation benchmark: `tools/sim-compare.R`, `tools/sim-longitudinal.R`, `tools/sim-samusik24.R` and the lockbox scripts `tools/sim-lockbox.sh` and `tools/sim-lockbox-report.R`.
-* External evaluation tooling on a public spectral data set: `tools/ext-spectral-prep.R` and `tools/ext-spectral-eval.R`.
-
-### Documentation
-
-* "bridgenorm in one page" explains the input table and ships the toy data as `inst/extdata/bn-toy.csv`. The guide is shorter.
-
-## What did not change
-
-* No default changed. The defaults of `bn_control()` are the same, and every new argument is `NULL`.
-* Corrected values of default fits are identical to 1.0.0. The default-fit fixture was remade under 1.1.0, and its corrected values equal the 1.0.0 values, as checked. Only the version string and the digest differ.
-* The package still has 8 exports.
-* Model digests include the package version. A 1.1.0 digest therefore differs from a 1.0.0 digest of the same fit for that reason only, and the corrected values are unchanged. A model saved by 1.0.0 still loads, passes its digest check and gives the same corrected values with `bn_apply()`.
-
-## Limits
-
-* In simulations, CytoNorm has a lower held-out bridge EMD at its defaults.
-* Each real data set has one bridge donor.
-* Two of the real data sets are private, so their results cannot be checked outside the project.
-* Mass cytometry is only smoke-tested.
-* At 1 million and 5 million cells, bridgenorm needs 2.3 to 3.4 times the memory of CytoNorm.
-* The opt-in options have no accepted evidence yet.
-
-## Evidence for the opt-in options
-
-* Lockbox: the three options (`meta_clusters = 10`, a 5 by 5 grid, and `min_cells = 15` with `table_min_cells = 50` and `shift_shrink_k = 100`) were tested on 30 fresh simulation seeds in five scenarios against a pre-registered accept rule. The rule needs a lower held-out EMD than the defaults in every seed of both calibrated 8-population scenarios, and no seed with a higher error to truth in any scenario. No option met it, so all three stay experimental and no default changed. The held-out EMD is identical in the two calibrated 8-population scenarios, so their counts are one result shown twice. Seeds with a lower held-out EMD than the defaults in those scenarios: `meta_clusters = 10` 29/30 and 29/30; 5 by 5 grid 28/30 and 28/30; `min_cells = 15` combination 15/30 and 15/30. `meta_clusters = 10` also had a higher error to truth than the defaults in 30/30 seeds of the 24-population scenario.
-* External evaluation: on a public Cytek spectral set (Zenodo 10.5281/zenodo.15388817; 18 batches, four controls; four-fold control rotation, run once) bridgenorm defaults had a lower held-out EMD than uncorrected data in 135/204 batch-pair comparisons (8/12 fold-control means). CytoNorm at its defaults was lower than bridgenorm in 121/204 (7/12). No option was lower than the defaults in every replicate. Limits: controls only, the record does not state the donor lot, one control is the sole bridge in each fold, and stimulation differs between the controls (tcu1 and tcu2 unstimulated, tcs3 and tcs4 stimulated for 7 days with stimulating beads), so a bridge of one state is scored partly on controls of the other.
-* The compare article reports the sensitivity study (section 8.9), the external evaluation (8.10) and the lockbox test (8.11).
-* A draft of a methods article is in `paper/`. It is not part of the built package.
-
 # bridgenorm 1.0.0
 
 First release. bridgenorm corrects cytometry batch effects with bridge samples. Eight functions follow one lifecycle: set up, check, fit, apply, extend, evaluate, explore.
@@ -74,11 +14,31 @@ First release. bridgenorm corrects cytometry batch effects with bridge samples. 
 * `bn_explore()` opens a Shiny app that refits on a subsample and shows the check, coverage, EMD and variance plots, with the `bn_control()` call to copy.
 * `autoplot()` methods for `bn_check`, `bn_result` and `bn_evaluation` draw ggplot2 plots. ggplot2, shiny and bslib are suggested packages.
 
+## Opt-in options (experimental)
+
+Three settings of `bn_control()` are opt-in and experimental until they are validated on public data. Fits without them are unchanged, and a test pins that against a stored result.
+
+* `meta_clusters` groups the nodes of the SOM into metaclusters by average-linkage clustering of the codebook vectors (one plain hclust, not the consensus clustering of FlowSOM), and fits the node shifts and quantile tables per metacluster. Cells keep their nearest node. Default `NULL` (off). `bn_apply()` and `bn_extend()` use the stored labels.
+* `shift_shrink_k` pulls each node shift toward the batch's global shift with weight `n / (n + shift_shrink_k)` on the node's own shift. Default `NULL` (off). It needs one population. It acts at fit time: node shifts that `bn_apply()` estimates later for a new batch are not shrunk.
+* `table_min_cells` sets the gate of the quantile tables apart from `min_cells`, which keeps the gate of the shifts and of the donor rule. Default `NULL` (tables use `min_cells`). With `min_cells = 15`, `table_min_cells = 50` and `shift_shrink_k = 100`, small aliquots and nodes feed shrunk shifts, and tables still need 50 cells.
+* A model fitted with any of them has the schema tag `bn_node_quantile_model/5` (and `bn_node_model/5` for its passes), so an older bridgenorm refuses to read it. Models without them keep `/4` and stay readable.
+
 ## Documentation
 
 * The articles form one numbered guide in nine chapters: the guide itself (introduction and quick start), Checking the bridges, Fitting and applying a correction, Evaluating a correction, Frozen models and late batches, Mapping to a goal distribution, Comparison with CytoNorm and cyCombine, and Session information and references. Each chapter opens with what you will learn.
 * "bridgenorm in one page" runs the whole workflow on a toy data set and explains the input table, with the messages for common table errors and a recipe to build the table from FCS files. The toy data ship as `inst/extdata/bn-toy.csv`.
 * The compare article states the measured trade-off. On simulated data CytoNorm leaves a lower held-out bridge EMD in most replicates, and bridgenorm is closer to the simulated truth in 15 to 21 of 30.
+* New section 8.12 of the compare article reports three tests on two real data sets: scaling before bridgenorm gives no gain (mean centring then bridgenorm gives identical M1, because the fit already applies the same shift to the cluster markers), `target = "virtual"` has a small effect that stays exploratory, and the final model should use all bridge wells while a rotated held-out well scores it. The article lists what the tests do not show. The Limits and FAQ sections are now 8.13 and 8.14.
+* Short notes in chapters 4, 5 and 7, two rows in the common questions of "bridgenorm in one page" and two lines in the README repeat the three findings.
+* `tools/real-scaling-tables.R` builds the public scores and the figure of section 8.12.
+
+## Benchmarks, tests and tools
+
+* Scale and memory benchmark (`tools/bench-scale.sh`, `tools/bench-memory.R`): see section 8.7.1 of the compare article.
+* A mass-cytometry smoke test (`tools/mass-check.R`, section 8.8).
+* A sensitivity study of the bridge design, with the documented minimum of 2,500 bridge cells per fit aliquot (section 8.9, `tools/sim-sensitivity.R`).
+* Tools for the simulation benchmark: `tools/sim-compare.R`, `tools/sim-longitudinal.R`, `tools/sim-samusik24.R` and the lockbox scripts `tools/sim-lockbox.sh` and `tools/sim-lockbox-report.R`.
+* External evaluation tooling on a public spectral data set: `tools/ext-spectral-prep.R` and `tools/ext-spectral-eval.R`.
 
 ## Speed
 
@@ -87,3 +47,19 @@ First release. bridgenorm corrects cytometry batch effects with bridge samples. 
 ## Fixes
 
 * `bn_apply()` on a table with zero rows returns the table unchanged, with empty `actions` and no nodes.
+
+## Limits
+
+* In simulations, CytoNorm has a lower held-out bridge EMD at its defaults.
+* Each real data set has one bridge donor.
+* Two of the real data sets are private, so their results cannot be checked outside the project.
+* Mass cytometry is only smoke-tested.
+* At 1 million and 5 million cells, bridgenorm needs 2.3 to 3.4 times the memory of CytoNorm.
+* The opt-in options have no accepted evidence yet.
+
+## Evidence for the opt-in options
+
+* Lockbox: the three options (`meta_clusters = 10`, a 5 by 5 grid, and `min_cells = 15` with `table_min_cells = 50` and `shift_shrink_k = 100`) were tested on 30 fresh simulation seeds in five scenarios against a pre-registered accept rule. The rule needs a lower held-out EMD than the defaults in every seed of both calibrated 8-population scenarios, and no seed with a higher error to truth in any scenario. No option met it, so all three stay experimental and no default changed. The held-out EMD is identical in the two calibrated 8-population scenarios, so their counts are one result shown twice. Seeds with a lower held-out EMD than the defaults in those scenarios: `meta_clusters = 10` 29/30 and 29/30; 5 by 5 grid 28/30 and 28/30; `min_cells = 15` combination 15/30 and 15/30. `meta_clusters = 10` also had a higher error to truth than the defaults in 30/30 seeds of the 24-population scenario.
+* External evaluation: on a public Cytek spectral set (Zenodo 10.5281/zenodo.15388817; 18 batches, four controls; four-fold control rotation, run once) bridgenorm defaults had a lower held-out EMD than uncorrected data in 135/204 batch-pair comparisons (8/12 fold-control means). CytoNorm at its defaults was lower than bridgenorm in 121/204 (7/12). No option was lower than the defaults in every replicate. Limits: controls only, the record does not state the donor lot, one control is the sole bridge in each fold, and stimulation differs between the controls (tcu1 and tcu2 unstimulated, tcs3 and tcs4 stimulated for 7 days with stimulating beads), so a bridge of one state is scored partly on controls of the other.
+* The compare article reports the sensitivity study (section 8.9), the external evaluation (8.10) and the lockbox test (8.11).
+* A draft of a methods article is in `paper/`. It is not part of the built package.

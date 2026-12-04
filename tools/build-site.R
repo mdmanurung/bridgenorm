@@ -12,7 +12,6 @@
 # (CD followed by digits), and decision ids of the private log. Extra private terms (data-set names, ID
 # formats) live in an untracked file so this script does not publish them.
 PRIVATE <- c(
-  "HANDOFF",
   "experiments/",
   "plans/",
   "/exports/",
@@ -42,16 +41,16 @@ SELF <- "build-site.R"
 # stay listed here; any other commit with a hit fails the scan.
 # The last three messages name internal decision ids only (they removed or mention such ids), no private names.
 LOG_ACCEPTED <- c(
-  "30ab3779b2f4fe499bc3c17d69129e8d10a387e0",
-  "a4dab8e4233eefb6e1ce1216f8be0fe910bbf8f7",
-  "0605d89bf4ce4a2e5b215614d883df64a50daa49",
-  "09bdf2982e1a2385c8afc2efd77dab39a3b6ebd4",
-  "0ec6f96b8be930e8abeb640ce39f12e06780855b",
-  "501ff16476e2674adc246278dae296e61eed2415",
-  "292191d58064b1fde3d243c843c8e11cd9a0085d",
-  "ef0abc5966da2cb0b1eaef8d13d3463b7f7e40b1",
-  "3880deb192c85ec55955750e350260c0be03a2a3",
-  "c75f43a9d1a742c10858c853e42a91324df807f8"
+  "dba429644a8d0533ebb8208b98e5175d0416e044",
+  "2c0c1643f558209be7005af0ddb815c71fddef7b",
+  "a806c541dbe1c5cdb5ca91114be5d150b8b1fe80",
+  "95d91ebbdb400ccded6ef4358c6fc8e0c1d66550",
+  "9f73599f506cea162e44f70f3cb289b4091fa316",
+  "94de41e9b381ff6d838a14838986913cf568a794",
+  "b0c849e8e58181540cd8981533e176836730bb84",
+  "6bbf5c2f5c05b1ede4ceaee5fddb73901aec948b",
+  "1c538ab6b1d35373bee00bc61bb5362a039678bf",
+  "3df2e819df7a2c89ede614d27e0c707f604dc74e"
 )
 
 # Build ------------------------------------------------------------------------

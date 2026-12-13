@@ -45,6 +45,30 @@
       call. = FALSE
     )
   }
+  # x[[name]] reads only the first column of a repeated name, so the second would pass through uncorrected.
+  repeated <- intersect(names(x)[duplicated(names(x))], c(markers, meta))
+  if (length(repeated) > 0) {
+    stop(
+      "Column name(s) used more than once in 'x': ",
+      paste(repeated, collapse = ", "),
+      ".",
+      call. = FALSE
+    )
+  }
+  # "NA" written as text would turn study cells into one shared bridge donor.
+  if (!fitted) {
+    ref <- as.character(x[[cols$reference]])
+    placeholder <- unique(ref[toupper(trimws(ref)) %in% c("NA", "N/A", "NONE")])
+    if (length(placeholder) > 0) {
+      stop(
+        sprintf(
+          "The reference id column holds the text %s. Use a real missing value (NA) for cells that are not references.",
+          paste0('"', placeholder, '"', collapse = ", ")
+        ),
+        call. = FALSE
+      )
+    }
+  }
   ids <- as.character(x[[cols$sample]])
   if (anyNA(ids)) {
     stop(
@@ -216,6 +240,19 @@ bn_control <- function(
   shift_shrink_k = NULL,
   table_min_cells = NULL
 ) {
+  .bn_check_control(
+    min_cells,
+    unbridged,
+    train_cells,
+    rlen,
+    fallback,
+    quantile_probs,
+    shrink_k,
+    shrink_target
+  )
+  .bn_check_meta_clusters(meta_clusters)
+  .bn_check_shift_shrink_k(shift_shrink_k)
+  .bn_check_table_min_cells(table_min_cells)
   ctl <- list(
     min_cells = min_cells,
     unbridged = unbridged,
@@ -606,6 +643,16 @@ bn_apply <- function(model, x, unsupported = "abstain") {
     )
     return(.bn_empty_result(model, x))
   }
+  # A node-quantile model keeps its batches in the global paired model of pass 1.
+  known <- if (inherits(model, "bn_node_quantile_model")) {
+    model$pass1$global_paired$known_batches
+  } else {
+    model$known_batches
+  }
+  unknown <- setdiff(
+    sort(unique(inp$samples$batch), method = "radix"),
+    known
+  )
   res <- .bn_apply(
     model,
     x,
@@ -615,6 +662,17 @@ bn_apply <- function(model, x, unsupported = "abstain") {
     unsupported,
     inp$sample_ids
   )
+  .bn_warn_linear(x, model$markers)
+  # A misspelt label looks like a late batch, so name every batch the model has not seen.
+  if (length(unknown) > 0) {
+    message(
+      "bn_apply(): batch(es) not in the model: ",
+      paste(unknown, collapse = ", "),
+      " (model batches: ",
+      paste(known, collapse = ", "),
+      "). They get node or global shifts from their own bridge cells, or stay raw without them; they get no quantile maps. Check the spelling."
+    )
+  }
   # Say once which batches were left entirely raw: actions and print() alone are easy to miss.
   raw <- tapply(res$actions$action == "abstain", res$actions$batch, all)
   raw <- names(raw)[raw]
@@ -819,9 +877,16 @@ bn_check <- function(
       sample_ids = inp$sample_ids
     )
   }
+  bridges <- .bn_bridges(inp$samples, anchor)
+  bridges$bridged_after_min_cells <- .bn_check_bridges_min_cells(
+    inp,
+    bridges$batch,
+    anchor,
+    control$min_cells
+  )
   structure(
     list(
-      bridges = .bn_bridges(inp$samples, anchor),
+      bridges = bridges,
       cells = .bn_reference_cells(inp$samples, inp$sample_ids, control),
       noise = noise
     ),
@@ -864,6 +929,27 @@ bn_check <- function(
   )
 }
 
+# The fit drops reference summaries below min_cells before it looks for bridges; say which batches stay bridged.
+.bn_check_bridges_min_cells <- function(inp, batches, anchor, min_cells) {
+  m <- match(inp$sample_ids, inp$samples$sample_id)
+  per_cell <- inp$samples[m, , drop = FALSE]
+  per_cell$population <- as.character(inp$population)
+  summ <- per_cell[!is.na(per_cell$reference_id), , drop = FALSE] |>
+    dplyr::count(dplyr::across(dplyr::any_of(c(
+      "batch",
+      "reference_id",
+      "aliquot",
+      "population"
+    ))))
+  summ <- summ[summ$n >= min_cells, , drop = FALSE]
+  after <- .bn_bridges_after_min_cells(
+    c(anchor, batches),
+    summ,
+    anchor
+  )
+  after$bridged[match(batches, after$batch)]
+}
+
 # One row per reference sample: its batch, reference id, aliquot, cell count and whether it reaches min_cells.
 .bn_reference_cells <- function(samples, sample_ids, control) {
   n_cells <- table(factor(sample_ids, levels = samples$sample_id))
@@ -901,6 +987,16 @@ print.bn_check <- function(x, ...) {
     sum(!x$cells$meets_min_cells),
     "below min_cells\n"
   )
+  lost <- x$bridges$batch[
+    x$bridges$bridged & !x$bridges$bridged_after_min_cells
+  ]
+  if (length(lost) > 0) {
+    cat(
+      "Bridged only by samples below min_cells, so the fit treats them as unbridged:",
+      paste(lost, collapse = ", "),
+      "\n"
+    )
+  }
   print(x$bridges, ...)
   if (!is.null(x$noise)) {
     cat("\n$noise:\n")

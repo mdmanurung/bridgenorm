@@ -9,6 +9,20 @@
 # Returns component (the terms, "shared", "residual") and percent, with n_features (the usable features) attached.
 .bn_variance <- function(mat, data) {
   terms <- names(data)
+  # A number that differs in every sample becomes one level per sample and absorbs all the variance.
+  saturating <- terms[vapply(
+    data,
+    function(v) is.numeric(v) && length(v) > 2 && !anyDuplicated(v),
+    logical(1)
+  )]
+  if (length(saturating) > 0) {
+    warning(
+      "Numeric covariate(s) ",
+      paste(saturating, collapse = ", "),
+      " differ in every sample and are treated as factors, so their variance share means nothing. Cut them into groups first.",
+      call. = FALSE
+    )
+  }
   data[] <- lapply(data, function(v) {
     v <- as.character(v)
     factor(v, levels = sort(unique(v), method = "radix"))

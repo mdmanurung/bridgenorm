@@ -41,27 +41,8 @@
     cluster_markers = missing(cluster_markers),
     seed = missing(seed)
   ))
-  if (
-    !is.numeric(quantile_probs) ||
-      length(quantile_probs) < 2 ||
-      any(!is.finite(quantile_probs)) ||
-      any(quantile_probs <= 0 | quantile_probs >= 1) ||
-      any(diff(quantile_probs) <= 0)
-  ) {
-    stop(
-      "'quantile_probs' must be at least two increasing probabilities in (0, 1).",
-      call. = FALSE
-    )
-  }
-  if (
-    !identical(shrink_k, "eb") &&
-      (!is.numeric(shrink_k) ||
-        length(shrink_k) != 1 ||
-        !is.finite(shrink_k) ||
-        shrink_k < 0)
-  ) {
-    stop("'shrink_k' must be one finite number >= 0, or \"eb\".", call. = FALSE)
-  }
+  .bn_check_quantile_probs(quantile_probs)
+  .bn_check_shrink_k(shrink_k)
   .bn_check_meta_clusters(meta_clusters)
   .bn_check_shift_shrink_k(shift_shrink_k)
   .bn_check_table_min_cells(table_min_cells)
@@ -632,6 +613,10 @@ print.bn_node_quantile_model <- function(x, ...) {
   quantile_probs,
   floor = 300
 ) {
+  # No (batch, node) table to shrink: nothing to estimate from.
+  if (length(todo) == 0) {
+    return(stats::setNames(rep(floor, ncol(x1m)), colnames(x1m)))
+  }
   mid <- which.min(abs(quantile_probs - 0.5))
   s2 <- t(vapply(
     groups,

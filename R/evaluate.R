@@ -246,6 +246,11 @@ bn_evaluate <- function(
       meta <- unlist(cols, use.names = FALSE)
       is_num <- vapply(x, is.numeric, logical(1))
       markers <- setdiff(names(x)[is_num], meta)
+      message(
+        "bn_evaluate(): no 'markers' given, so every numeric column is scored: ",
+        paste(markers, collapse = ", "),
+        "."
+      )
     }
     arms <- c(list(uncorrected = x), result)
   }
@@ -487,6 +492,16 @@ bn_evaluate <- function(
 
 # M1 per arm and reference id, then the median over reference ids per arm.
 .bn_m1_table <- function(emd) {
+  # M1 takes the largest finite EMD, so an arm with missing values drops its pairs and can look better.
+  lost <- unique(emd$arm[is.na(emd$emd)])
+  if (length(lost) > 0) {
+    warning(
+      "Arm(s) ",
+      paste(lost, collapse = ", "),
+      " have batch pairs with no EMD (missing or non-finite values). M1 leaves those pairs out, so do not compare it across arms.",
+      call. = FALSE
+    )
+  }
   keys <- unique(emd[c("arm", "reference_id")])
   per_ref <- dplyr::bind_cols(
     keys,
@@ -581,7 +596,21 @@ bn_evaluate <- function(
   )
   held_cells <- x[held, , drop = FALSE]
   held_cells[[cols$reference]] <- NA_character_
-  corrected <- suppressMessages(bn_apply(refit, held_cells))$x
+  applied <- suppressMessages(bn_apply(refit, held_cells))
+  corrected <- applied$x
+  raw <- tapply(
+    applied$actions$action == "abstain",
+    applied$actions$batch,
+    all
+  )
+  if (any(raw)) {
+    warning(
+      "holdout: the refit left batch(es) ",
+      paste(names(raw)[raw], collapse = ", "),
+      " uncorrected, because no bridge is left there. m1_refit includes their raw cells.",
+      call. = FALSE
+    )
+  }
   held_ref <- ref[held]
   batch <- as.character(held_cells[[cols$batch]])
   emd <- dplyr::bind_rows(

@@ -655,21 +655,22 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span><span class="va">chk</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_check.html">bn_check</a></span><span class="op">(</span><span class="va">cells</span>, anchor <span class="op">=</span> <span class="st">"b1"</span>, markers <span class="op">=</span> <span class="st">"M"</span>, columns <span class="op">=</span> <span class="va">cols</span><span class="op">)</span></span>
 <span><span class="va">chk</span></span>
 <span><span class="co">#&gt; &lt;bn_check&gt; 3 non-anchor batch(es), 1 unbridged; 8 reference sample(s), 1 below min_cells</span></span>
-<span><span class="co">#&gt; # A tibble: 3 × 4</span></span>
-<span><span class="co">#&gt;   batch n_shared_with_anchor shared_ids bridged</span></span>
-<span><span class="co">#&gt;   &lt;chr&gt;                &lt;int&gt; &lt;chr&gt;      &lt;lgl&gt;  </span></span>
-<span><span class="co">#&gt; 1 b2                       1 "donor1"   TRUE   </span></span>
-<span><span class="co">#&gt; 2 b3                       0 ""         FALSE  </span></span>
-<span><span class="co">#&gt; 3 b4                       1 "donor1"   TRUE   </span></span>
+<span><span class="co">#&gt; # A tibble: 3 × 5</span></span>
+<span><span class="co">#&gt;   batch n_shared_with_anchor shared_ids bridged bridged_after_min_cells</span></span>
+<span><span class="co">#&gt;   &lt;chr&gt;                &lt;int&gt; &lt;chr&gt;      &lt;lgl&gt;   &lt;lgl&gt;                  </span></span>
+<span><span class="co">#&gt; 1 b2                       1 "donor1"   TRUE    TRUE                   </span></span>
+<span><span class="co">#&gt; 2 b3                       0 ""         FALSE   FALSE                  </span></span>
+<span><span class="co">#&gt; 3 b4                       1 "donor1"   TRUE    TRUE                   </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; $noise:</span></span>
-<span><span class="co">#&gt; # A tibble: 4 × 8</span></span>
-<span><span class="co">#&gt;   batch population marker n_references n_aliquots replicate_sd cell_sd  loo_z</span></span>
-<span><span class="co">#&gt;   &lt;chr&gt; &lt;chr&gt;      &lt;chr&gt;         &lt;int&gt;      &lt;int&gt;        &lt;dbl&gt;   &lt;dbl&gt;  &lt;dbl&gt;</span></span>
-<span><span class="co">#&gt; 1 b1    all        M                 1          2      0.0150    0.290 -1.20 </span></span>
-<span><span class="co">#&gt; 2 b2    all        M                 1          1     NA         0.291  4.78 </span></span>
-<span><span class="co">#&gt; 3 b3    all        M                 1          2      0.00748   0.291 NA    </span></span>
-<span><span class="co">#&gt; 4 b4    all        M                 1          2      0.0251    0.309 -0.342</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span><span class="co">#&gt; # A tibble: 4 × 9</span></span>
+<span><span class="co">#&gt;   batch population marker n_references n_aliquots replicate_sd cell_sd</span></span>
+<span><span class="co">#&gt;   &lt;chr&gt; &lt;chr&gt;      &lt;chr&gt;         &lt;int&gt;      &lt;int&gt;        &lt;dbl&gt;   &lt;dbl&gt;</span></span>
+<span><span class="co">#&gt; 1 b1    all        M                 1          2      0.0150    0.290</span></span>
+<span><span class="co">#&gt; 2 b2    all        M                 1          1     NA         0.291</span></span>
+<span><span class="co">#&gt; 3 b3    all        M                 1          2      0.00748   0.291</span></span>
+<span><span class="co">#&gt; 4 b4    all        M                 1          2      0.0251    0.309</span></span>
+<span><span class="co">#&gt; # ℹ 2 more variables: loo_n_batches &lt;int&gt;, loo_z &lt;dbl&gt;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>The output holds three tables. <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html">autoplot()</a></code> draws each with <code>type = "bridges"</code>, <code>"cells"</code> or <code>"noise"</code>.</p>
 </section><section id="bridges" class="level3"><h3 class="anchored" data-anchor-id="bridges">3.2.2 Bridges</h3>
@@ -685,7 +686,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <p>In Figure 3.1, b3 has no tile in the anchor’s donor row, so it is not bridged. No setting can repair this afterwards.</p>
 </section><section id="cells" class="level3"><h3 class="anchored" data-anchor-id="cells">3.2.3 Cells</h3>
-<p><code>chk$cells</code> has one row per reference sample. The column <code>meets_min_cells</code> says whether the sample reaches <code>min_cells</code> (50 by default, set in <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_control.html">bn_control()</a></code>). <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_fit.html">bn_fit()</a></code> leaves smaller samples out, so a batch shown as bridged here can be unbridged in the fit (section 3.3).</p>
+<p><code>chk$cells</code> has one row per reference sample. The column <code>meets_min_cells</code> says whether the sample reaches <code>min_cells</code> (50 by default, set in <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_control.html">bn_control()</a></code>). <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_fit.html">bn_fit()</a></code> leaves smaller samples out, so a batch shown as <code>bridged</code> here can be unbridged in the fit. The column <code>bridged_after_min_cells</code> of <code>chk$bridges</code> shows what the fit keeps (section 3.3). Plan for at least 2,500 bridge cells per fit aliquot; this minimum comes from one simulation (section 8.9).</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">chk</span><span class="op">$</span><span class="va">cells</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="op">!</span><span class="va">meets_min_cells</span><span class="op">)</span></span>
@@ -706,13 +707,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p><code>chk$noise</code> has one row per batch, population and marker. It uses only samples that meet <code>min_cells</code>.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">chk</span><span class="op">$</span><span class="va">noise</span></span>
-<span><span class="co">#&gt; # A tibble: 4 × 8</span></span>
-<span><span class="co">#&gt;   batch population marker n_references n_aliquots replicate_sd cell_sd  loo_z</span></span>
-<span><span class="co">#&gt;   &lt;chr&gt; &lt;chr&gt;      &lt;chr&gt;         &lt;int&gt;      &lt;int&gt;        &lt;dbl&gt;   &lt;dbl&gt;  &lt;dbl&gt;</span></span>
-<span><span class="co">#&gt; 1 b1    all        M                 1          2      0.0150    0.290 -1.20 </span></span>
-<span><span class="co">#&gt; 2 b2    all        M                 1          1     NA         0.291  4.78 </span></span>
-<span><span class="co">#&gt; 3 b3    all        M                 1          2      0.00748   0.291 NA    </span></span>
-<span><span class="co">#&gt; 4 b4    all        M                 1          2      0.0251    0.309 -0.342</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span><span class="co">#&gt; # A tibble: 4 × 9</span></span>
+<span><span class="co">#&gt;   batch population marker n_references n_aliquots replicate_sd cell_sd</span></span>
+<span><span class="co">#&gt;   &lt;chr&gt; &lt;chr&gt;      &lt;chr&gt;         &lt;int&gt;      &lt;int&gt;        &lt;dbl&gt;   &lt;dbl&gt;</span></span>
+<span><span class="co">#&gt; 1 b1    all        M                 1          2      0.0150    0.290</span></span>
+<span><span class="co">#&gt; 2 b2    all        M                 1          1     NA         0.291</span></span>
+<span><span class="co">#&gt; 3 b3    all        M                 1          2      0.00748   0.291</span></span>
+<span><span class="co">#&gt; 4 b4    all        M                 1          2      0.0251    0.309</span></span>
+<span><span class="co">#&gt; # ℹ 2 more variables: loo_n_batches &lt;int&gt;, loo_z &lt;dbl&gt;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>The columns are:</p>
 <ul>
@@ -798,11 +800,11 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">too_small</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="va">synthetic</span>, <span class="va">case</span> <span class="op">==</span> <span class="st">"too_small"</span><span class="op">)</span></span>
 <span><span class="va">small_chk</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_check.html">bn_check</a></span><span class="op">(</span><span class="va">too_small</span>, anchor <span class="op">=</span> <span class="st">"b1"</span>, markers <span class="op">=</span> <span class="st">"M"</span>, columns <span class="op">=</span> <span class="va">cols</span><span class="op">)</span></span>
 <span><span class="va">small_chk</span><span class="op">$</span><span class="va">bridges</span></span>
-<span><span class="co">#&gt; # A tibble: 2 × 4</span></span>
-<span><span class="co">#&gt;   batch n_shared_with_anchor shared_ids bridged</span></span>
-<span><span class="co">#&gt;   &lt;chr&gt;                &lt;int&gt; &lt;chr&gt;      &lt;lgl&gt;  </span></span>
-<span><span class="co">#&gt; 1 b2                       1 donor1     TRUE   </span></span>
-<span><span class="co">#&gt; 2 b3                       1 donor1     TRUE</span></span>
+<span><span class="co">#&gt; # A tibble: 2 × 5</span></span>
+<span><span class="co">#&gt;   batch n_shared_with_anchor shared_ids bridged bridged_after_min_cells</span></span>
+<span><span class="co">#&gt;   &lt;chr&gt;                &lt;int&gt; &lt;chr&gt;      &lt;lgl&gt;   &lt;lgl&gt;                  </span></span>
+<span><span class="co">#&gt; 1 b2                       1 donor1     TRUE    FALSE                  </span></span>
+<span><span class="co">#&gt; 2 b3                       1 donor1     TRUE    TRUE</span></span>
 <span><span class="va">small_chk</span><span class="op">$</span><span class="va">cells</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html">select</a></span><span class="op">(</span><span class="va">batch</span>, <span class="va">reference_id</span>, <span class="va">aliquot</span>, <span class="va">n_cells</span>, <span class="va">meets_min_cells</span><span class="op">)</span></span>
 <span><span class="co">#&gt; # A tibble: 5 × 5</span></span>
@@ -839,11 +841,11 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">other_donor</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="va">synthetic</span>, <span class="va">case</span> <span class="op">==</span> <span class="st">"other_donor"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_check.html">bn_check</a></span><span class="op">(</span><span class="va">other_donor</span>, anchor <span class="op">=</span> <span class="st">"b1"</span>, markers <span class="op">=</span> <span class="st">"M"</span>, columns <span class="op">=</span> <span class="va">cols</span><span class="op">)</span><span class="op">$</span><span class="va">bridges</span></span>
-<span><span class="co">#&gt; # A tibble: 2 × 4</span></span>
-<span><span class="co">#&gt;   batch n_shared_with_anchor shared_ids bridged</span></span>
-<span><span class="co">#&gt;   &lt;chr&gt;                &lt;int&gt; &lt;chr&gt;      &lt;lgl&gt;  </span></span>
-<span><span class="co">#&gt; 1 b2                       1 "donor1"   TRUE   </span></span>
-<span><span class="co">#&gt; 2 b3                       0 ""         FALSE</span></span>
+<span><span class="co">#&gt; # A tibble: 2 × 5</span></span>
+<span><span class="co">#&gt;   batch n_shared_with_anchor shared_ids bridged bridged_after_min_cells</span></span>
+<span><span class="co">#&gt;   &lt;chr&gt;                &lt;int&gt; &lt;chr&gt;      &lt;lgl&gt;   &lt;lgl&gt;                  </span></span>
+<span><span class="co">#&gt; 1 b2                       1 "donor1"   TRUE    TRUE                   </span></span>
+<span><span class="co">#&gt; 2 b3                       0 ""         FALSE   FALSE</span></span>
 <span></span>
 <span><span class="va">res_donor</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply</a></span><span class="op">(</span><span class="fu">fit_synthetic</span><span class="op">(</span><span class="va">other_donor</span><span class="op">)</span>, <span class="va">other_donor</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Warning: No quantile maps for batch(es) b3: their reference donors passing</span></span>

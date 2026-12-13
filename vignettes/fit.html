@@ -704,7 +704,8 @@ window.Quarto = {
 <span>  columns <span class="op">=</span> <span class="va">cols</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">model_quick</span></span>
-<span><span class="co">#&gt; &lt;bn_node_quantile_model&gt; | anchor: b1 | nodes per pass: 4 | quantile tables: 12 | digest: a39d8ecdc2bf16ad105f383189969c19</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span><span class="co">#&gt; &lt;bn_node_quantile_model&gt; | anchor: b1 | nodes per pass: 4 | quantile tables: 12 | digest: 3eef27bfb510a1bfc8aac2ffbe9c5124 </span></span>
+<span><span class="co">#&gt; Transform of the fitted data: asinh (cofactor 5)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>The printed model lists the markers, the anchor, the batches with their bridges and the digest that freezes it.</p>
 <blockquote class="blockquote">
@@ -866,7 +867,8 @@ window.Quarto = {
 <span>  control <span class="op">=</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_control.html">bn_control</a></span><span class="op">(</span>train_cells <span class="op">=</span> <span class="fl">300</span>, rlen <span class="op">=</span> <span class="fl">50</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">model</span></span>
-<span><span class="co">#&gt; &lt;bn_node_quantile_model&gt; | anchor: b1 | nodes per pass: 9 | quantile tables: 18 | digest: 12cc1a40d4d13319812068b11f384c69</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span><span class="co">#&gt; &lt;bn_node_quantile_model&gt; | anchor: b1 | nodes per pass: 9 | quantile tables: 18 | digest: 98374e2282e43f6ca2d288e7e9350485 </span></span>
+<span><span class="co">#&gt; Transform of the fitted data: asinh (cofactor 5)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>The model is frozen. <code><a href="https://rdrr.io/r/base/readRDS.html">saveRDS()</a></code> stores it, and chapter 6 applies it to batches that arrive later.</p>
 </section><section id="apply-the-correction" class="level2"><h2 class="anchored" data-anchor-id="apply-the-correction">4.5 Apply the correction</h2>

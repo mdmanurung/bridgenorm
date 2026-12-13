@@ -815,17 +815,18 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_check.html">bn_check</a></span><span class="op">(</span><span class="va">cells</span>, anchor <span class="op">=</span> <span class="st">"b1"</span>, markers <span class="op">=</span> <span class="st">"M"</span>, columns <span class="op">=</span> <span class="va">cols</span><span class="op">)</span></span>
 <span><span class="co">#&gt; &lt;bn_check&gt; 1 non-anchor batch(es), 0 unbridged; 4 reference sample(s), 0 below min_cells</span></span>
-<span><span class="co">#&gt; # A tibble: 1 × 4</span></span>
-<span><span class="co">#&gt;   batch n_shared_with_anchor shared_ids bridged</span></span>
-<span><span class="co">#&gt;   &lt;chr&gt;                &lt;int&gt; &lt;chr&gt;      &lt;lgl&gt;  </span></span>
-<span><span class="co">#&gt; 1 b2                       1 donor      TRUE   </span></span>
+<span><span class="co">#&gt; # A tibble: 1 × 5</span></span>
+<span><span class="co">#&gt;   batch n_shared_with_anchor shared_ids bridged bridged_after_min_cells</span></span>
+<span><span class="co">#&gt;   &lt;chr&gt;                &lt;int&gt; &lt;chr&gt;      &lt;lgl&gt;   &lt;lgl&gt;                  </span></span>
+<span><span class="co">#&gt; 1 b2                       1 donor      TRUE    TRUE                   </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; $noise:</span></span>
-<span><span class="co">#&gt; # A tibble: 2 × 8</span></span>
-<span><span class="co">#&gt;   batch population marker n_references n_aliquots replicate_sd cell_sd loo_z</span></span>
-<span><span class="co">#&gt;   &lt;chr&gt; &lt;chr&gt;      &lt;chr&gt;         &lt;int&gt;      &lt;int&gt;        &lt;dbl&gt;   &lt;dbl&gt; &lt;dbl&gt;</span></span>
-<span><span class="co">#&gt; 1 b1    all        M                 1          2       0.0200   0.578    NA</span></span>
-<span><span class="co">#&gt; 2 b2    all        M                 1          2       0.0141   0.575    NA</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span><span class="co">#&gt; # A tibble: 2 × 9</span></span>
+<span><span class="co">#&gt;   batch population marker n_references n_aliquots replicate_sd cell_sd</span></span>
+<span><span class="co">#&gt;   &lt;chr&gt; &lt;chr&gt;      &lt;chr&gt;         &lt;int&gt;      &lt;int&gt;        &lt;dbl&gt;   &lt;dbl&gt;</span></span>
+<span><span class="co">#&gt; 1 b1    all        M                 1          2       0.0200   0.578</span></span>
+<span><span class="co">#&gt; 2 b2    all        M                 1          2       0.0141   0.575</span></span>
+<span><span class="co">#&gt; # ℹ 2 more variables: loo_n_batches &lt;int&gt;, loo_z &lt;dbl&gt;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p><code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_fit.html">bn_fit()</a></code> needs five choices that depend on your data, so they have no default: <code>anchor</code>, <code>transform</code> (recorded, never applied), <code>cluster_markers</code> (the markers that define cell states on the SOM), <code>grid</code> (the SOM size) and <code>seed</code>. Every marker in <code>markers</code> is corrected, clustering or not. Other settings live in <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_control.html">bn_control()</a></code>, and <code>rlen = 20</code> shortens the SOM training for the toy data.</p>
 <div class="cell">
@@ -841,7 +842,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span>  control <span class="op">=</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_control.html">bn_control</a></span><span class="op">(</span>rlen <span class="op">=</span> <span class="fl">20</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">model</span></span>
-<span><span class="co">#&gt; &lt;bn_node_quantile_model&gt; | anchor: b1 | nodes per pass: 2 | quantile tables: 4 | digest: e4322dff79899de8092f8ce9ff23ffa9</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span><span class="co">#&gt; &lt;bn_node_quantile_model&gt; | anchor: b1 | nodes per pass: 2 | quantile tables: 4 | digest: 99a25d4f983417bc271fa449cc48d0f2 </span></span>
+<span><span class="co">#&gt; Transform of the fitted data: asinh (cofactor 5)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p><code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code> corrects every cell, study cells included. The table <code>res$x</code> keeps the input’s rows, order and columns. Figure 2.1 shows marker <code>M</code> in the study cells before and after the correction.</p>
 <div class="cell">

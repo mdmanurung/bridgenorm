@@ -781,7 +781,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tbody>
 </table>
 <section id="from-fcs-files" class="level2"><h2 class="anchored" data-anchor-id="from-fcs-files">From FCS files</h2>
-<p>Real data usually start as FCS files. Read each file, bind the cells, join a sample sheet and transform. The sample sheet has one row per file with the columns <code>sample_id</code>, <code>batch</code>, <code>reference_id</code> and <code>aliquot</code>.</p>
+<p>Real data usually start as FCS files. Read each file, bind the cells, join a sample sheet and transform. The sample sheet has one row per file with the columns <code>file</code> (the FCS file name), <code>sample_id</code>, <code>batch</code>, <code>reference_id</code> and <code>aliquot</code>.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://dplyr.tidyverse.org">dplyr</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://purrr.tidyverse.org/">purrr</a></span><span class="op">)</span></span>
@@ -811,17 +811,18 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_check.html">bn_check</a></span><span class="op">(</span><span class="va">cells</span>, anchor <span class="op">=</span> <span class="st">"b1"</span>, markers <span class="op">=</span> <span class="st">"M"</span>, columns <span class="op">=</span> <span class="va">cols</span><span class="op">)</span></span>
 <span><span class="co">#&gt; &lt;bn_check&gt; 1 non-anchor batch(es), 0 unbridged; 4 reference sample(s), 0 below min_cells</span></span>
-<span><span class="co">#&gt; # A tibble: 1 × 4</span></span>
-<span><span class="co">#&gt;   batch n_shared_with_anchor shared_ids bridged</span></span>
-<span><span class="co">#&gt;   &lt;chr&gt;                &lt;int&gt; &lt;chr&gt;      &lt;lgl&gt;  </span></span>
-<span><span class="co">#&gt; 1 b2                       1 donor      TRUE   </span></span>
+<span><span class="co">#&gt; # A tibble: 1 × 5</span></span>
+<span><span class="co">#&gt;   batch n_shared_with_anchor shared_ids bridged bridged_after_min_cells</span></span>
+<span><span class="co">#&gt;   &lt;chr&gt;                &lt;int&gt; &lt;chr&gt;      &lt;lgl&gt;   &lt;lgl&gt;                  </span></span>
+<span><span class="co">#&gt; 1 b2                       1 donor      TRUE    TRUE                   </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; $noise:</span></span>
-<span><span class="co">#&gt; # A tibble: 2 × 8</span></span>
-<span><span class="co">#&gt;   batch population marker n_references n_aliquots replicate_sd cell_sd loo_z</span></span>
-<span><span class="co">#&gt;   &lt;chr&gt; &lt;chr&gt;      &lt;chr&gt;         &lt;int&gt;      &lt;int&gt;        &lt;dbl&gt;   &lt;dbl&gt; &lt;dbl&gt;</span></span>
-<span><span class="co">#&gt; 1 b1    all        M                 1          2       0.0200   0.578    NA</span></span>
-<span><span class="co">#&gt; 2 b2    all        M                 1          2       0.0140   0.575    NA</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span><span class="co">#&gt; # A tibble: 2 × 9</span></span>
+<span><span class="co">#&gt;   batch population marker n_references n_aliquots replicate_sd cell_sd</span></span>
+<span><span class="co">#&gt;   &lt;chr&gt; &lt;chr&gt;      &lt;chr&gt;         &lt;int&gt;      &lt;int&gt;        &lt;dbl&gt;   &lt;dbl&gt;</span></span>
+<span><span class="co">#&gt; 1 b1    all        M                 1          2       0.0200   0.578</span></span>
+<span><span class="co">#&gt; 2 b2    all        M                 1          2       0.0140   0.575</span></span>
+<span><span class="co">#&gt; # ℹ 2 more variables: loo_n_batches &lt;int&gt;, loo_z &lt;dbl&gt;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Choose the anchor here: the batch that sets the target scale. A good anchor is bridged to every other batch, has bridge samples that meet <code>min_cells</code> and agree (low <code>replicate_sd</code>), and has a scale you want for your gates. <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_check.html">bn_check()</a></code> never picks it, so run it once per candidate.</p>
 </section><section id="fit" class="level1"><h1>2. Fit</h1>

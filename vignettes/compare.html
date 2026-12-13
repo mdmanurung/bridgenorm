@@ -597,7 +597,7 @@ window.Quarto = {
 <li>how bridgenorm, CytoNorm and cyCombine score on simulated data with a known truth;</li>
 <li>how the tools behave in a longitudinal study, including when the bridge material drifts.</li>
 </ul>
-<p>This chapter will demonstrate how bridgenorm scores against <a href="https://github.com/saeyslab/CytoNorm">CytoNorm</a> and <a href="https://github.com/biosurf/cyCombine">cyCombine</a> when the true value of every cell is known. We read results saved by <code>tools/sim-compare.R</code> and <code>tools/sim-longitudinal.R</code>, so neither tool needs to be installed. CytoNorm leaves a lower held-out bridge EMD than bridgenorm in 27 to 30 of 30 replicates, and bridgenorm is closer to the simulated truth in 15 to 21. The bridgenorm author wrote the simulation, so read it as a test of trade-offs, not a ranking.</p>
+<p>This chapter will demonstrate how bridgenorm scores against <a href="https://github.com/saeyslab/CytoNorm">CytoNorm</a> and <a href="https://github.com/biosurf/cyCombine">cyCombine</a> when the true value of every cell is known. We read results saved by <code>tools/sim-compare.R</code> and <code>tools/sim-longitudinal.R</code>, so neither tool needs to be installed. CytoNorm leaves a lower held-out bridge EMD than bridgenorm in 27 to 30 of 30 replicates, and bridgenorm is closer to the simulated truth in 15 to 21. That comparison uses CytoNorm’s default goal, the mean of the batches. With the anchor as goal, which is what bridgenorm does, CytoNorm is closer to the truth than bridgenorm in 30 of 30 calibrated replicates (section 8.5). The bridgenorm author wrote the simulation, so read it as a test of trade-offs, not a ranking.</p>
 <section id="load-the-data" class="level2"><h2 class="anchored" data-anchor-id="load-the-data">8.1 Load the data</h2>
 <p>We read five files from the folder <code>compare-data</code>. The figure code is hidden; it is in the source of this vignette.</p>
 <ul>
@@ -1425,6 +1425,70 @@ window.Quarto = {
 </div>
 <p><strong>The results.</strong> We count the paired comparisons in which an arm is lower, as k of n.&nbsp;A comparison is one fold, held-out control and batch (n = 204, from 68 distinct control and batch pairs, because an arm that does not depend on the fold repeats its values across folds), or the EMD of one fold and held-out control averaged over batches (n = 12). bridgenorm at its defaults is lower than the uncorrected data in 135/204 comparisons and in 8/12 fold and control means. It is higher in the rest, so it does not lower the EMD in every replicate. CytoNorm at its defaults is lower than bridgenorm in 121/204 comparisons and 7/12 means, and CytoNorm on an 8 by 8 grid in 134/204 and 9/12. None of the three bridgenorm options is lower than the bridgenorm defaults in every replicate: the 5 by 5 grid is lower in 117/204 comparisons, <code>min_cells = 15</code> in 108/204 and <code>meta_clusters = 10</code> in 87/204. cyCombine is lower than bridgenorm in 156/204, but it is scored in-sample and the number is not comparable.</p>
 <p><strong>Cofactor 6000.</strong> We ran the same arms on the table scaled at cofactor 6000. bridgenorm is lower than the uncorrected data in 123/204 comparisons and 8/12 means. CytoNorm at its defaults is lower than bridgenorm in 106/204 and 6/12, and the 8 by 8 grid in 102/204 and 6/12. The options against the bridgenorm defaults are 128/204 (5 by 5 grid), 130/204 (<code>min_cells = 15</code>) and 93/204 (<code>meta_clusters = 10</code>). At cofactor 6000, CytoNorm at its defaults is lower than bridgenorm in more than half of the comparisons (106/204) but in exactly half of the fold and control means (6/12), and the 8 by 8 grid sits at exactly half in both (102/204 and 6/12). At cofactor 2400 both were above half, so the CytoNorm share is smaller at 6000. The 5 by 5 grid and <code>min_cells = 15</code> stay lower than the defaults in more than half of the comparisons, <code>meta_clusters = 10</code> stays in fewer than half, and no option is lower in every replicate.</p>
+<p><strong>The bridge and the scored control should share a state.</strong> We split the same scores by whether the two controls are both unstimulated or both stimulated. Figure 8.11 averages over folds and does not show this split, so we give it as a table. We made the split after seeing the results, and controls repeat across folds, so read it as a description.</p>
+<div class="cell">
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<colgroup>
+<col style="width: 6%">
+<col style="width: 20%">
+<col style="width: 9%">
+<col style="width: 13%">
+<col style="width: 12%">
+<col style="width: 10%">
+<col style="width: 27%">
+</colgroup>
+<thead><tr class="header">
+<th style="text-align: left;">Run</th>
+<th style="text-align: left;">Bridge and control state</th>
+<th style="text-align: right;">Comparisons</th>
+<th style="text-align: right;">Uncorrected EMD</th>
+<th style="text-align: right;">bridgenorm EMD</th>
+<th style="text-align: right;">CytoNorm EMD</th>
+<th style="text-align: right;">bridgenorm lower than uncorrected</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">primary</td>
+<td style="text-align: left;">same</td>
+<td style="text-align: right;">68</td>
+<td style="text-align: right;">0.514</td>
+<td style="text-align: right;">0.231</td>
+<td style="text-align: right;">0.256</td>
+<td style="text-align: right;">66</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">primary</td>
+<td style="text-align: left;">different</td>
+<td style="text-align: right;">136</td>
+<td style="text-align: right;">0.514</td>
+<td style="text-align: right;">0.525</td>
+<td style="text-align: right;">0.464</td>
+<td style="text-align: right;">69</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">cof6000</td>
+<td style="text-align: left;">same</td>
+<td style="text-align: right;">68</td>
+<td style="text-align: right;">0.331</td>
+<td style="text-align: right;">0.156</td>
+<td style="text-align: right;">0.184</td>
+<td style="text-align: right;">66</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">cof6000</td>
+<td style="text-align: left;">different</td>
+<td style="text-align: right;">136</td>
+<td style="text-align: right;">0.331</td>
+<td style="text-align: right;">0.360</td>
+<td style="text-align: right;">0.327</td>
+<td style="text-align: right;">57</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>With a bridge of the other state, bridgenorm did not lower the mean EMD. So choose a bridge that resembles your study samples.</p>
 <p>Our reading is limited. One control was the only bridge in each fold, and the record does not state that the controls are one donor lot. The record describes tcu1 and tcu2 as unstimulated and tcs3 and tcs4 as stimulated (antibody-coated stimulation beads for 7 days), so in each fold a bridge of one state is scored partly on controls of the other state. The data have no study samples, come from a single instrument platform, and are spectral, where we scored the EMD at a cofactor that differs from the simulation. We ran each arm once and did not tune any of them. We see no evidence of an advantage of bridgenorm over CytoNorm here, and no experimental option meets the win rule of the simulation, lower in every paired replicate.</p>
 </section><section id="lockbox-test-of-the-experimental-options" class="level2"><h2 class="anchored" data-anchor-id="lockbox-test-of-the-experimental-options">8.11 Lockbox test of the experimental options</h2>
 <p>Do the three experimental options of <code>bn_control()</code> hold up on data that nobody used to build them? We ran one test on a lockbox: 30 fresh simulation seeds (501 to 530) that we had never used, five scenarios (the four of section 8.4 and the 24-population scenario) and SOM seed 473. We read it once, after we had fixed the options and the accept rule. The data are in <code>lockbox_scores.csv</code> and <code>lockbox_w2_paired_counts.csv</code>; <code>tools/sim-lockbox-report.R</code> counted the pairs.</p>
@@ -1506,6 +1570,7 @@ window.Quarto = {
 </table>
 </div>
 </div>
+<p>The same figure shows CytoNorm at its defaults, with a higher mean M1 than bridgenorm defaults on both sets. That comparison favours bridgenorm: its defaults were tuned on these wells, and CytoNorm was not tuned.</p>
 <p><strong>A virtual target is exploratory.</strong> <code>bn_fit(target = "virtual")</code> was lower than the defaults in 9/9 replicates of real set 1 (mean difference -0.039) and 6/9 of real set 2 (-0.021). A z-score followed by the virtual target was lower in 7/9 and 5/9. The effect is small and the sets disagree on how often it holds, so we do not recommend it as a default. It still needs the <code>anchor</code> argument, which defines the bridges.</p>
 <p><strong>Use all bridge wells in the final fit.</strong> Holding a well out is for scoring. To estimate how the correction performs on a new well, rotate the held-out well (leave-one-well-out), then fit once on all wells. Scores of that final fit on its own wells are in-sample and optimistic. In our runs the in-sample M1 of bridgenorm defaults was lower than the held-out M1 of the same well and seed in 9/9 and 9/9 replicates (mean difference -0.194 and -0.299); for CytoNorm it was lower in 9/9 and 3/9. The gap mixes optimism with the extra well in the fit, and we cannot separate the two here. The simulation of section 8.9 isolates the number of fit aliquots: one instead of two raised the held-out EMD in 10 of 10 seeds and the error to truth in 10 of 10.</p>
 <p><strong>What these tests do not show.</strong></p>
@@ -1525,7 +1590,7 @@ window.Quarto = {
 <li>The longitudinal simulation has four subjects per cohort, one changing marker and consecutive batches.</li>
 <li>The real-data tests of section 8.12 use three wells per data set and one run per arm, and give no paired advantage for scaling or a virtual target.</li>
 </ul></section><section id="faq" class="level2"><h2 class="anchored" data-anchor-id="faq">8.14 FAQ</h2>
-<p><strong>Which tool should I use?</strong> The simulation does not say. It shows a trade-off: CytoNorm leaves the lower held-out bridge EMD, bridgenorm is closer to the simulated truth in many replicates, and cyCombine needs no bridge but loses condition effects unless it is told the condition. Your design decides, and chapter 3 shows how to check it.</p>
+<p><strong>Which tool should I use?</strong> The benchmarks do not single one out. CytoNorm leaves the lower held-out bridge EMD. bridgenorm is often closer to the simulated truth than CytoNorm with its default goal, but with 8 populations not than CytoNorm with the anchor as goal (section 8.5). With 24 populations it was (section 8.11 and the paper draft). On the public data set CytoNorm was lower in more than half of the comparisons (section 8.10). cyCombine needs no bridge but loses condition effects unless it is told the condition. Your design decides, and chapter 3 shows how to check it.</p>
 <p><strong>Can I score a tool that I ran myself the same way?</strong> Yes. Pass its corrected table to <code>bn_evaluate()</code> as a named list, as chapter 5 shows. Its binned EMDs do not carry over to the plots of this chapter.</p>
 <p><strong>Should I scale or centre the markers before <code>bn_fit()</code>?</strong> No.&nbsp;Section 8.12 found no gain, and mean centring gave identical M1, because bridgenorm already applies the same shift by construction (the fit shifts the cluster markers by the paired shift).</p>
 <p><strong>Which bridge wells go into the final fit?</strong> All of them. Hold a well out only to score, and rotate it; section 8.12.</p>

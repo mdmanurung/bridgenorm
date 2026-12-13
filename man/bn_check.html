@@ -702,8 +702,14 @@ Mean over aliquots of the SD of their cells.
 <dd>
 Leave-one-batch-out z of the batch’s donor mean, averaged over donors: (donor mean in the batch minus its mean over the other batches) divided by its SD over the other batches. A donor needs two other batches. <code>NA</code> if no donor has them.
 </dd>
+<dt>
+<code>loo_n_batches</code>
+</dt>
+<dd>
+Batches behind <code>loo_z</code>. With three batches the SD rests on two values, so <code>loo_z</code> is often large by chance.
+</dd>
 </dl></section><section id="value" class="level3"><h3 class="anchored" data-anchor-id="value">Value</h3>
-<p>A list of class <code>bn_check</code> with three tibbles: <code>bridges</code>, <code>cells</code> and <code>noise</code> (<code>NULL</code> without <code>markers</code>). Plot it with <code>autoplot</code>; see <code>bridgenorm-autoplot</code>.</p>
+<p>A list of class <code>bn_check</code> with three tibbles: <code>bridges</code>, <code>cells</code> and <code>noise</code> (<code>NULL</code> without <code>markers</code>). In <code>bridges</code>, <code>bridged</code> counts every reference sample, and <code>bridged_after_min_cells</code> only those with at least <code>min_cells</code> cells per aliquot, counted over all populations as the default node-quantile fit does. <code>method = “paired”</code> counts each population apart, so it can drop more. Plot it with <code>autoplot</code>; see <code>bridgenorm-autoplot</code>.</p>
 </section><section id="see-also" class="level3"><h3 class="anchored" data-anchor-id="see-also">See Also</h3>
 <p><code>bn_columns</code> and <code>bn_control</code> to set up, <code>bn_fit</code> for the next step, <code>bridgenorm-autoplot</code> for the plots.</p>
 </section><section id="examples" class="level3"><h3 class="anchored" data-anchor-id="examples">Examples</h3>
@@ -735,17 +741,18 @@ Leave-one-batch-out z of the batch’s donor mean, averaged over donors: (donor 
 <span><span class="va">chk</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>&lt;bn_check&gt; 1 non-anchor batch(es), 0 unbridged; 4 reference sample(s), 0 below min_cells
-# A tibble: 1 × 4
-  batch n_shared_with_anchor shared_ids bridged
-  &lt;chr&gt;                &lt;int&gt; &lt;chr&gt;      &lt;lgl&gt;  
-1 b2                       1 donor      TRUE   
+# A tibble: 1 × 5
+  batch n_shared_with_anchor shared_ids bridged bridged_after_min_cells
+  &lt;chr&gt;                &lt;int&gt; &lt;chr&gt;      &lt;lgl&gt;   &lt;lgl&gt;                  
+1 b2                       1 donor      TRUE    TRUE                   
 
 $noise:
-# A tibble: 2 × 8
-  batch population marker n_references n_aliquots replicate_sd cell_sd loo_z
-  &lt;chr&gt; &lt;chr&gt;      &lt;chr&gt;         &lt;int&gt;      &lt;int&gt;        &lt;dbl&gt;   &lt;dbl&gt; &lt;dbl&gt;
-1 b1    all        M                 1          2       0.0200   0.578    NA
-2 b2    all        M                 1          2       0.0141   0.575    NA</code></pre>
+# A tibble: 2 × 9
+  batch population marker n_references n_aliquots replicate_sd cell_sd
+  &lt;chr&gt; &lt;chr&gt;      &lt;chr&gt;         &lt;int&gt;      &lt;int&gt;        &lt;dbl&gt;   &lt;dbl&gt;
+1 b1    all        M                 1          2       0.0200   0.578
+2 b2    all        M                 1          2       0.0141   0.575
+# ℹ 2 more variables: loo_n_batches &lt;int&gt;, loo_z &lt;dbl&gt;</code></pre>
 </div>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html">requireNamespace</a></span><span class="op">(</span><span class="st">"ggplot2"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html">autoplot</a></span><span class="op">(</span><span class="va">chk</span>, type <span class="op">=</span> <span class="st">"cells"</span><span class="op">)</span></span>

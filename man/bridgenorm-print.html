@@ -653,10 +653,10 @@ Passed to the printing of the tables inside a <code>bn_check</code> or <code>bn_
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html">print</a></span><span class="op">(</span><span class="va">chk</span><span class="op">)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>&lt;bn_check&gt; 1 non-anchor batch(es), 0 unbridged; 4 reference sample(s), 0 below min_cells
-# A tibble: 1 × 4
-  batch n_shared_with_anchor shared_ids bridged
-  &lt;chr&gt;                &lt;int&gt; &lt;chr&gt;      &lt;lgl&gt;  
-1 b2                       1 donor      TRUE   </code></pre>
+# A tibble: 1 × 5
+  batch n_shared_with_anchor shared_ids bridged bridged_after_min_cells
+  &lt;chr&gt;                &lt;int&gt; &lt;chr&gt;      &lt;lgl&gt;   &lt;lgl&gt;                  
+1 b2                       1 donor      TRUE    TRUE                   </code></pre>
 </div>
 </div>
 

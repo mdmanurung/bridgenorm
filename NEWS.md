@@ -14,7 +14,7 @@ Guards against input mistakes that passed without a word. For input that was alr
 * `bn_apply()` warns when marker values look untransformed. It does not detect a model applied twice.
 * `bn_check()` has a new column, `bridged_after_min_cells`, and `noise` has `loo_n_batches`.
 * A node-quantile model prints the transform of its fit data.
-* `bn_evaluate()` warns when an arm has batch pairs with no EMD, when a holdout refit leaves a batch uncorrected, and when a numeric covariate differs in every sample. With a list of tables and no `markers`, it names the columns it scores.
+* `bn_evaluate()` warns when an arm has missing or non-finite marker values, when a holdout refit leaves a batch uncorrected, and when a numeric covariate differs in every sample. With a list of tables and no `markers`, it names the columns it scores.
 
 ## Fixes
 

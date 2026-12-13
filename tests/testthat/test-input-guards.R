@@ -92,26 +92,51 @@ test_that("bn_check() says which batches lose their bridge at min_cells", {
   expect_output(print(strict), "treats them as unbridged: b2")
 })
 
-test_that("an arm with missing values warns that M1 is not comparable", {
+test_that("an arm with missing values warns", {
   cells <- toy()
   broken <- cells
-  broken$M[broken$batch == "b2"] <- NA
-  emd <- .bn_emd_by_reference(
-    as.matrix(broken[c("Lin", "M")]),
-    broken$batch,
-    broken$reference_id
+  broken$M[broken$batch == "b2"][1:5] <- NA
+  expect_warning(
+    try(
+      bn_evaluate(
+        cells,
+        list(broken = broken),
+        markers = c("Lin", "M"),
+        columns = bn_columns(aliquot = "aliquot")
+      ),
+      silent = TRUE
+    ),
+    "'broken' has 5 missing"
   )
-  emd$arm <- "broken"
-  expect_warning(.bn_m1_table(emd), "broken have batch pairs with no EMD")
 })
 
-test_that("a numeric covariate that differs in every sample warns", {
-  mat <- matrix(seq_len(12) %% 5, 2, 6)
-  data <- data.frame(
-    batch = rep(c("a", "b"), 3),
-    age = c(31, 44, 52, 29, 61, 38)
+test_that("a numeric covariate that differs in every sample warns through bn_evaluate()", {
+  cells <- toy()
+  study <- cells[is.na(cells$reference_id), ]
+  again <- study
+  again$sample_id <- paste0(again$sample_id, "_again")
+  cells <- rbind(cells, again)
+  cells$age <- 30 + match(cells$sample_id, unique(cells$sample_id))
+  res <- bn_apply(toy_fit(cells), cells)
+  expect_warning(
+    bn_evaluate(cells, res, covariates = "age"),
+    "age differ in every sample"
   )
-  expect_warning(.bn_variance(mat, data), "age differ in every sample")
+})
+
+test_that("bn_check() counts an aliquot over all populations", {
+  cells <- toy()
+  cells$pop <- "all"
+  cells$pop[cells$batch == "b2"] <- paste0(
+    "p",
+    seq_len(sum(cells$batch == "b2")) %% 40
+  )
+  chk <- bn_check(
+    cells,
+    anchor = "b1",
+    columns = bn_columns(aliquot = "aliquot", population = "pop")
+  )
+  expect_true(chk$bridges$bridged_after_min_cells)
 })
 
 test_that("bn_evaluate() on a list names the columns it scores", {

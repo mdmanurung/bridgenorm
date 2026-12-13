@@ -395,7 +395,7 @@ At apply time a cell takes its batch and pass-2 node, and its value is mapped fr
 
 ### 2.5 Experimental options
 
-Three options are off by default and experimental in the package until public data validate them (`R/api.R`, lines 124-190).
+Three options are off by default and experimental in the package until public data validate them (`R/api.R`, section Experimental options).
 
 - `meta_clusters = m` cuts the SOM nodes into $m$ groups by average-linkage clustering of the codebook vectors and fits shifts and tables per group (`R/nodes.R`, lines 301-307). This is one plain hierarchical clustering, not the consensus clustering that FlowSOM uses.
 - `shift_shrink_k = k_s` pulls each node shift $s$ toward the batch's global shift $g$ as $g + w(s - g)$ with $w = n/(n + k_s)$ (`R/nodes.R`, lines 323-336). It needs one population.

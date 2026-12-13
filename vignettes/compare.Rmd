@@ -652,7 +652,7 @@ The same figure shows CytoNorm at its defaults, with a higher mean M1 than bridg
 
 ## 8.14 FAQ
 
-**Which tool should I use?** The benchmarks do not single one out. CytoNorm leaves the lower held-out bridge EMD. bridgenorm is often closer to the simulated truth than CytoNorm with its default goal, but not than CytoNorm with the anchor as goal (section 8.5). On the public data set CytoNorm was lower in more than half of the comparisons (section 8.10). cyCombine needs no bridge but loses condition effects unless it is told the condition. Your design decides, and chapter 3 shows how to check it.
+**Which tool should I use?** The benchmarks do not single one out. CytoNorm leaves the lower held-out bridge EMD. bridgenorm is often closer to the simulated truth than CytoNorm with its default goal, but with 8 populations not than CytoNorm with the anchor as goal (section 8.5). With 24 populations it was (section 8.11 and the paper draft). On the public data set CytoNorm was lower in more than half of the comparisons (section 8.10). cyCombine needs no bridge but loses condition effects unless it is told the condition. Your design decides, and chapter 3 shows how to check it.
 
 **Can I score a tool that I ran myself the same way?** Yes. Pass its corrected table to `bn_evaluate()` as a named list, as chapter 5 shows. Its binned EMDs do not carry over to the plots of this chapter.
 

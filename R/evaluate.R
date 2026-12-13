@@ -286,6 +286,18 @@ bn_evaluate <- function(
         call. = FALSE
       )
     }
+    # EMD drops non-finite values, so an arm that lost cells can look better.
+    lost <- sum(!is.finite(as.matrix(as.data.frame(a)[markers])))
+    if (lost > 0) {
+      warning(
+        sprintf(
+          "Arm '%s' has %d missing or non-finite marker value(s). The scores leave them out, so do not compare it with the other arms.",
+          nm,
+          lost
+        ),
+        call. = FALSE
+      )
+    }
   }
   if (!is.null(holdout)) {
     holdout <- .bn_check_holdout(holdout, x, cols)
@@ -492,16 +504,6 @@ bn_evaluate <- function(
 
 # M1 per arm and reference id, then the median over reference ids per arm.
 .bn_m1_table <- function(emd) {
-  # M1 takes the largest finite EMD, so an arm with missing values drops its pairs and can look better.
-  lost <- unique(emd$arm[is.na(emd$emd)])
-  if (length(lost) > 0) {
-    warning(
-      "Arm(s) ",
-      paste(lost, collapse = ", "),
-      " have batch pairs with no EMD (missing or non-finite values). M1 leaves those pairs out, so do not compare it across arms.",
-      call. = FALSE
-    )
-  }
   keys <- unique(emd[c("arm", "reference_id")])
   per_ref <- dplyr::bind_cols(
     keys,

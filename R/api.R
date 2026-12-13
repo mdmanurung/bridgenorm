@@ -836,7 +836,10 @@ bn_extend <- function(model, x) {
 #' @return A list of class \code{bn_check} with three tibbles: \code{bridges},
 #'   \code{cells} and \code{noise} (\code{NULL} without \code{markers}). In
 #'   \code{bridges}, \code{bridged} counts every reference sample, and
-#'   \code{bridged_after_min_cells} only those that \code{\link{bn_fit}} keeps.
+#'   \code{bridged_after_min_cells} only those with at least \code{min_cells}
+#'   cells per aliquot, counted over all populations as the default
+#'   node-quantile fit does. \code{method = "paired"} counts each population
+#'   apart, so it can drop more.
 #'   Plot it
 #'   with \code{\link[ggplot2]{autoplot}}; see \code{\link{bridgenorm-autoplot}}.
 #' @example inst/examples/bn-toy.R
@@ -934,17 +937,16 @@ bn_check <- function(
   )
 }
 
-# The fit drops reference summaries below min_cells before it looks for bridges; say which batches stay bridged.
+# The fit drops reference aliquots below min_cells before it looks for bridges; say which batches stay bridged.
+# Cells are counted over all populations, as the node-quantile fit does.
 .bn_check_bridges_min_cells <- function(inp, batches, anchor, min_cells) {
   m <- match(inp$sample_ids, inp$samples$sample_id)
   per_cell <- inp$samples[m, , drop = FALSE]
-  per_cell$population <- as.character(inp$population)
   summ <- per_cell[!is.na(per_cell$reference_id), , drop = FALSE] |>
     dplyr::count(dplyr::across(dplyr::any_of(c(
       "batch",
       "reference_id",
-      "aliquot",
-      "population"
+      "aliquot"
     ))))
   summ <- summ[summ$n >= min_cells, , drop = FALSE]
   after <- .bn_bridges_after_min_cells(

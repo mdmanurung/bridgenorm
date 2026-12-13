@@ -306,9 +306,10 @@ bn_explore <- function(
     fit <- shiny::eventReactive(
       input$refit,
       {
-        ctl <- current_control()
+        ctl <- NULL
         tryCatch(
           {
+            ctl <- current_control()
             chk <- bn_check(
               sub,
               anchor = anchor,
@@ -358,7 +359,10 @@ bn_explore <- function(
       },
       ignoreNULL = FALSE
     )
-    control_call <- shiny::reactive(.bn_control_call(fit()$control))
+    control_call <- shiny::reactive({
+      ctl <- fit()$control
+      if (is.null(ctl)) "" else .bn_control_call(ctl)
+    })
     ready <- function() {
       f <- fit()
       shiny::validate(shiny::need(is.null(f$error), f$error))

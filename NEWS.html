@@ -573,6 +573,21 @@ ul.task-list li input[type="checkbox"] {
 
 
 
+<section id="bridgenorm-1.0.2" class="level1">
+<h1>bridgenorm 1.0.2</h1>
+<section id="fix" class="level2">
+<h2 class="anchored" data-anchor-id="fix">Fix</h2>
+<ul>
+<li>The <code>min_cells</code> gate for quantile tables now counts an aliquot per batch, donor and aliquot label. Two donors with the same label pooled their counts before, so a well below <code>min_cells</code> could count. Results change only where donors share an aliquot label within a batch. Refit such models.</li>
+</ul>
+</section>
+<section id="documentation" class="level2">
+<h2 class="anchored" data-anchor-id="documentation">Documentation</h2>
+<ul>
+<li>Bridge wells should be alike in cell mix across batches. Small nodes borrow from a batch-wide curve that depends on the mix. This was seen on toy data only, and no default changed.</li>
+</ul>
+</section>
+</section>
 <section id="bridgenorm-1.0.1" class="level1">
 <h1>bridgenorm 1.0.1</h1>
 <p>Guards against input mistakes that passed without a word. For input that was already valid, fits and corrected values are bitwise identical to 1.0.0 on the stored default-fit test.</p>
@@ -601,8 +616,8 @@ ul.task-list li input[type="checkbox"] {
 <li>The FCS recipe in “bridgenorm in one page” lists the <code>file</code> column that it joins on.</li>
 </ul>
 </section>
-<section id="documentation" class="level2">
-<h2 class="anchored" data-anchor-id="documentation">Documentation</h2>
+<section id="documentation-1" class="level2">
+<h2 class="anchored" data-anchor-id="documentation-1">Documentation</h2>
 <ul>
 <li>The comparison with CytoNorm now states both goals. CytoNorm mapped to the anchor, as bridgenorm is, has a lower mean error to the simulated truth in four of five scenarios.</li>
 <li>The bridge should resemble the study samples. On the external spectral set, bridgenorm did not lower the mean held-out EMD when the bridge and the scored control had different stimulation states.</li>
@@ -637,8 +652,8 @@ ul.task-list li input[type="checkbox"] {
 <li>A model fitted with any of them has the schema tag <code>bn_node_quantile_model/5</code> (and <code>bn_node_model/5</code> for its passes), so an older bridgenorm refuses to read it. Models without them keep <code>/4</code> and stay readable.</li>
 </ul>
 </section>
-<section id="documentation-1" class="level2">
-<h2 class="anchored" data-anchor-id="documentation-1">Documentation</h2>
+<section id="documentation-2" class="level2">
+<h2 class="anchored" data-anchor-id="documentation-2">Documentation</h2>
 <ul>
 <li>The articles form one numbered guide in nine chapters: the guide itself (introduction and quick start), Checking the bridges, Fitting and applying a correction, Evaluating a correction, Frozen models and late batches, Mapping to a goal distribution, Comparison with CytoNorm and cyCombine, and Session information and references. Each chapter opens with what you will learn.</li>
 <li>“bridgenorm in one page” runs the whole workflow on a toy data set and explains the input table, with the messages for common table errors and a recipe to build the table from FCS files. The toy data ship as <code>inst/extdata/bn-toy.csv</code>.</li>

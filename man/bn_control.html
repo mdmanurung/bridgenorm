@@ -683,7 +683,7 @@ Increasing probabilities in (0, 1), at least two, at which batch and anchor quan
 <code id="shrink_k">shrink_k</code>
 </td>
 <td>
-Pseudo-count of cells for shrinkage toward the batch-wide map, at least 0. Default 1000. Larger values borrow more strength, and 0 turns shrinkage off. <code>“eb”</code> estimates one pseudo-count per marker by empirical Bayes from the spread of node offsets beyond their sampling noise, never below 300, and stores them in <code>settings$shrink_k_marker</code>. In benchmarks <code>“eb”</code> did not beat the scalar default.
+Pseudo-count of cells for shrinkage toward the batch-wide map, at least 0. Default 1000. Larger values borrow more strength, and 0 turns shrinkage off. The batch-wide map depends on the cell mix of the bridge wells, so keep that mix alike across batches. <code>“eb”</code> estimates one pseudo-count per marker by empirical Bayes from the spread of node offsets beyond their sampling noise, never below 300, and stores them in <code>settings$shrink_k_marker</code>. In benchmarks <code>“eb”</code> did not beat the scalar default.
 </td>
 </tr>
 <tr>

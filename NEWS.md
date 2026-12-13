@@ -1,3 +1,13 @@
+# bridgenorm 1.0.2
+
+## Fix
+
+* The `min_cells` gate for quantile tables now counts an aliquot per batch, donor and aliquot label. Two donors with the same label pooled their counts before, so a well below `min_cells` could count. Results change only where donors share an aliquot label within a batch. Refit such models.
+
+## Documentation
+
+* Bridge wells should be alike in cell mix across batches. Small nodes borrow from a batch-wide curve that depends on the mix. This was seen on toy data only, and no default changed.
+
 # bridgenorm 1.0.1
 
 Guards against input mistakes that passed without a word. For input that was already valid, fits and corrected values are bitwise identical to 1.0.0 on the stored default-fit test.

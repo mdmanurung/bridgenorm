@@ -41,7 +41,8 @@ from 0.025 to 0.975.}
 
 \item{shrink_k}{Pseudo-count of cells for shrinkage toward the batch-wide map,
 at least 0. Default 1000. Larger values borrow more strength, and 0 turns
-shrinkage off. \code{"eb"} estimates one pseudo-count per marker by empirical
+shrinkage off. The batch-wide map depends on the cell mix of the bridge
+wells, so keep that mix alike across batches. \code{"eb"} estimates one pseudo-count per marker by empirical
 Bayes from the spread of node offsets beyond their sampling noise, never below
 300, and stores them in \code{settings$shrink_k_marker}. In benchmarks
 \code{"eb"} did not beat the scalar default.}

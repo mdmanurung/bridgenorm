@@ -331,8 +331,14 @@
 }
 
 # Reference cells in aliquots with at least min_cells cells: the gate the shift passes use.
+# The donor is part of the key, because two donors may use the same aliquot label.
 .bn_big_aliquot <- function(ref_cells, min_cells) {
-  aliquot_key <- paste(ref_cells$batch, ref_cells$aliquot, sep = "\r")
+  aliquot_key <- paste(
+    ref_cells$batch,
+    ref_cells$reference_id,
+    ref_cells$aliquot,
+    sep = "\r"
+  )
   aliquot_key %in% names(which(table(aliquot_key) >= min_cells))
 }
 

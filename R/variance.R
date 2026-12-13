@@ -89,6 +89,24 @@
   }
   covdata <- info[match(study_ids, info$sample_id), need, drop = FALSE]
   rownames(covdata) <- study_ids
+  # A number that differs in every sample becomes one level per sample and absorbs all the variance.
+  study_rows_first <- first[match(study_ids, info$sample_id)]
+  saturating <- covariates[vapply(
+    covariates,
+    function(v) {
+      value <- x[[v]][study_rows_first]
+      is.numeric(value) && length(value) > 2 && !anyDuplicated(value)
+    },
+    logical(1)
+  )]
+  if (length(saturating) > 0) {
+    warning(
+      "Numeric covariate(s) ",
+      paste(saturating, collapse = ", "),
+      " differ in every sample and are treated as factors, so their variance share means nothing. Cut them into groups first.",
+      call. = FALSE
+    )
+  }
   nlev <- vapply(covdata, function(v) length(unique(v)), integer(1))
   if (any(nlev < 2)) {
     stop(

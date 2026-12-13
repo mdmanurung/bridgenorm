@@ -80,7 +80,7 @@ The functions stop with a clear message when the table breaks a rule. Here are t
 
 ## From FCS files
 
-Real data usually start as FCS files. Read each file, bind the cells, join a sample sheet and transform. The sample sheet has one row per file with the columns `sample_id`, `batch`, `reference_id` and `aliquot`.
+Real data usually start as FCS files. Read each file, bind the cells, join a sample sheet and transform. The sample sheet has one row per file with the columns `file` (the FCS file name), `sample_id`, `batch`, `reference_id` and `aliquot`.
 
 ```{r fcs, eval = FALSE}
 library(dplyr)

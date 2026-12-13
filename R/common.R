@@ -104,6 +104,82 @@
   }
 }
 
+# The default settings of bn_control(), so a bad value stops where it is written and not later in the fit.
+.bn_check_control <- function(
+  min_cells,
+  unbridged,
+  train_cells,
+  rlen,
+  fallback,
+  quantile_probs,
+  shrink_k,
+  shrink_target
+) {
+  .bn_check_min_cells(min_cells)
+  for (nm in c("train_cells", "rlen")) {
+    v <- list(train_cells = train_cells, rlen = rlen)[[nm]]
+    if (
+      !is.numeric(v) ||
+        length(v) != 1 ||
+        !is.finite(v) ||
+        v < 1 ||
+        v != round(v)
+    ) {
+      stop(
+        sprintf("'%s' must be one whole number of at least 1.", nm),
+        call. = FALSE
+      )
+    }
+  }
+  .bn_check_choice(
+    unbridged,
+    "unbridged",
+    c("stop", "abstain"),
+    what = "bn_control"
+  )
+  .bn_check_choice(
+    fallback,
+    "fallback",
+    c("global", "abstain"),
+    what = "bn_control"
+  )
+  .bn_check_choice(
+    shrink_target,
+    "shrink_target",
+    c("quantile", "value"),
+    what = "bn_control"
+  )
+  .bn_check_quantile_probs(quantile_probs)
+  .bn_check_shrink_k(shrink_k)
+}
+
+.bn_check_quantile_probs <- function(quantile_probs) {
+  if (
+    !is.numeric(quantile_probs) ||
+      length(quantile_probs) < 2 ||
+      any(!is.finite(quantile_probs)) ||
+      any(quantile_probs <= 0 | quantile_probs >= 1) ||
+      any(diff(quantile_probs) <= 0)
+  ) {
+    stop(
+      "'quantile_probs' must be at least two increasing probabilities in (0, 1).",
+      call. = FALSE
+    )
+  }
+}
+
+.bn_check_shrink_k <- function(shrink_k) {
+  if (
+    !identical(shrink_k, "eb") &&
+      (!is.numeric(shrink_k) ||
+        length(shrink_k) != 1 ||
+        !is.finite(shrink_k) ||
+        shrink_k < 0)
+  ) {
+    stop("'shrink_k' must be one finite number >= 0, or \"eb\".", call. = FALSE)
+  }
+}
+
 # Opt-in settings of bn_control(): NULL (off) or one number that passes `ok`. `what` finishes the message.
 .bn_check_opt <- function(v, name, ok, what) {
   if (

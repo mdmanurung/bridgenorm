@@ -62,9 +62,11 @@
         },
         numeric(1)
       ),
+      n_batches = dplyr::n(),
       .by = c("reference_id", "population", "marker")
     ) |>
     dplyr::summarise(
+      loo_n_batches = max(.data$n_batches),
       loo_z = if (all(is.na(.data$z))) {
         NA_real_
       } else {

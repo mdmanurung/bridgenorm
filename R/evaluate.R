@@ -246,6 +246,11 @@ bn_evaluate <- function(
       meta <- unlist(cols, use.names = FALSE)
       is_num <- vapply(x, is.numeric, logical(1))
       markers <- setdiff(names(x)[is_num], meta)
+      message(
+        "bn_evaluate(): no 'markers' given, so every numeric column is scored: ",
+        paste(markers, collapse = ", "),
+        "."
+      )
     }
     arms <- c(list(uncorrected = x), result)
   }
@@ -277,6 +282,18 @@ bn_evaluate <- function(
         sprintf(
           "Arm '%s' must have the same rows as 'x', in the same order (its sample ids differ).",
           nm
+        ),
+        call. = FALSE
+      )
+    }
+    # EMD drops non-finite values, so an arm that lost cells can look better.
+    lost <- sum(!is.finite(as.matrix(as.data.frame(a)[markers])))
+    if (lost > 0) {
+      warning(
+        sprintf(
+          "Arm '%s' has %d missing or non-finite marker value(s). The scores leave them out, so do not compare it with the other arms.",
+          nm,
+          lost
         ),
         call. = FALSE
       )
@@ -581,7 +598,21 @@ bn_evaluate <- function(
   )
   held_cells <- x[held, , drop = FALSE]
   held_cells[[cols$reference]] <- NA_character_
-  corrected <- suppressMessages(bn_apply(refit, held_cells))$x
+  applied <- suppressMessages(bn_apply(refit, held_cells))
+  corrected <- applied$x
+  raw <- tapply(
+    applied$actions$action == "abstain",
+    applied$actions$batch,
+    all
+  )
+  if (any(raw)) {
+    warning(
+      "holdout: the refit left batch(es) ",
+      paste(names(raw)[raw], collapse = ", "),
+      " uncorrected, because no bridge is left there. m1_refit includes their raw cells.",
+      call. = FALSE
+    )
+  }
   held_ref <- ref[held]
   batch <- as.character(held_cells[[cols$batch]])
   emd <- dplyr::bind_rows(

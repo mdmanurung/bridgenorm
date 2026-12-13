@@ -1,3 +1,32 @@
+# bridgenorm 1.0.1
+
+Guards against input mistakes that passed without a word. For input that was already valid, fits and corrected values are bitwise identical to 1.0.0 on the stored default-fit test.
+
+## Now stops
+
+* A marker or sample-information column name used twice in `x`. Only the first column was read before.
+* A reference id written as the text `"NA"`, `"N/A"` or `"NONE"` in `bn_fit()`, `bn_check()` and `bn_evaluate()`. These cells became one bridge donor before. Use a real missing value.
+* A bad value in `bn_control()`, at the call and no longer at the fit. `min_cells = "50"` compared as text in `bn_check()` before.
+
+## Now says so
+
+* `bn_apply()` names every batch that the model has not seen. A misspelt label looks like a late batch.
+* `bn_apply()` warns when marker values look untransformed. It does not detect a model applied twice.
+* `bn_check()` has a new column, `bridged_after_min_cells`, and `noise` has `loo_n_batches`.
+* A node-quantile model prints the transform of its fit data.
+* `bn_evaluate()` warns when an arm has missing or non-finite marker values, when a holdout refit leaves a batch uncorrected, and when a numeric covariate differs in every sample. With a list of tables and no `markers`, it names the columns it scores.
+
+## Fixes
+
+* `shrink_k = "eb"` no longer crashes when no node has a quantile table.
+* The FCS recipe in "bridgenorm in one page" lists the `file` column that it joins on.
+
+## Documentation
+
+* The comparison with CytoNorm now states both goals. CytoNorm mapped to the anchor, as bridgenorm is, has a lower mean error to the simulated truth in four of five scenarios.
+* The bridge should resemble the study samples. On the external spectral set, bridgenorm did not lower the mean held-out EMD when the bridge and the scored control had different stimulation states.
+* The minimum of 2,500 bridge cells per fit aliquot moved out of the experimental options.
+
 # bridgenorm 1.0.0
 
 First release. bridgenorm corrects cytometry batch effects with bridge samples. Eight functions follow one lifecycle: set up, check, fit, apply, extend, evaluate, explore.

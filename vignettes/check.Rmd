@@ -93,7 +93,7 @@ In Figure 3.1, b3 has no tile in the anchor's donor row, so it is not bridged. N
 
 ### 3.2.3 Cells
 
-`chk$cells` has one row per reference sample. The column `meets_min_cells` says whether the sample reaches `min_cells` (50 by default, set in `bn_control()`). `bn_fit()` leaves smaller samples out, so a batch shown as bridged here can be unbridged in the fit (section 3.3).
+`chk$cells` has one row per reference sample. The column `meets_min_cells` says whether the sample reaches `min_cells` (50 by default, set in `bn_control()`). `bn_fit()` leaves smaller samples out, so a batch shown as `bridged` here can be unbridged in the fit. The column `bridged_after_min_cells` of `chk$bridges` shows what the fit keeps (section 3.3). Plan for at least 2,500 bridge cells per fit aliquot; this minimum comes from one simulation (section 8.9).
 
 ```{r cells, fig.cap = "Figure 3.2: **Cells per reference sample.** Cells per bridge sample, one panel per batch, coloured by reference id; the dashed line is `min_cells`.", fig.alt = "Bar plot of the number of cells per reference sample, one panel per batch, with a dashed line at the minimum cell count of 50. The well a2 of batch b2 falls below the line."}
 chk$cells |>

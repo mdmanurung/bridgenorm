@@ -11,6 +11,8 @@ bridgenorm removes batch effects from cytometry data with bridge samples: refere
 
 Use it when every batch holds the same bridge donor. Only bridge cells set the correction, so a condition that overlaps with batch cannot shape it. Fit on the transformed values without scaling first, and fit the final model on all bridge wells; hold a well out only to score it (section 8.12 of the comparison chapter).
 
+Choose a bridge that resembles the study samples, for example in stimulation state. On a public spectral set, bridgenorm's mean held-out EMD was 0.231 against 0.514 uncorrected when the bridge and the scored control shared a state, and 0.525 when they did not (section 8.10). Use at least 2,500 bridge cells per fit aliquot; this minimum comes from one simulation (section 8.9).
+
 Do not use it when:
 
 - a batch has no bridge sample or shares no donor with the anchor. It stays raw. Methods that learn from study samples, such as cyCombine, can correct it but may remove biology.
@@ -69,12 +71,12 @@ Short on time? [bridgenorm in one page](https://mdmanurung.github.io/bridgenorm/
 4. [Evaluating a correction](https://mdmanurung.github.io/bridgenorm/vignettes/evaluate.html): the scores of `bn_evaluate()`, held-out bridges and EMD caveats (chapter 5).
 5. [Frozen models and late batches](https://mdmanurung.github.io/bridgenorm/vignettes/frozen-model.html): correct batches that arrive later (chapter 6).
 6. [Mapping to a goal distribution](https://mdmanurung.github.io/bridgenorm/vignettes/goal-distribution.html): correct toward chosen batches (chapter 7).
-7. [Comparison with CytoNorm and cyCombine](https://mdmanurung.github.io/bridgenorm/vignettes/compare.html): simulated scores against a known truth (chapter 8).
+7. [Comparison with CytoNorm and cyCombine](https://mdmanurung.github.io/bridgenorm/vignettes/compare.html): scores against a known truth, a public data set and two private ones (chapter 8).
 8. [Session information and references](https://mdmanurung.github.io/bridgenorm/vignettes/session.html) (chapter 9).
 
 ## Experimental options
 
-`bn_control()` has three opt-in settings: `meta_clusters`, `shift_shrink_k` and `table_min_cells`. They are experimental and off by default (`NULL`), and no accepted evidence supports them yet. Fits without them are unchanged. See the comparison chapter (chapter 8) for the evidence so far. For the bridge design, the documented minimum is 2,500 bridge cells per fit aliquot (section 8.9 of the comparison chapter).
+`bn_control()` has three opt-in settings: `meta_clusters`, `shift_shrink_k` and `table_min_cells`. They are experimental and off by default (`NULL`), and no accepted evidence supports them yet. Fits without them are unchanged. See the comparison chapter (chapter 8) for the evidence so far.
 
 ## Cite
 
@@ -84,7 +86,9 @@ No method paper exists yet; cite the software with `citation("bridgenorm")`. `bn
 
 - The defaults were tuned on held-out wells of two real data sets, one bridge donor each. The wells were reused in six or more rounds, so their scores are optimistic.
 - On two real data sets, scaling before bridgenorm gave no gain, and `target = "virtual"` had a small effect that we treat as exploratory. We claim no paired advantage for either (section 8.12 of the comparison chapter).
-- In simulations, CytoNorm leaves a lower held-out bridge EMD in most replicates, and bridgenorm is closer to the simulated truth in 15 to 21 of 30.
+- In simulations, CytoNorm leaves a lower held-out bridge EMD in most replicates. Against CytoNorm with its default goal, the mean of the batches, bridgenorm is closer to the simulated truth in 15 to 21 of 30 replicates. With the anchor as CytoNorm's goal, which is what bridgenorm does, CytoNorm is closer in 30 of 30 replicates in each of the four scenarios of chapter 8. With 24 populations bridgenorm was closer (`paper/paper.Rmd`).
+- On the public spectral set, CytoNorm at its defaults had a lower held-out EMD than bridgenorm in 121 of 204 comparisons.
+- At 1 and 5 million cells bridgenorm needs 2.3 to 3.4 times the peak memory of CytoNorm.
 - On one real spectral data set, the batch share of node medians is not reduced at 5,000 reference cells.
 - Quantile maps need bridge donors equal to the anchor's. Other bridged batches get node shifts.
 - Within a node, the batch effect is assumed monotone per marker.

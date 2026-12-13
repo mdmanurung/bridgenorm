@@ -31,7 +31,13 @@ a hint.}
 }
 \value{
 A list of class \code{bn_check} with three tibbles: \code{bridges},
-  \code{cells} and \code{noise} (\code{NULL} without \code{markers}). Plot it
+  \code{cells} and \code{noise} (\code{NULL} without \code{markers}). In
+  \code{bridges}, \code{bridged} counts every reference sample, and
+  \code{bridged_after_min_cells} only those with at least \code{min_cells}
+  cells per aliquot, counted over all populations as the default
+  node-quantile fit does. \code{method = "paired"} counts each population
+  apart, so it can drop more.
+  Plot it
   with \code{\link[ggplot2]{autoplot}}; see \code{\link{bridgenorm-autoplot}}.
 }
 \description{
@@ -69,6 +75,8 @@ equal-weight mean of its aliquot means. Only reference samples with at least
     over donors: (donor mean in the batch minus its mean over the other
     batches) divided by its SD over the other batches. A donor needs two other
     batches. \code{NA} if no donor has them.}
+  \item{\code{loo_n_batches}}{Batches behind \code{loo_z}. With three batches
+    the SD rests on two values, so \code{loo_z} is often large by chance.}
 }
 }
 \examples{

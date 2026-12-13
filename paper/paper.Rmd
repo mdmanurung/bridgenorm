@@ -395,10 +395,11 @@ At apply time a cell takes its batch and pass-2 node, and its value is mapped fr
 
 ### 2.5 Experimental options
 
-Two options are off by default and experimental in the package until public data validate them (`R/api.R`, lines 124-190).
+Three options are off by default and experimental in the package until public data validate them (`R/api.R`, section Experimental options).
 
 - `meta_clusters = m` cuts the SOM nodes into $m$ groups by average-linkage clustering of the codebook vectors and fits shifts and tables per group (`R/nodes.R`, lines 301-307). This is one plain hierarchical clustering, not the consensus clustering that FlowSOM uses.
 - `shift_shrink_k = k_s` pulls each node shift $s$ toward the batch's global shift $g$ as $g + w(s - g)$ with $w = n/(n + k_s)$ (`R/nodes.R`, lines 323-336). It needs one population.
+- `table_min_cells` sets the cell gate of the quantile tables apart from `min_cells`, which keeps the gate of the shifts and of the donor rule.
 
 We call these experimental because the evidence for them so far is from the simulation only.
 
@@ -469,7 +470,7 @@ Figure 1 shows the held-out bridge EMD above the oracle arm (`paper/figures/fig1
 knitr::include_graphics(normalizePath(file.path(FIG_DIR, "fig1_emd_excess.png")))
 ```
 
-*Figure 1. Held-out bridge EMD above the oracle arm, development seeds 401 to 410. Points are seeds, the black tick is the mean. The uncorrected arm lies above the plotted range. Axes differ between panels. The balanced and confounded panels with the same batch effect show identical EMD for the arms fitted on bridge cells; only cyCombine differs.*
+*Figure 1. Held-out bridge EMD above the oracle arm, development seeds 401 to 410. Points are seeds, the black tick is the mean. The uncorrected arm is not plotted. Axes differ between panels. The balanced and confounded panels with the same batch effect show identical EMD for the arms fitted on bridge cells; only cyCombine differs.*
 
 The CytoNorm points sit left of the bridgenorm points in the four 8-population panels and overlap them in the 24-population panel. CytoNorm at its defaults has the lower held-out EMD in `r as_text(emd_cn15)` of `r n_dev` seeds (scenarios in the order of Table 1), and CytoNorm at 8 by 8 in `r as_text(emd_cn8)`. In the first calibrated scenario the mean excess is `r fmt(mean_of(dev, "bridgenorm", cal_bal, "emd_excess"), 4)` for bridgenorm and `r fmt(mean_of(dev, cn15, cal_bal, "emd_excess"), 4)` for CytoNorm at its defaults. bridgenorm with `k = 0` has a lower mean excess than the defaults in all five panels (`r fmt(mean_of(dev, "bridgenorm_k0", cal_bal, "emd_excess"), 4)` in the first calibrated scenario). Under the calibrated effect the paired shift sits at about `r fmt(mean_of(dev, "paired", cal_bal, "emd_excess"), 3)` above the oracle, more than ten times the bridgenorm excess. bridgenorm has the lower held-out EMD than the paired shift in `r as_text(emd_bn_paired)` seeds, and than cyCombine in `r as_text(emd_bn_cyc)`. cyCombine is scored on cells it was fitted on, which favours it.
 

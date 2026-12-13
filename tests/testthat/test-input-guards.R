@@ -92,6 +92,18 @@ test_that("bn_check() says which batches lose their bridge at min_cells", {
   expect_output(print(strict), "treats them as unbridged: b2")
 })
 
+test_that("aliquot labels shared by two donors do not pool their cell counts", {
+  ref_cells <- data.frame(
+    batch = "b2",
+    reference_id = rep(c("D1", "D2"), c(60, 10)),
+    aliquot = "a1"
+  )
+  expect_identical(
+    .bn_big_aliquot(ref_cells, 50),
+    rep(c(TRUE, FALSE), c(60, 10))
+  )
+})
+
 test_that("an arm with missing values warns", {
   cells <- toy()
   broken <- cells

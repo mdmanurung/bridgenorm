@@ -92,5 +92,6 @@ No method paper exists yet; cite the software with `citation("bridgenorm")`. `bn
 - On one real spectral data set, the batch share of node medians is not reduced at 5,000 reference cells.
 - Quantile maps need bridge donors equal to the anchor's. Other bridged batches get node shifts.
 - Within a node, the batch effect is assumed monotone per marker.
+- Keep the bridge wells alike in cell mix across batches. Small nodes borrow from a batch-wide curve, and that curve depends on the mix. When the mix differs, values can move although there is no batch effect. We saw this on toy data only, and its size on real data is unknown.
 - Benchmarks covered spectral and conventional flow cytometry only.
 - `bn_apply()` peaks at 3.2 GB for 2 million cells, 10 markers and an 8 by 8 grid (`tools/bench-apply-memory.R`). For more cells, apply batch by batch.

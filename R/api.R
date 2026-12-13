@@ -819,6 +819,8 @@ bn_extend <- function(model, x) {
 #'     over donors: (donor mean in the batch minus its mean over the other
 #'     batches) divided by its SD over the other batches. A donor needs two other
 #'     batches. \code{NA} if no donor has them.}
+#'   \item{\code{loo_n_batches}}{Batches behind \code{loo_z}. With three batches
+#'     the SD rests on two values, so \code{loo_z} is often large by chance.}
 #' }
 #'
 #' @inheritParams bn_fit
@@ -832,7 +834,10 @@ bn_extend <- function(model, x) {
 #'   a hint.
 #'
 #' @return A list of class \code{bn_check} with three tibbles: \code{bridges},
-#'   \code{cells} and \code{noise} (\code{NULL} without \code{markers}). Plot it
+#'   \code{cells} and \code{noise} (\code{NULL} without \code{markers}). In
+#'   \code{bridges}, \code{bridged} counts every reference sample, and
+#'   \code{bridged_after_min_cells} only those that \code{\link{bn_fit}} keeps.
+#'   Plot it
 #'   with \code{\link[ggplot2]{autoplot}}; see \code{\link{bridgenorm-autoplot}}.
 #' @example inst/examples/bn-toy.R
 #' @examples

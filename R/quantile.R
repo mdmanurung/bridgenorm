@@ -593,6 +593,7 @@ print.bn_node_quantile_model <- function(x, ...) {
     x$digest,
     "\n"
   )
+  cat("Transform of the fitted data:", .bn_transform_label(x$transform), "\n")
   invisible(x)
 }
 

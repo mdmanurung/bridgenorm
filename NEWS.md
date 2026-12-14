@@ -1,3 +1,7 @@
+# bridgenorm (development)
+
+* `bn_evaluate()` returns `study` (spread ratio and shift of study cells per arm, batch, population and marker) and, for node-quantile models, `study_coverage`. `print()` summarises them. Existing scores do not change; `print()` adds a study block.
+
 # bridgenorm 1.0.3
 
 * `bn_fit()` warns when more than 10% of a batch's bridge cells are in nodes that get no quantile map. Corrected values do not change.

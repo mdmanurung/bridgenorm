@@ -388,7 +388,10 @@ test_that("table_min_cells gates the quantile tables only", {
   expect_identical(same$quantiles, base$quantiles)
   expect_identical(same$pass1$local$effects, base$pass1$local$effects)
   # A table gate above every node's cells leaves no table; the shifts still come from min_cells.
-  none <- guard_fit(d, table_min_cells = 1e6)
+  expect_warning(
+    none <- guard_fit(d, table_min_cells = 1e6),
+    "too small for a quantile map"
+  )
   expect_length(none$quantiles, 0)
   expect_identical(none$pass1$local$effects, base$pass1$local$effects)
   expect_identical(none$settings$table_min_cells, 1e6)

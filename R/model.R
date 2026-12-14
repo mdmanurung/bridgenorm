@@ -56,6 +56,31 @@
   x
 }
 
+# Digests checked during one exported call. A nested model is validated by its parent and again by every inner
+# step; inside one call the second check of the same digest is skipped. NULL outside a call.
+.bn_state <- new.env(parent = emptyenv())
+
+# Run `expr` with digest checks remembered for its duration; an inner call reuses the outer memory.
+.bn_with_digest_memory <- function(expr) {
+  if (is.null(.bn_state$ok)) {
+    .bn_state$ok <- character()
+    on.exit(.bn_state$ok <- NULL)
+  }
+  force(expr)
+}
+
+# TRUE when the stored digest matches the model, from memory when this call already checked it.
+.bn_digest_ok <- function(model) {
+  if (!is.null(.bn_state$ok) && model$digest %in% .bn_state$ok) {
+    return(TRUE)
+  }
+  ok <- identical(model$digest, .bn_digest(model))
+  if (ok && !is.null(.bn_state$ok)) {
+    .bn_state$ok <- c(.bn_state$ok, model$digest)
+  }
+  ok
+}
+
 # MD5 of the canonical form of every field except the digest itself; hexNumeric keeps doubles exact.
 .bn_digest <- function(model) {
   body <- unclass(model)
@@ -141,7 +166,7 @@
   if (!all(.bn_effect_cols %in% names(model$effects))) {
     stop("Model 'effects' lacks required columns.", call. = FALSE)
   }
-  if (!identical(model$digest, .bn_digest(model))) {
+  if (!.bn_digest_ok(model)) {
     stop(
       "Digest mismatch: the model changed after it was frozen. ",
       "Refit, or read the original file.",

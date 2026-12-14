@@ -17,16 +17,15 @@
 #' @details
 #' Steps, all on reference cells only:
 #' \enumerate{
-#'   \item A global model is fitted with the given \code{population} labels:
-#'     paired shift always (for the map), plus the chosen \code{method} (for
-#'     the fallback).
+#'   \item A global paired-shift model is fitted with the given
+#'     \code{population} labels (for the map and the fallback).
 #'   \item Cluster markers are pre-shifted by the global paired shift, so the
 #'     map learns cell states rather than batches.
 #'   \item Up to \code{train_cells} cells per reference sample, drawn with
 #'     \code{seed}, train a \code{kohonen::som()} on the standardised cluster
 #'     markers (\code{grid}, \code{rlen}).
-#'   \item Every reference cell is assigned to its nearest node, and the chosen
-#'     \code{method} is fitted with the node labels as populations.
+#'   \item Every reference cell is assigned to its nearest node, and the paired
+#'     shift is fitted with the node labels as populations.
 #' }
 #' At integrate time a (batch, node, marker) without an effect, for example a
 #' node with fewer than \code{min_cells} reference cells in that batch, takes
@@ -49,15 +48,12 @@
 #' Needs the \pkg{kohonen} package.
 #'
 #' @inheritParams bn_fit
-#' @param method Only \code{"paired"}.
-#' @param eb_settings Only \code{NULL}.
 #' @param grid SOM grid as \code{c(xdim, ydim)}.
 #' @param cluster_markers Markers that define cell state for the map; each
 #'   must be one of \code{markers}, so it is pre-shifted.
 #' @param train_cells Maximum training cells per reference sample.
 #' @param rlen Number of SOM training passes (\code{kohonen::som}).
 #' @param seed Seed for the training-cell draw and the SOM.
-#' @param assignment How cells are assigned to nodes; only \code{"nearest"}.
 #' @param fallback \code{"global"} or \code{"abstain"}; see Details.
 #' @return A \code{bn_node_model}: a list with \code{schema_version},
 #'   \code{method}, \code{settings}, \code{markers}, \code{transform},
@@ -75,14 +71,11 @@
   anchor,
   min_cells,
   unbridged,
-  method,
-  eb_settings,
   grid,
   cluster_markers,
   train_cells,
   rlen,
   seed,
-  assignment,
   fallback,
   sample_ids = NULL,
   target = "anchor",
@@ -100,16 +93,135 @@
     anchor = missing(anchor),
     min_cells = missing(min_cells),
     unbridged = missing(unbridged),
-    method = missing(method),
-    eb_settings = missing(eb_settings),
     grid = missing(grid),
     cluster_markers = missing(cluster_markers),
     train_cells = missing(train_cells),
     rlen = missing(rlen),
     seed = missing(seed),
-    assignment = missing(assignment),
     fallback = missing(fallback)
   ))
+  .bn_check_node_args(
+    x,
+    markers,
+    grid,
+    cluster_markers,
+    train_cells,
+    rlen,
+    seed,
+    fallback,
+    meta_clusters,
+    shift_shrink_k
+  )
+
+  # Reference rows only: every fit and the map use them.
+  d <- .bn_cells(x, samples, population, markers, sample_ids)
+  ref_rows <- which(d$cells$is_reference)
+  x_ref <- x[ref_rows, , drop = FALSE]
+  ids_ref <- d$cells$sample_id[ref_rows]
+  pop_ref <- population[ref_rows]
+  # A node mixes the populations, so the batch's global shift is one number per marker only with one population.
+  if (!is.null(shift_shrink_k) && length(unique(pop_ref)) > 1) {
+    stop(
+      "'shift_shrink_k' needs one population: the node shifts are pulled toward one global shift per batch and marker. Leave 'population' out of bn_columns() or set shift_shrink_k = NULL.",
+      call. = FALSE
+    )
+  }
+  # Paired fit on the reference cells with the given populations.
+  fit_one <- function(pop, unbridged_rule, lacking) {
+    .bn_fit_paired(
+      x = x_ref,
+      samples = samples,
+      population = pop,
+      markers = markers,
+      transform = transform,
+      anchor = anchor,
+      min_cells = min_cells,
+      unbridged = unbridged_rule,
+      target = target,
+      goal_batches = goal_batches,
+      sample_ids = ids_ref,
+      goal_lacking = lacking
+    )
+  }
+  global_paired <- fit_one(pop_ref, unbridged, "stop")
+
+  # Map: trained on reference cells after the global paired shift.
+  mapping_ref <- .bn_node_mapping_data(
+    global_paired,
+    x_ref,
+    samples,
+    pop_ref,
+    cluster_markers,
+    transform,
+    ids_ref
+  )
+  mapped_ref <- mapping_ref$x
+  # A caller that applies this model to the same cells next (keep, an environment) takes the global result over.
+  if (!is.null(keep)) {
+    keep$global <- mapping_ref$global
+  }
+  rm(mapping_ref)
+  trained <- .bn_train_node_map(
+    mapped_ref,
+    ids_ref,
+    cluster_markers,
+    grid,
+    train_cells,
+    rlen,
+    seed,
+    meta_clusters
+  )
+  map <- trained$map
+
+  # Node fits: every reference cell labelled by its nearest node.
+  node_ref <- map$labels[.bn_node_nearest(mapped_ref, map)]
+  if (!is.null(keep)) {
+    keep$nodes <- node_ref
+  }
+  # Node fits abstain on batches without node summaries; the fallback covers them.
+  local <- fit_one(node_ref, "abstain", "drop")
+  if (!is.null(shift_shrink_k)) {
+    local <- .bn_shrink_node_shifts(
+      local,
+      global_paired,
+      d$cells$batch[ref_rows],
+      node_ref,
+      shift_shrink_k
+    )
+  }
+
+  .bn_assemble_node_model(
+    markers = markers,
+    anchor = anchor,
+    map = map,
+    som = trained$som,
+    global_paired = global_paired,
+    local = local,
+    grid = grid,
+    train_cells = train_cells,
+    rlen = rlen,
+    seed = seed,
+    fallback = fallback,
+    target = target,
+    goal_batches = goal_batches,
+    meta_clusters = meta_clusters,
+    shift_shrink_k = shift_shrink_k
+  )
+}
+
+# Argument checks of .bn_fit_nodes(), in the order the fit reports them.
+.bn_check_node_args <- function(
+  x,
+  markers,
+  grid,
+  cluster_markers,
+  train_cells,
+  rlen,
+  seed,
+  fallback,
+  meta_clusters,
+  shift_shrink_k
+) {
   if (!requireNamespace("kohonen", quietly = TRUE)) {
     stop(
       ".bn_fit_nodes() needs the 'kohonen' package: install.packages(\"kohonen\").",
@@ -117,21 +229,19 @@
     )
   }
   .bn_check_choice(
-    method,
-    "method",
-    "paired",
-    what = "bn_fit"
-  )
-  .bn_check_choice(assignment, "assignment", "nearest", what = "bn_fit")
-  .bn_check_choice(
     fallback,
     "fallback",
     c("global", "abstain"),
     what = "bn_fit"
   )
-  if (!is.null(eb_settings)) {
-    stop("method = \"paired\" takes eb_settings = NULL.", call. = FALSE)
-  }
+  .bn_check_node_grid(grid, meta_clusters)
+  .bn_check_shift_shrink_k(shift_shrink_k)
+  .bn_check_node_training(train_cells, rlen, seed)
+  .bn_check_cluster_markers(cluster_markers, x, markers)
+}
+
+# The grid and the metaclusters it has to hold.
+.bn_check_node_grid <- function(grid, meta_clusters) {
   if (
     !is.numeric(grid) ||
       length(grid) != 2 ||
@@ -158,9 +268,12 @@
       call. = FALSE
     )
   }
-  .bn_check_shift_shrink_k(shift_shrink_k)
+}
+
+# The SOM training settings: training cells, passes and seed.
+.bn_check_node_training <- function(train_cells, rlen, seed) {
   for (arg in c("train_cells", "rlen")) {
-    v <- get(arg)
+    v <- list(train_cells = train_cells, rlen = rlen)[[arg]]
     if (
       !is.numeric(v) || length(v) != 1 || is.na(v) || v < 1 || v != round(v)
     ) {
@@ -170,6 +283,11 @@
       )
     }
   }
+  .bn_check_node_seed(seed)
+}
+
+# The seed must be one whole number.
+.bn_check_node_seed <- function(seed) {
   if (
     !is.numeric(seed) ||
       length(seed) != 1 ||
@@ -178,6 +296,10 @@
   ) {
     stop("'seed' must be one whole number.", call. = FALSE)
   }
+}
+
+# Cluster markers must be columns of x and among the corrected markers.
+.bn_check_cluster_markers <- function(cluster_markers, x, markers) {
   absent <- setdiff(cluster_markers, colnames(x))
   if (length(absent) > 0) {
     stop(
@@ -197,56 +319,20 @@
       call. = FALSE
     )
   }
+}
 
-  # Reference rows only: every fit and the map use them.
-  d <- .bn_cells(x, samples, population, markers, sample_ids)
-  ref_rows <- which(d$cells$is_reference)
-  x_ref <- x[ref_rows, , drop = FALSE]
-  ids_ref <- d$cells$sample_id[ref_rows]
-  pop_ref <- population[ref_rows]
-  # A node mixes the populations, so the batch's global shift is one number per marker only with one population.
-  if (!is.null(shift_shrink_k) && length(unique(pop_ref)) > 1) {
-    stop(
-      "'shift_shrink_k' needs one population: the node shifts are pulled toward one global shift per batch and marker. Leave 'population' out of bn_columns() or set shift_shrink_k = NULL.",
-      call. = FALSE
-    )
-  }
-  fit_one <- function(fit_method, pop, unbridged_rule, lacking) {
-    args <- list(
-      x = x_ref,
-      samples = samples,
-      population = pop,
-      markers = markers,
-      transform = transform,
-      anchor = anchor,
-      min_cells = min_cells,
-      unbridged = unbridged_rule,
-      target = target,
-      goal_batches = goal_batches,
-      sample_ids = ids_ref,
-      goal_lacking = lacking
-    )
-    do.call(.bn_fit_paired, args)
-  }
-  global_paired <- fit_one("paired", pop_ref, unbridged, "stop")
-
-  # Map: trained on reference cells after the global paired shift.
-  mapping_ref <- .bn_node_mapping_data(
-    global_paired,
-    x_ref,
-    samples,
-    pop_ref,
-    cluster_markers,
-    transform,
-    ids_ref
-  )
-  mapped_ref <- mapping_ref$x
-  # A caller that applies this model to the same cells next (keep, an environment) takes the global result over.
-  if (!is.null(keep)) {
-    keep$global <- mapping_ref$global
-  }
-  rm(mapping_ref)
-  # Seed the draw and the SOM, then give the caller back their random number stream.
+# Trains the SOM on up to train_cells mapped cells per reference sample and returns the map and the kohonen fit.
+# The seed sets the draw and the SOM; the caller's random number stream is restored on exit.
+.bn_train_node_map <- function(
+  mapped_ref,
+  ids_ref,
+  cluster_markers,
+  grid,
+  train_cells,
+  rlen,
+  seed,
+  meta_clusters
+) {
   had_seed <- exists(".Random.seed", envir = globalenv(), inherits = FALSE)
   if (had_seed) {
     old_seed <- get(".Random.seed", envir = globalenv(), inherits = FALSE)
@@ -305,37 +391,58 @@
     tree <- stats::hclust(stats::dist(map$nodes), method = "average")
     map$labels <- paste0("MC", stats::cutree(tree, k = meta_clusters))
   }
+  list(map = map, som = som)
+}
 
-  # Node fits: every reference cell labelled by its nearest node.
-  node_ref <- map$labels[.bn_node_nearest(mapped_ref, map)]
-  if (!is.null(keep)) {
-    keep$nodes <- node_ref
-  }
-  # Node fits abstain on batches without node summaries; the fallback covers them.
-  local <- fit_one(method, node_ref, "abstain", "drop")
-  # Optional shift shrinkage: each (batch, node, marker) shift moves toward the batch's global shift for the marker,
-  # with weight n / (n + shift_shrink_k) on the node's own shift; n is the batch's reference cells in the node. A
-  # shift without a global shift to pull toward stays as fitted; se_donor stays the unshrunk standard error.
-  if (!is.null(shift_shrink_k)) {
-    n_node <- table(batch = d$cells$batch[ref_rows], node = node_ref)
-    ef <- local$effects
-    n_ef <- n_node[cbind(
-      match(ef$batch, rownames(n_node)),
-      match(ef$population, colnames(n_node))
-    )]
-    ge <- global_paired$effects
-    g_est <- ge$estimate[match(
-      paste(ef$batch, ef$marker),
-      paste(ge$batch, ge$marker)
-    )]
-    w <- ifelse(is.na(g_est) | is.na(n_ef), 1, n_ef / (n_ef + shift_shrink_k))
-    local$effects$estimate <- ifelse(
-      is.na(g_est),
-      ef$estimate,
-      g_est + w * (ef$estimate - g_est)
-    )
-    local$digest <- .bn_digest(local)
-  }
+# Optional shift shrinkage: each (batch, node, marker) shift moves toward the batch's global shift for the marker,
+# with weight n / (n + shift_shrink_k) on the node's own shift; n is the batch's reference cells in the node. A
+# shift without a global shift to pull toward stays as fitted; se_donor stays the unshrunk standard error.
+.bn_shrink_node_shifts <- function(
+  local,
+  global_paired,
+  batch_ref,
+  node_ref,
+  shift_shrink_k
+) {
+  n_node <- table(batch = batch_ref, node = node_ref)
+  ef <- local$effects
+  n_ef <- n_node[cbind(
+    match(ef$batch, rownames(n_node)),
+    match(ef$population, colnames(n_node))
+  )]
+  ge <- global_paired$effects
+  g_est <- ge$estimate[match(
+    paste(ef$batch, ef$marker),
+    paste(ge$batch, ge$marker)
+  )]
+  w <- ifelse(is.na(g_est) | is.na(n_ef), 1, n_ef / (n_ef + shift_shrink_k))
+  local$effects$estimate <- ifelse(
+    is.na(g_est),
+    ef$estimate,
+    g_est + w * (ef$estimate - g_est)
+  )
+  local$digest <- .bn_digest(local)
+  local
+}
+
+# Puts the fitted pieces into a bn_node_model and stamps its digest.
+.bn_assemble_node_model <- function(
+  markers,
+  anchor,
+  map,
+  som,
+  global_paired,
+  local,
+  grid,
+  train_cells,
+  rlen,
+  seed,
+  fallback,
+  target,
+  goal_batches,
+  meta_clusters,
+  shift_shrink_k
+) {
   opt <- !is.null(meta_clusters) || !is.null(shift_shrink_k)
 
   model <- structure(
@@ -345,7 +452,7 @@
       } else {
         .bn_node_schema_version
       },
-      method = method,
+      method = "paired",
       settings = list(
         grid = as.integer(grid),
         train_cells = as.integer(train_cells),
@@ -457,7 +564,7 @@
       call. = FALSE
     )
   }
-  if (!identical(model$digest, .bn_digest(model))) {
+  if (!.bn_digest_ok(model)) {
     stop(
       "Digest mismatch: the model changed after it was frozen. Refit, or read the original file.",
       call. = FALSE

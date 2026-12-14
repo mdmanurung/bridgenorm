@@ -1,3 +1,16 @@
+# bridgenorm 1.1.0
+
+Corrected values are bitwise identical to 1.0.3 on the stored default-fit test.
+
+## New
+
+* `bn_evaluate()` returns `study` (spread ratio and shift of study cells per arm, batch, population and marker) and, for node-quantile models, `study_coverage`. `print()` summarises them. Existing scores do not change; `print()` adds a study block.
+
+## Speed and internals
+
+* `bn_apply()` checks each model digest once per call and splits cell rows once. On 550,000 cells, 20 markers and an 8 by 8 grid, apply fell from a median 14.7 s to 12.1 s in 4 of 4 alternating runs, with no rise in peak memory.
+* Internal fit functions are split into smaller steps, and arguments that took a single value are removed. No exported function changed.
+
 # bridgenorm 1.0.3
 
 * `bn_fit()` warns when more than 10% of a batch's bridge cells are in nodes that get no quantile map. Corrected values do not change.

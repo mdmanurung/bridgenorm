@@ -124,6 +124,10 @@ Here n counts the comparisons, one per population (or one in all, without a popu
 
 The last kind uses study samples. `bn_evaluate()` splits the variance of per-sample features, such as marker medians per population, into batch, covariates, their overlap and the rest. A good correction lowers the batch share and leaves the covariate shares unchanged or higher.
 
+### 5.2.4 Study-cell spread and shift
+
+Bridge scores can reward a correction that squashes every cell: an arm that set each value to the marker median would score best on EMD reduction. The `study` table guards against this. For each study sample (a sample with no reference id), population and marker, it compares the MAD of the corrected values with the MAD of the uncorrected values, and the corrected median with the uncorrected median. `spread_ratio` and `shift` are the medians of these over the study samples of a batch. A ratio near 1 means the spread was kept, and a ratio near 0 means the cells collapsed. For a node-quantile model, `study_coverage` gives the share of study cell-marker pairs that took a quantile map, a node shift or stayed raw. Study cells without a population label are left out, and `study` is `NULL` if none remain. These are descriptions with no threshold, so we read them next to the other scores.
+
 Table 5.1 summarises the scores.
 
 ```{r table-scores, echo = FALSE}
@@ -133,7 +137,8 @@ tibble::tribble(
   "Bridge EMD, M1", "bridge cells of the fit", "lower", "`emd`, `m1`",
   "EMD reduction", "all cells", "higher", "`cycombine`",
   "MAD score", "all cells", "lower", "`cycombine`, `mad`",
-  "Variance shares", "study samples", "batch lower, covariates not lower", "`variance`"
+  "Variance shares", "study samples", "batch lower, covariates not lower", "`variance`",
+  "Spread ratio, shift", "study samples", "ratio near 1 keeps the spread", "`study`, `study_coverage`"
 ) |>
   knitr::kable(caption = "Table 5.1: **The scores of bn_evaluate().** Cells used, better direction and location in the result.")
 ```
@@ -221,6 +226,14 @@ The batch share falls from about `r round(v$uncorrected_batch, 1)` to about `r r
 
 ```{r coverage, fig.cap = "Figure 5.6: **Action coverage.** The share of each batch's cells that took a quantile map, a node shift or no correction.", fig.alt = "Stacked bar per batch showing the share of cells that took a quantile map, a node shift or no correction."}
 autoplot(ev, type = "coverage")
+```
+
+### 5.3.7 Study-cell spread and shift
+
+The `study` table has one row per arm, batch, population and marker. Here `M` of batch b2 moves down by about 1, which undoes the simulated batch shift, and the spread ratio stays near 1, so the study cells were not squashed.
+
+```{r study}
+ev$study
 ```
 
 ## 5.4 Take a detour: EMD caveats
@@ -388,7 +401,7 @@ ev_arms <- bn_evaluate(
 ev_arms$m1
 ```
 
-One M1 score per arm and reference id. Coverage and holdout need a `bn_result`, so they are `NULL` for a list. Chapter 8 uses the same idea at scale, on simulated data with a known truth.
+One M1 score per arm and reference id. Coverage, study coverage and holdout need a `bn_result`, so they are `NULL` for a list. Chapter 8 uses the same idea at scale, on simulated data with a known truth.
 
 ## 5.6 FAQ
 

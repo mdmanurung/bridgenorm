@@ -544,11 +544,9 @@ test_that(".bn_bridges_after_min_cells counts only the summaries that passed min
 
 test_that(".bn_fit_common refuses markers, anchors and batches it cannot use", {
   u <- u_toy()
-  h <- data.frame(batch = c("b1", "b2"), study = "all")
   run <- function(
     markers = "m",
     anchor = "b1",
-    hierarchy = h,
     min_cells = 2,
     transform = TF
   ) {
@@ -559,10 +557,8 @@ test_that(".bn_fit_common refuses markers, anchors and batches it cannot use", {
       markers,
       transform,
       anchor,
-      hierarchy,
       min_cells,
-      u$ids,
-      "bn_fit"
+      u$ids
     )
   }
   ok <- run()
@@ -587,26 +583,6 @@ test_that(".bn_fit_common refuses markers, anchors and batches it cannot use", {
     fixed = TRUE
   )
   expect_error(run(min_cells = 0), "'min_cells' must be one whole number")
-  expect_error(
-    run(hierarchy = h["batch"]),
-    "bn_fit needs hierarchy = data frame with columns 'batch' and 'study'.",
-    fixed = TRUE
-  )
-  h_na <- h
-  h_na$study[1] <- NA
-  expect_error(
-    run(hierarchy = h_na),
-    "'hierarchy' has a missing batch or study label"
-  )
-  expect_error(
-    run(hierarchy = h[1, ]),
-    "'hierarchy' needs one row per batch in 'x'; missing: b2.",
-    fixed = TRUE
-  )
-  expect_error(
-    run(hierarchy = rbind(h, h[1, ])),
-    "'hierarchy' needs one row per batch"
-  )
 })
 
 test_that(".bn_fit_common refuses data with one batch", {
@@ -620,10 +596,8 @@ test_that(".bn_fit_common refuses data with one batch", {
       "m",
       TF,
       "b1",
-      data.frame(batch = "b1", study = "all"),
       2,
-      u$ids[1:8],
-      "bn_fit"
+      u$ids[1:8]
     ),
     "'x' has one batch; there is nothing to correct.",
     fixed = TRUE
@@ -641,10 +615,8 @@ test_that(".bn_fit_common bridges come from the samples present in x", {
     "m",
     TF,
     "b1",
-    data.frame(batch = c("b1", "b2"), study = "all"),
     2,
-    u$ids[keep],
-    "bn_fit"
+    u$ids[keep]
   )
   expect_equal(com$bridges$bridged, FALSE)
 })

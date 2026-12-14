@@ -635,59 +635,61 @@ bn_fit <- function(
 #'   \code{\link{bridgenorm-autoplot}} to plot it.
 #' @export
 bn_apply <- function(model, x, unsupported = "abstain") {
-  .bn_stop_missing(c(model = missing(model), x = missing(x)))
-  .bn_check_model(model)
-  inp <- .bn_input(x, model$columns, model$markers, fitted = TRUE)
-  if (nrow(x) == 0) {
-    .bn_check_choice(
+  .bn_with_digest_memory({
+    .bn_stop_missing(c(model = missing(model), x = missing(x)))
+    .bn_check_model(model)
+    inp <- .bn_input(x, model$columns, model$markers, fitted = TRUE)
+    if (nrow(x) == 0) {
+      .bn_check_choice(
+        unsupported,
+        "unsupported",
+        c("abstain", "error"),
+        what = "bn_apply"
+      )
+      return(.bn_empty_result(model, x))
+    }
+    # A node-quantile model keeps its batches in the global paired model of pass 1.
+    known <- if (inherits(model, "bn_node_quantile_model")) {
+      model$pass1$global_paired$known_batches
+    } else {
+      model$known_batches
+    }
+    unknown <- setdiff(
+      sort(unique(inp$samples$batch), method = "radix"),
+      known
+    )
+    res <- .bn_apply(
+      model,
+      x,
+      inp$samples,
+      inp$population,
+      model$transform,
       unsupported,
-      "unsupported",
-      c("abstain", "error"),
-      what = "bn_apply"
+      inp$sample_ids
     )
-    return(.bn_empty_result(model, x))
-  }
-  # A node-quantile model keeps its batches in the global paired model of pass 1.
-  known <- if (inherits(model, "bn_node_quantile_model")) {
-    model$pass1$global_paired$known_batches
-  } else {
-    model$known_batches
-  }
-  unknown <- setdiff(
-    sort(unique(inp$samples$batch), method = "radix"),
-    known
-  )
-  res <- .bn_apply(
-    model,
-    x,
-    inp$samples,
-    inp$population,
-    model$transform,
-    unsupported,
-    inp$sample_ids
-  )
-  .bn_warn_linear(x, model$markers)
-  # A misspelt label looks like a late batch, so name every batch the model has not seen.
-  if (length(unknown) > 0) {
-    message(
-      "bn_apply(): batch(es) not in the model: ",
-      paste(unknown, collapse = ", "),
-      " (model batches: ",
-      paste(known, collapse = ", "),
-      "). They get node or global shifts from their own bridge cells, or stay raw without them; they get no quantile maps. Check the spelling."
-    )
-  }
-  # Say once which batches were left entirely raw: actions and print() alone are easy to miss.
-  raw <- tapply(res$actions$action == "abstain", res$actions$batch, all)
-  raw <- names(raw)[raw]
-  if (length(raw) > 0) {
-    message(
-      "bn_apply(): no correction applied to batch(es) ",
-      paste(raw, collapse = ", "),
-      "; their values are unchanged. See result$actions$reason."
-    )
-  }
-  res
+    .bn_warn_linear(x, model$markers)
+    # A misspelt label looks like a late batch, so name every batch the model has not seen.
+    if (length(unknown) > 0) {
+      message(
+        "bn_apply(): batch(es) not in the model: ",
+        paste(unknown, collapse = ", "),
+        " (model batches: ",
+        paste(known, collapse = ", "),
+        "). They get node or global shifts from their own bridge cells, or stay raw without them; they get no quantile maps. Check the spelling."
+      )
+    }
+    # Say once which batches were left entirely raw: actions and print() alone are easy to miss.
+    raw <- tapply(res$actions$action == "abstain", res$actions$batch, all)
+    raw <- names(raw)[raw]
+    if (length(raw) > 0) {
+      message(
+        "bn_apply(): no correction applied to batch(es) ",
+        paste(raw, collapse = ", "),
+        "; their values are unchanged. See result$actions$reason."
+      )
+    }
+    res
+  })
 }
 
 # bn_apply() on a table with no rows: the table back, with empty actions of the usual columns and no nodes.
@@ -781,10 +783,18 @@ bn_apply <- function(model, x, unsupported = "abstain") {
 #'   cells with the extended model, \code{\link{bn_evaluate}} to score them.
 #' @export
 bn_extend <- function(model, x) {
-  .bn_stop_missing(c(model = missing(model), x = missing(x)))
-  .bn_check_model(model)
-  inp <- .bn_input(x, model$columns, model$markers, fitted = TRUE)
-  .bn_extend(model, x, inp$samples, inp$population, sample_ids = inp$sample_ids)
+  .bn_with_digest_memory({
+    .bn_stop_missing(c(model = missing(model), x = missing(x)))
+    .bn_check_model(model)
+    inp <- .bn_input(x, model$columns, model$markers, fitted = TRUE)
+    .bn_extend(
+      model,
+      x,
+      inp$samples,
+      inp$population,
+      sample_ids = inp$sample_ids
+    )
+  })
 }
 
 #' Check bridges, reference cells and bridge noise before a fit

@@ -573,6 +573,23 @@ ul.task-list li input[type="checkbox"] {
 
 
 
+<section id="bridgenorm-1.1.0" class="level1">
+<h1>bridgenorm 1.1.0</h1>
+<p>Corrected values are bitwise identical to 1.0.3 on the stored default-fit test.</p>
+<section id="new" class="level2">
+<h2 class="anchored" data-anchor-id="new">New</h2>
+<ul>
+<li><code>bn_evaluate()</code> returns <code>study</code> (spread ratio and shift of study cells per arm, batch, population and marker) and, for node-quantile models, <code>study_coverage</code>. <code>print()</code> summarises them. Existing scores do not change; <code>print()</code> adds a study block.</li>
+</ul>
+</section>
+<section id="speed-and-internals" class="level2">
+<h2 class="anchored" data-anchor-id="speed-and-internals">Speed and internals</h2>
+<ul>
+<li><code>bn_apply()</code> checks each model digest once per call and splits cell rows once. On 550,000 cells, 20 markers and an 8 by 8 grid, apply fell from a median 14.7 s to 12.1 s in 4 of 4 alternating runs, with no rise in peak memory.</li>
+<li>Internal fit functions are split into smaller steps, and arguments that took a single value are removed. No exported function changed.</li>
+</ul>
+</section>
+</section>
 <section id="bridgenorm-1.0.3" class="level1">
 <h1>bridgenorm 1.0.3</h1>
 <ul>

@@ -672,6 +672,7 @@ Batch pairs with an EMD below this limit, both before and after the correction, 
 <p><strong>cyCombine scores</strong> (<code>cycombine</code>, <code>mad</code>). These follow Pedersen et al.&nbsp;(2022) and use all cells of <code>x</code>, so you can compare with other reports. <code>emd_reduction</code> is <code>sum(uncorrected - corrected) / sum(uncorrected)</code> of the EMD over batch pairs and markers, with all cells of a batch as one label, after dropping pairs whose EMD is below <code>emd_limit</code> both before and after. Higher is better. <code><a href="https://rdrr.io/pkg/cyCombine/man/evaluate_emd.html">cyCombine::evaluate_emd()</a></code> rounds it to two digits; this function does not. <code>mad_score</code> is the median over label, batch and marker of <code>abs(mad(uncorrected) - mad(corrected))</code> (<code><a href="https://rdrr.io/r/stats/mad.html">stats::mad</a></code>), with no filter, as <code><a href="https://rdrr.io/pkg/cyCombine/man/evaluate_mad.html">cyCombine::evaluate_mad()</a></code>. The label is the population column, or <code>“all”</code>. A value near 0 means the spread was kept. Both scores are checked against cyCombine 0.3.0 in the test suite. <code>mad</code> holds the MAD per arm, label, batch and marker.</p>
 <p><strong>Batch variance</strong> (<code>variance</code>, <code>features</code>). Study samples (no reference id) with a batch and complete <code>covariates</code> give one row per sample and one column per feature, in three feature sets: marker medians per sample and population label (<code>pop_median</code>; the label is <code>“all”</code> without a population column), marker medians per sample and node of one shared 5 x 5 SOM (<code>node_median</code>), and the share of each sample’s cells in each node (<code>node_freq</code>). The map is trained on the uncorrected cells of all samples, bridges included, on up to 500 cells per sample, standardised, with <code>rlen = 100</code> and <code>set.seed(seed)</code> before the cell draw and before <code><a href="https://rdrr.io/pkg/kohonen/man/supersom.html">kohonen::som()</a></code>. Every arm’s study cells go to the nearest node of that map, using the uncorrected scaling. <code>node_freq</code> pads a node an arm does not reach with 0. The other sets drop every feature that is missing in any arm, and <code>features</code> counts the features kept. Per feature, the model <code>~ batch + covariates</code> (every term a factor with sorted levels) splits the total sum of squares (TSS) into Type II sums of squares per term, the <code>shared</code> part (TSS minus the terms minus the residual) and the <code>residual</code>. <code>percent</code> is the mean over features with a finite TSS above 0 of a component’s share of TSS. <code>delta</code> is <code>percent</code> minus that of <code>“uncorrected”</code>. A good correction lowers the batch share and keeps the covariate shares. This reproduces the <code>“anova”</code> engine of BatchVaria with feature weighting.</p>
 <p><strong>Action coverage</strong> (<code>coverage</code>; <code>bn_result</code> from a node-quantile model only). The pass-2 rows of <code>result$actions</code> decide each cell’s final correction. A cell in a (batch, node) whose pass-2 reason code is <code>node_quantile</code> took the <em>quantile map</em>. A cell with another applied pass-2 action (<code>frozen_effect</code>, <code>estimated_new_batch</code>, <code>node_fallback_global</code> or <code>node_quantile_tied</code>, which keeps the node shift for that marker) took the <em>node shift</em>. A cell with an abstained pass-2 action (including <code>node_fallback_partial</code>) is <em>raw</em>. Rows of <code>result$actions</code> count cells per marker, so <code>n_cells</code> counts cell-marker pairs and <code>share</code> is the fraction of a batch’s pairs with that action. The shares of a batch sum to 1.</p>
+<p><strong>Study cells</strong> (<code>study</code>, <code>study_coverage</code>). A correction fitted on bridge samples can look good on bridge scores and still squash or ignore study samples; setting every value to the marker median would score well. Study cells are those with a missing reference id. For each corrected arm, study sample, population label (or <code>“all”</code>) and marker, the function takes the MAD of the corrected values over the MAD of the uncorrected values, and the median corrected minus the median uncorrected. <code>spread_ratio</code> and <code>shift</code> are the medians of these over the study samples of a batch. A ratio near 1 means the spread was kept, near 0 means it collapsed, and a shift is in the units of the marker. A sample with an uncorrected MAD of 0 has no ratio and is skipped in the median; the row is <code>NA</code> when no sample has one. Only finite values count. <code>n_samples</code> counts the study samples behind the row, with or without a ratio or a finite value. Study cells without a population label are left out; <code>study</code> is <code>NULL</code> when none remain. For a <code>bn_result</code> of a node-quantile model, <code>study_coverage</code> has the shares of <code>coverage</code>, counted over study cells only. These are descriptions; no threshold is set.</p>
 <p><strong>Holdout</strong> (<code>holdout</code>). Without it, the correction is scored on the bridge cells it was fitted on, which flatters it. With <code>holdout = &lt;reference ids&gt;</code>, <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_evaluate.html">bn_evaluate()</a></code> refits the model without every sample of those reference ids (all batches), with the model’s own settings (<code>model$refit</code>). It applies the refit to those samples as study cells and scores them with the same EMD and M1. The refit model is returned as <code>holdout_model</code>. The fit needs at least one other reference id, so a holdout fails with one bridge donor.</p>
 </section><section id="value" class="level3"><h3 class="anchored" data-anchor-id="value">Value</h3>
 <p>A <code>bn_evaluation</code>, a list of tibbles.</p>
@@ -717,6 +718,18 @@ Batch pairs with an EMD below this limit, both before and after the correction, 
 </dt>
 <dd>
 <code>batch</code>, <code>action</code>, <code>n_cells</code>, <code>share</code>. <code>NULL</code> unless <code>result</code> is a <code>bn_result</code> of a node-quantile model.
+</dd>
+<dt>
+<code>study</code>
+</dt>
+<dd>
+<code>arm</code>, <code>batch</code>, <code>population</code>, <code>marker</code>, <code>spread_ratio</code>, <code>shift</code>, <code>n_samples</code>, one row per corrected arm, batch, population (<code>“all”</code> without a population column) and marker. <code>NULL</code> when no cell has a missing reference id, or when no such cell has a population label (study cells without a label are left out).
+</dd>
+<dt>
+<code>study_coverage</code>
+</dt>
+<dd>
+<code>batch</code>, <code>action</code>, <code>n_cells</code>, <code>share</code>, as <code>coverage</code> but for study cells only. <code>NULL</code> unless <code>result</code> is a <code>bn_result</code> of a node-quantile model with study cells. A batch without study cells has <code>n_cells</code> 0 and <code>share</code> <code>NA</code>.
 </dd>
 <dt>
 <code>holdout</code>
@@ -793,7 +806,13 @@ Action coverage (share of cell-marker pairs per batch):
   batch `quantile map` `node shift`   raw
   &lt;chr&gt;          &lt;dbl&gt;        &lt;dbl&gt; &lt;dbl&gt;
 1 b1                 1            0     0
-2 b2                 1            0     0</code></pre>
+2 b2                 1            0     0
+
+Study cells (spread_ratio: corrected over uncorrected MAD, range over batches and markers; raw: share of study cell-marker pairs left raw, pooled over batches):
+# A tibble: 1 × 4
+  arm        spread_min spread_max   raw
+  &lt;chr&gt;           &lt;dbl&gt;      &lt;dbl&gt; &lt;dbl&gt;
+1 bridgenorm      0.996       1.02     0</code></pre>
 </div>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">ev</span><span class="op">$</span><span class="va">m1</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">

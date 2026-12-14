@@ -842,7 +842,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span>  control <span class="op">=</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_control.html">bn_control</a></span><span class="op">(</span>rlen <span class="op">=</span> <span class="fl">20</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">model</span></span>
-<span><span class="co">#&gt; &lt;bn_node_quantile_model&gt; | anchor: b1 | nodes per pass: 2 | quantile tables: 4 | digest: 5d09ecf038de7eccf7149530a47f5a98 </span></span>
+<span><span class="co">#&gt; &lt;bn_node_quantile_model&gt; | anchor: b1 | nodes per pass: 2 | quantile tables: 4 | digest: 83247e54a294c82d026a9a6d19703b7b </span></span>
 <span><span class="co">#&gt; Transform of the fitted data: asinh (cofactor 5)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p><code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code> corrects every cell, study cells included. The table <code>res$x</code> keeps the input’s rows, order and columns. Figure 2.1 shows marker <code>M</code> in the study cells before and after the correction.</p>
@@ -911,7 +911,13 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span><span class="co">#&gt;   batch `quantile map` `node shift`   raw</span></span>
 <span><span class="co">#&gt;   &lt;chr&gt;          &lt;dbl&gt;        &lt;dbl&gt; &lt;dbl&gt;</span></span>
 <span><span class="co">#&gt; 1 b1                 1            0     0</span></span>
-<span><span class="co">#&gt; 2 b2                 1            0     0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span><span class="co">#&gt; 2 b2                 1            0     0</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Study cells (spread_ratio: corrected over uncorrected MAD, range over batches and markers; raw: share of study cell-marker pairs left raw, pooled over batches):</span></span>
+<span><span class="co">#&gt; # A tibble: 1 × 4</span></span>
+<span><span class="co">#&gt;   arm        spread_min spread_max   raw</span></span>
+<span><span class="co">#&gt;   &lt;chr&gt;           &lt;dbl&gt;      &lt;dbl&gt; &lt;dbl&gt;</span></span>
+<span><span class="co">#&gt; 1 bridgenorm      0.996       1.02     0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <blockquote class="blockquote">
 <p><strong>Note:</strong> The toy data are too small for the scores to mean much. The batch share of the variance is 100% in both arms, for example, because each batch holds one study sample. We use larger simulated data from chapter 3 on.</p>

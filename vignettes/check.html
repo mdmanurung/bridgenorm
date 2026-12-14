@@ -744,7 +744,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <li>Its bridge samples meet <code>min_cells</code> and agree (low <code>replicate_sd</code>).</li>
 <li>Its <code>loo_z</code> is small.</li>
 <li>Its scale suits your downstream gates, because every corrected value ends up on it.</li>
+<li>It comes from a typical run. Do not anchor on a batch that had an instrument fault or failed your quality control.</li>
 </ul>
+<p>The anchor’s own batch effect stays in the data: every batch is mapped onto it. In one simulation (section 8.9), an anchor with its own batch effect changed the held-out EMD little. The error in the simulated biological effect was higher on average than with a clean anchor, with wide spread between seeds. On real data the true batch effect is unknown. A small <code>loo_z</code> only says that a batch sits close to the others, and with fewer than four batches it says little. We have not tested whether choosing the anchor by <code>loo_z</code> lowers the error.</p>
 <p>Here b1 is a sensible anchor: b2 and b4 share its donor, and its two wells hold 200 cells each. No candidate helps b3, because donor2 is measured in b3 only. The choice is yours.</p>
 </section></section><section id="take-a-detour-faulty-bridges" class="level2"><h2 class="anchored" data-anchor-id="take-a-detour-faulty-bridges">3.3 Take a detour: faulty bridges</h2>
 <p>We look at two faults on small synthetic data sets with three batches and two cell states. In the first, the only bridge well of b2 has 30 cells. In the second, both wells of b3 hold another donor. Every other well has 150 cells.</p>

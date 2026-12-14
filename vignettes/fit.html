@@ -704,7 +704,7 @@ window.Quarto = {
 <span>  columns <span class="op">=</span> <span class="va">cols</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">model_quick</span></span>
-<span><span class="co">#&gt; &lt;bn_node_quantile_model&gt; | anchor: b1 | nodes per pass: 4 | quantile tables: 12 | digest: f91be590c52012c9bb0be8174d1c619b </span></span>
+<span><span class="co">#&gt; &lt;bn_node_quantile_model&gt; | anchor: b1 | nodes per pass: 4 | quantile tables: 12 | digest: 17a5f42255b5404c54e38e39826a8cc2 </span></span>
 <span><span class="co">#&gt; Transform of the fitted data: asinh (cofactor 5)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>The printed model lists the markers, the anchor, the batches with their bridges and the digest that freezes it.</p>
@@ -767,6 +767,7 @@ window.Quarto = {
 <blockquote class="blockquote">
 <p><strong>Note:</strong> A grid that is too fine for your bridge cells stops the fit. Each summary of a bridge aliquot in a node needs at least <code>min_cells</code> cells, and <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_fit.html">bn_fit()</a></code> stops with “No reference summary has at least min_cells cells” when no node of any aliquot reaches it.</p>
 </blockquote>
+<p><strong>Do not assume that a finer grid is better.</strong> <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_fit.html">bn_fit()</a></code> sets no default <code>grid</code>. Our benchmarks used 8 by 8. In the lockbox simulation (section 8.11, Figure 8.12), a 5 by 5 grid had a lower error to the simulated truth than 8 by 8 in 30 of 30 seeds in each of five scenarios. Its held-out EMD was lower in 24 to 28 of 30 seeds, so it failed the rule that we had fixed in advance, lower in every seed. The error in the biological effect was lower in only 12 to 21 of 30. On the public data set (section 8.10) the 5 by 5 grid was lower in 117 of 204 comparisons. So compare a coarse and a fine grid on a held-out bridge of your own data.</p>
 </section><section id="choose-min_cells" class="level3"><h3 class="anchored" data-anchor-id="choose-min_cells">4.3.2 Choose min_cells</h3>
 <p><code>min_cells</code> is the smallest number of cells for a reference aliquot summary and for a (batch, node) quantile table. A node with fewer cells gets no quantile map, and its cells take the node shift. We try 10, 25, 50 (the default) and 100.</p>
 <div class="cell">
@@ -826,6 +827,12 @@ window.Quarto = {
 <blockquote class="blockquote">
 <p><strong>Note:</strong> <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_control.html">bn_control()</a></code> also has three experimental settings, <code>meta_clusters</code>, <code>shift_shrink_k</code> and <code>table_min_cells</code>. All are off by default, none has accepted evidence yet, and this chapter does not use them. Sections 8.10 (external data) and 8.11 (lockbox) give the evidence so far. For the bridge design, the documented minimum is 2,500 bridge cells per fit aliquot (section 8.9).</p>
 </blockquote>
+<blockquote class="blockquote">
+<p><strong>Note:</strong> Beyond the outer quantiles (by default 2.5% and 97.5%) every cell moves by one constant shift. If a batch rescales a marker, rare cells in that tail are then under-corrected. <code>bn_control(quantile_probs = )</code> can widen the range, but extreme quantiles are noisy in small nodes, so compare the two on a held-out bridge. In a toy example with 1% positive cells at 6 and a batch that scaled the marker by 0.8, the positives came back at 5.1 with the default and at 5.9 with 21 quantiles from 0.1% to 99.9%. We have not tested this on real data.</p>
+</blockquote>
+<blockquote class="blockquote">
+<p><strong>Note:</strong> A marker with many exact zeros can have them moved slightly, even without a batch effect. In a toy example with half the cells at zero, the zeros moved by up to 0.06, which changed which cells passed a gate at 0.05. Check gates that sit near zero after correction.</p>
+</blockquote>
 </section><section id="check-the-seed" class="level3"><h3 class="anchored" data-anchor-id="check-the-seed">4.3.4 Check the seed</h3>
 <p>The seed fixes the draw of the training cells and the SOM, and it has no default. We refit with five seeds to check that the score does not depend on it.</p>
 <div class="cell">
@@ -867,7 +874,7 @@ window.Quarto = {
 <span>  control <span class="op">=</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_control.html">bn_control</a></span><span class="op">(</span>train_cells <span class="op">=</span> <span class="fl">300</span>, rlen <span class="op">=</span> <span class="fl">50</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">model</span></span>
-<span><span class="co">#&gt; &lt;bn_node_quantile_model&gt; | anchor: b1 | nodes per pass: 9 | quantile tables: 18 | digest: 7868bff78d0d264be48d1fc1b160a684 </span></span>
+<span><span class="co">#&gt; &lt;bn_node_quantile_model&gt; | anchor: b1 | nodes per pass: 9 | quantile tables: 18 | digest: 7450308762df8b210476ede2f9846c70 </span></span>
 <span><span class="co">#&gt; Transform of the fitted data: asinh (cofactor 5)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>The model is frozen. <code><a href="https://rdrr.io/r/base/readRDS.html">saveRDS()</a></code> stores it, and chapter 6 applies it to batches that arrive later.</p>

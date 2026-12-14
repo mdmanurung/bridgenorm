@@ -458,7 +458,7 @@
       call. = FALSE
     )
   }
-  if (!identical(model$digest, .bn_digest(model))) {
+  if (!.bn_digest_ok(model)) {
     stop(
       "Digest mismatch: the model changed after it was frozen. Refit, or read the original file.",
       call. = FALSE
@@ -513,13 +513,14 @@
   key <- paste(d$cells$batch, r2$nodes, sep = "\r")
   mapped_keys <- character(0)
   tied <- list()
+  rows_of <- split(seq_along(key), key)
   for (g in intersect(unique(key), names(model$quantiles))) {
     qa <- model$quantiles[[paste(target, sub(".*\r", "", g), sep = "\r")]]
     if (is.null(qa)) {
       next
     }
     qb <- model$quantiles[[g]]
-    i <- which(key == g)
+    i <- rows_of[[g]]
     for (m in model$markers) {
       # A marker with one value in the batch's quantile table has no map; it keeps the pass-2 node shift.
       if (length(unique(qb[, m])) < 2) {

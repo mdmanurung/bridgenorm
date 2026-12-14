@@ -187,3 +187,11 @@ test_that("bn_evaluate() on a list names the columns it scores", {
     "every numeric column is scored: Lin, M"
   )
 })
+
+test_that("a model changed after freezing still fails inside bn_apply()", {
+  cells <- toy()
+  model <- toy_fit(cells)
+  model$pass2$local$effects$estimate[1] <- 99
+  expect_error(bn_apply(model, cells), "Digest mismatch")
+  expect_null(.bn_state$ok)
+})

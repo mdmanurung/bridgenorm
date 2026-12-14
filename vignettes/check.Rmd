@@ -132,6 +132,9 @@ The bridges table depends on the anchor, so we run the check once per candidate.
 - Its bridge samples meet `min_cells` and agree (low `replicate_sd`).
 - Its `loo_z` is small.
 - Its scale suits your downstream gates, because every corrected value ends up on it.
+- It comes from a typical run. Do not anchor on a batch that had an instrument fault or failed your quality control.
+
+The anchor's own batch effect stays in the data: every batch is mapped onto it. In one simulation (section 8.9), an anchor with its own batch effect changed the held-out EMD little. The error in the simulated biological effect was higher on average than with a clean anchor, with wide spread between seeds. On real data the true batch effect is unknown. A small `loo_z` only says that a batch sits close to the others, and with fewer than four batches it says little. We have not tested whether choosing the anchor by `loo_z` lowers the error.
 
 Here b1 is a sensible anchor: b2 and b4 share its donor, and its two wells hold 200 cells each. No candidate helps b3, because donor2 is measured in b3 only. The choice is yours.
 

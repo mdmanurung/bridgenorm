@@ -343,7 +343,9 @@ bn_control <- function(
 #'   \code{NA} for study cells) and optionally the aliquot and the population.
 #'   Batch, reference id and aliquot must be constant within a sample.
 #' @param markers Marker columns to correct.
-#' @param anchor The batch that sets the target scale and the bridges.
+#' @param anchor The batch that sets the target scale and the bridges. Its own
+#'   batch effect stays in the corrected data, so choose a batch from a typical
+#'   run.
 #' @param transform \code{list(name = "asinh", cofactor = <number>)}: the scale
 #'   that \code{x} is on. It is recorded and never applied.
 #' @param method \code{"node_quantile"} (default) or \code{"paired"}; see Details.

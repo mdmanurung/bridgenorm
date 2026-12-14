@@ -232,6 +232,10 @@ From the numerical output (not shown here), the mean M1 is `r paste(round(shrink
 
 > **Note:** `bn_control()` also has three experimental settings, `meta_clusters`, `shift_shrink_k` and `table_min_cells`. All are off by default, none has accepted evidence yet, and this chapter does not use them. Sections 8.10 (external data) and 8.11 (lockbox) give the evidence so far. For the bridge design, the documented minimum is 2,500 bridge cells per fit aliquot (section 8.9).
 
+> **Note:** Beyond the outer quantiles (by default 2.5% and 97.5%) every cell moves by one constant shift. If a batch rescales a marker, rare cells in that tail are then under-corrected. `bn_control(quantile_probs = )` can widen the range, but extreme quantiles are noisy in small nodes, so compare the two on a held-out bridge. In a toy example with 1% positive cells at 6 and a batch that scaled the marker by 0.8, the positives came back at 5.1 with the default and at 5.9 with 21 quantiles from 0.1% to 99.9%. We have not tested this on real data.
+
+> **Note:** A marker with many exact zeros can have them moved slightly, even without a batch effect. In a toy example with half the cells at zero, the zeros moved by up to 0.06, which changed which cells passed a gate at 0.05. Check gates that sit near zero after correction.
+
 ### 4.3.4 Check the seed
 
 The seed fixes the draw of the training cells and the SOM, and it has no default. We refit with five seeds to check that the score does not depend on it.

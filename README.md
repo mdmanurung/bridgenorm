@@ -58,6 +58,7 @@ bn_evaluate(cells, res) # 4. score before and after
 | Extend | `bn_extend()` | Add quantile maps for late batches |
 | Evaluate | `bn_evaluate()` | Score the correction, also on held-out bridges |
 | Explore | `bn_explore()` | Try settings on a subsample in a Shiny app |
+| Transfer (experimental) | `bn_transfer()` | Rescale the correction of study cells by a sensitivity lambda estimated from study samples; validated on simulated data only |
 
 `autoplot()` draws `bn_check()`, `bn_apply()` and `bn_evaluate()` results.
 
@@ -73,6 +74,19 @@ Short on time? [bridgenorm in one page](https://mdmanurung.github.io/bridgenorm/
 6. [Mapping to a goal distribution](https://mdmanurung.github.io/bridgenorm/vignettes/goal-distribution.html): correct toward chosen batches (chapter 7).
 7. [Comparison with CytoNorm and cyCombine](https://mdmanurung.github.io/bridgenorm/vignettes/compare.html): scores against a known truth, a public data set and two private ones (chapter 8).
 8. [Session information and references](https://mdmanurung.github.io/bridgenorm/vignettes/session.html) (chapter 9).
+
+## Study samples that stay uncorrected (experimental)
+
+If bridges look corrected but study samples keep a batch effect, study cells may respond to the technical change more or less than the bridges do. This development build has `bn_transfer()`, which estimates that sensitivity from study samples and rescales the correction. Install it with `remotes::install_github("mdmanurung/bridgenorm", ref = "v2-transfer")`.
+
+```r
+res <- bn_apply(model, cells)
+bn_evaluate(cells, res)$study # shift and spread of study cells per batch
+tr <- bn_transfer(res, cells, covariates = "condition") # name every biological column that can vary with batch
+tr$lambda # one sensitivity per population and marker; 1 means "as the bridges"
+```
+
+Study samples enter this estimate, so biology that varies with batch can pass for technical sensitivity unless `covariates` or repeated donors (`donor`) separate the two. It falls back to `lambda = 1`, the plain bridgenorm result, when that cannot be separated. It is tested on simulated data only (`tools/sim-transfer-v2/transfer.png`).
 
 ## Experimental options
 

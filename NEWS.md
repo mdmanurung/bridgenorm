@@ -1,3 +1,11 @@
+# bridgenorm 2.0.0.9000 (experimental)
+
+Development build on the branch `v2-transfer`. Install it with `remotes::install_github("mdmanurung/bridgenorm", ref = "v2-transfer")`. Released versions do not contain `bn_transfer()`.
+
+* New experimental `bn_transfer()` estimates a study sensitivity `lambda` per population and marker from study samples, and rescales the `bn_apply()` correction: `raw - lambda * (raw - corrected)`. `lambda = 1` returns the `bn_apply()` values exactly. Study samples enter this estimate, unlike `bn_fit()`. It was validated on simulated data only. `bn_fit()` and `bn_apply()` do not change.
+
+* `bn_transfer()` falls back to `lambda = 1` when the residual SD of the drift is below `min_d_ratio` (default 0.05) of the SD of the study medians, which covers a covariate aliased with batch and a marker the correction hardly moves. In simulation, at `lambda_true = 1` its study RMSE is about twice that of `bn_apply()` (0.019 against 0.011; both small), because the estimate adds noise where `bn_apply()` is already right. Without covariates `lambda` is biased when condition varies with batch.
+
 # bridgenorm 1.1.0
 
 Corrected values are bitwise identical to 1.0.3 on the stored default-fit test.

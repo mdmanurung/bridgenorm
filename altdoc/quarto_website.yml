@@ -93,6 +93,8 @@ website:
             file: man/bn_evaluate.qmd
           - text: "bn_explore()"
             file: man/bn_explore.qmd
+          - text: "bn_transfer() (experimental)"
+            file: man/bn_transfer.qmd
       - section: "Reference: plots and printing"
         contents:
           - text: "autoplot() methods"

@@ -38,6 +38,7 @@ reference:
   contents:
   - bn_evaluate
   - bn_explore
+  - bn_transfer
 - title: Plots and printing
   contents:
   - bridgenorm-autoplot

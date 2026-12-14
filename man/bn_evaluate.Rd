@@ -66,11 +66,13 @@ A \code{bn_evaluation}, a list of tibbles.
       \code{marker}, \code{spread_ratio}, \code{shift}, \code{n_samples}, one
       row per corrected arm, batch, population (\code{"all"} without a
       population column) and marker. \code{NULL} when no cell has a missing
-      reference id.}
+      reference id, or when no such cell has a population label (study cells
+      without a label are left out).}
     \item{\code{study_coverage}}{\code{batch}, \code{action}, \code{n_cells},
       \code{share}, as \code{coverage} but for study cells only. \code{NULL}
       unless \code{result} is a \code{bn_result} of a node-quantile model with
-      study cells.}
+      study cells. A batch without study cells has \code{n_cells} 0 and
+      \code{share} \code{NA}.}
     \item{\code{holdout}}{With \code{holdout} only: \code{reference_id},
       \code{n_cells}, \code{m1_uncorrected}, \code{m1_refit}.}
   }
@@ -174,7 +176,9 @@ ratio near 1 means the spread was kept, near 0 means it collapsed, and a shift
 is in the units of the marker. A sample with an uncorrected MAD of 0 has no
 ratio and is skipped in the median; the row is \code{NA} when no sample has
 one. Only finite values count. \code{n_samples} counts the study samples
-behind the row, with or without a ratio. For a \code{bn_result} of a
+behind the row, with or without a ratio or a finite value. Study cells
+without a population label are left out; \code{study} is \code{NULL} when
+none remain. For a \code{bn_result} of a
 node-quantile model, \code{study_coverage} has the shares of
 \code{coverage}, counted over study cells only. These are descriptions; no
 threshold is set.

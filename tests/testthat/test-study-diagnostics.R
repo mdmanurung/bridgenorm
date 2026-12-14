@@ -169,3 +169,88 @@ test_that("print shows the spread range per arm and the raw share", {
   expect_match(out, "spread_ratio", fixed = TRUE)
   expect_match(out, "raw", fixed = TRUE)
 })
+
+test_that("study coverage on a fine grid counts node-shift pairs from the final nodes of study cells", {
+  cells <- eval_toy_cells()
+  model <- suppressWarnings(bn_fit(
+    cells,
+    markers = c("Lin", "M"),
+    anchor = "b1",
+    transform = list(name = "asinh", cofactor = 5),
+    cluster_markers = "Lin",
+    grid = c(4, 4),
+    seed = 1,
+    columns = bn_columns(aliquot = "aliquot"),
+    control = bn_control(min_cells = 10, train_cells = 300, rlen = 20)
+  ))
+  res <- bn_apply(model, cells)
+  sc <- suppressMessages(bn_evaluate(cells, res))$study_coverage
+  # Expected by hand: study cells per batch and node, times the markers of each pass-2 row of that node.
+  a <- res$actions[res$actions$pass == 2L, ]
+  study <- is.na(cells$reference_id)
+  seen <- table(batch = cells$batch[study], node = res$nodes[study])
+  pairs <- function(b, kind) {
+    rows <- a[a$batch == b, ]
+    rows <- rows[
+      switch(
+        kind,
+        quantile = rows$reason_code == "node_quantile",
+        shift = rows$reason_code != "node_quantile" & rows$action == "apply",
+        raw = rows$reason_code != "node_quantile" & rows$action != "apply"
+      ),
+    ]
+    sum(seen[b, as.character(rows$node)])
+  }
+  want <- vapply(
+    c("quantile", "shift", "raw"),
+    function(k) vapply(c("b1", "b2"), pairs, numeric(1), kind = k),
+    numeric(2)
+  )
+  expect_gt(want["b1", "shift"], 0)
+  expect_equal(sc$n_cells[sc$action == "node shift"], unname(want[, "shift"]))
+  expect_equal(
+    sc$n_cells[sc$action == "quantile map"],
+    unname(want[, "quantile"])
+  )
+  expect_equal(sc$n_cells[sc$action == "raw"], unname(want[, "raw"]))
+  expect_equal(
+    tapply(sc$n_cells, sc$batch, sum),
+    c(b1 = 2400, b2 = 2400),
+    ignore_attr = TRUE
+  )
+})
+
+test_that("a batch without study cells has NA shares, not NaN", {
+  tt <- eval_toy()
+  cells <- is.na(tt$cells$reference_id) & tt$cells$batch == "b1"
+  sc <- .bn_coverage(tt$res, cells = cells)
+  expect_equal(sc$n_cells[sc$batch == "b2"], c(0L, 0L, 0L))
+  expect_true(all(
+    is.na(sc$share[sc$batch == "b2"]) & !is.nan(sc$share[sc$batch == "b2"])
+  ))
+  expect_equal(sum(sc$share[sc$batch == "b1"]), 1)
+})
+
+test_that("the printed raw share is pooled over batches and NA when there are no study pairs", {
+  tt <- eval_toy()
+  expect_equal(.bn_study_summary(tt$ev)$raw, 0)
+  ev <- tt$ev
+  ev$study_coverage$n_cells <- 0L
+  expect_identical(.bn_study_summary(ev)$raw, NA_real_)
+})
+
+test_that("study cells without a population label are left out, and study is NULL when none remain", {
+  cells <- study_cells()
+  cells$pop <- "A"
+  cells$pop[is.na(cells$reference_id)] <- NA
+  # The variance step cannot run without labelled study cells, so call the study step directly.
+  arms <- list(uncorrected = cells, same = cells)
+  study <- is.na(cells$reference_id)
+  expect_null(.bn_study_diagnostics(
+    arms,
+    cells,
+    bn_columns(population = "pop"),
+    "M",
+    study
+  ))
+})

@@ -62,6 +62,15 @@ A \code{bn_evaluation}, a list of tibbles.
     \item{\code{coverage}}{\code{batch}, \code{action}, \code{n_cells},
       \code{share}. \code{NULL} unless \code{result} is a \code{bn_result} of a
       node-quantile model.}
+    \item{\code{study}}{\code{arm}, \code{batch}, \code{population},
+      \code{marker}, \code{spread_ratio}, \code{shift}, \code{n_samples}, one
+      row per corrected arm, batch, population (\code{"all"} without a
+      population column) and marker. \code{NULL} when no cell has a missing
+      reference id.}
+    \item{\code{study_coverage}}{\code{batch}, \code{action}, \code{n_cells},
+      \code{share}, as \code{coverage} but for study cells only. \code{NULL}
+      unless \code{result} is a \code{bn_result} of a node-quantile model with
+      study cells.}
     \item{\code{holdout}}{With \code{holdout} only: \code{reference_id},
       \code{n_cells}, \code{m1_uncorrected}, \code{m1_refit}.}
   }
@@ -152,6 +161,23 @@ pass-2 action (including \code{node_fallback_partial}) is \emph{raw}. Rows of
 \code{result$actions} count cells per marker, so \code{n_cells} counts
 cell-marker pairs and \code{share} is the fraction of a batch's pairs with that
 action. The shares of a batch sum to 1.
+
+\strong{Study cells} (\code{study}, \code{study_coverage}). A correction fitted on
+bridge samples can look good on bridge scores and still squash or ignore study
+samples; setting every value to the marker median would score well. Study
+cells are those with a missing reference id. For each corrected arm, study
+sample, population label (or \code{"all"}) and marker, the function takes the
+MAD of the corrected values over the MAD of the uncorrected values, and the
+median corrected minus the median uncorrected. \code{spread_ratio} and
+\code{shift} are the medians of these over the study samples of a batch. A
+ratio near 1 means the spread was kept, near 0 means it collapsed, and a shift
+is in the units of the marker. A sample with an uncorrected MAD of 0 has no
+ratio and is skipped in the median; the row is \code{NA} when no sample has
+one. Only finite values count. \code{n_samples} counts the study samples
+behind the row, with or without a ratio. For a \code{bn_result} of a
+node-quantile model, \code{study_coverage} has the shares of
+\code{coverage}, counted over study cells only. These are descriptions; no
+threshold is set.
 
 \strong{Holdout} (\code{holdout}). Without it, the correction is scored on the
 bridge cells it was fitted on, which flatters it. With

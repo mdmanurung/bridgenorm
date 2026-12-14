@@ -90,6 +90,23 @@
 #' cell-marker pairs and \code{share} is the fraction of a batch's pairs with that
 #' action. The shares of a batch sum to 1.
 #'
+#' \strong{Study cells} (\code{study}, \code{study_coverage}). A correction fitted on
+#' bridge samples can look good on bridge scores and still squash or ignore study
+#' samples; setting every value to the marker median would score well. Study
+#' cells are those with a missing reference id. For each corrected arm, study
+#' sample, population label (or \code{"all"}) and marker, the function takes the
+#' MAD of the corrected values over the MAD of the uncorrected values, and the
+#' median corrected minus the median uncorrected. \code{spread_ratio} and
+#' \code{shift} are the medians of these over the study samples of a batch. A
+#' ratio near 1 means the spread was kept, near 0 means it collapsed, and a shift
+#' is in the units of the marker. A sample with an uncorrected MAD of 0 has no
+#' ratio and is skipped in the median; the row is \code{NA} when no sample has
+#' one. Only finite values count. \code{n_samples} counts the study samples
+#' behind the row, with or without a ratio. For a \code{bn_result} of a
+#' node-quantile model, \code{study_coverage} has the shares of
+#' \code{coverage}, counted over study cells only. These are descriptions; no
+#' threshold is set.
+#'
 #' \strong{Holdout} (\code{holdout}). Without it, the correction is scored on the
 #' bridge cells it was fitted on, which flatters it. With
 #' \code{holdout = <reference ids>}, \code{bn_evaluate()} refits the model without
@@ -137,6 +154,15 @@
 #'     \item{\code{coverage}}{\code{batch}, \code{action}, \code{n_cells},
 #'       \code{share}. \code{NULL} unless \code{result} is a \code{bn_result} of a
 #'       node-quantile model.}
+#'     \item{\code{study}}{\code{arm}, \code{batch}, \code{population},
+#'       \code{marker}, \code{spread_ratio}, \code{shift}, \code{n_samples}, one
+#'       row per corrected arm, batch, population (\code{"all"} without a
+#'       population column) and marker. \code{NULL} when no cell has a missing
+#'       reference id.}
+#'     \item{\code{study_coverage}}{\code{batch}, \code{action}, \code{n_cells},
+#'       \code{share}, as \code{coverage} but for study cells only. \code{NULL}
+#'       unless \code{result} is a \code{bn_result} of a node-quantile model with
+#'       study cells.}
 #'     \item{\code{holdout}}{With \code{holdout} only: \code{reference_id},
 #'       \code{n_cells}, \code{m1_uncorrected}, \code{m1_refit}.}
 #'   }
@@ -318,6 +344,12 @@ bn_evaluate <- function(
   vs <- .bn_variance_sets(arms, x, inp, cols, markers, covariates, seed)
   out["variance"] <- list(vs$variance)
   out["features"] <- list(vs$features)
+  # Study-cell diagnostics: spread and shift per arm, and where study cells got a map.
+  study <- is.na(x[[cols$reference]])
+  out["study"] <- list(.bn_study_diagnostics(arms, x, cols, markers, study))
+  out["study_coverage"] <- list(
+    if (from_result && any(study)) .bn_coverage(result, cells = study) else NULL
+  )
   if (!is.null(holdout)) {
     refit <- .bn_holdout(x, result$model, holdout, cols, markers)
     out$holdout <- refit$table
@@ -371,6 +403,89 @@ bn_evaluate <- function(
     })
   )
   list(scores = scores, mad = table)
+}
+
+# Spread ratio and shift of every corrected arm on the study cells (no reference id), per batch, population and marker.
+# Each statistic is taken per study sample first, then its median over the samples of the batch; NULL without study cells.
+.bn_study_diagnostics <- function(arms, x, cols, markers, study) {
+  label <- if (is.null(cols$population)) {
+    rep("all", nrow(x))
+  } else {
+    as.character(x[[cols$population]])
+  }
+  use <- which(study & !is.na(label))
+  if (length(use) == 0) {
+    return(NULL)
+  }
+  sample <- as.character(x[[cols$sample]])
+  batch <- as.character(x[[cols$batch]])
+  groups <- split(use, paste(sample[use], label[use], sep = "\r"))
+  # MAD and median of every marker in every (sample, population) group, for one arm.
+  per_group <- function(arm) {
+    m <- .bn_marker_matrix(arm, markers)
+    rows <- lapply(groups, function(i) {
+      v <- m[i, , drop = FALSE]
+      tibble::tibble(
+        sample = sample[[i[[1]]]],
+        batch = batch[[i[[1]]]],
+        population = label[[i[[1]]]],
+        marker = markers,
+        mad = apply(v, 2, \(z) .bn_finite_stat(z, stats::mad)),
+        median = apply(v, 2, \(z) .bn_finite_stat(z, stats::median))
+      )
+    })
+    dplyr::bind_rows(rows)
+  }
+  base <- per_group(arms[[1]])
+  key <- c("sample", "batch", "population", "marker")
+  corrected <- names(arms)[-1]
+  # One table per corrected arm: per-sample ratio and shift against the uncorrected arm, then the batch medians.
+  tables <- lapply(corrected, function(a) {
+    per_group(arms[[a]]) |>
+      dplyr::inner_join(
+        base,
+        by = key,
+        suffix = c("_corrected", "_uncorrected"),
+        relationship = "one-to-one"
+      ) |>
+      dplyr::mutate(
+        ratio = dplyr::if_else(
+          .data$mad_uncorrected > 0,
+          .data$mad_corrected / .data$mad_uncorrected,
+          NA_real_
+        ),
+        change = .data$median_corrected - .data$median_uncorrected
+      ) |>
+      dplyr::summarise(
+        spread_ratio = .bn_median_or_na(.data$ratio),
+        shift = .bn_median_or_na(.data$change),
+        n_samples = dplyr::n_distinct(.data$sample),
+        .by = c("batch", "population", "marker")
+      ) |>
+      dplyr::mutate(arm = a, .before = 1)
+  })
+  out <- dplyr::bind_rows(tables)
+  # Same order as the markers and batches of x.
+  out <- out[
+    order(
+      match(out$arm, corrected),
+      match(out$batch, unique(batch)),
+      out$population,
+      match(out$marker, markers)
+    ),
+  ]
+  tibble::as_tibble(out)
+}
+
+# A statistic of the finite values; NA when there are none.
+.bn_finite_stat <- function(z, f) {
+  z <- z[is.finite(z)]
+  if (length(z) == 0) NA_real_ else f(z)
+}
+
+# Median of the non-missing values; NA when all are missing.
+.bn_median_or_na <- function(z) {
+  if (all(is.na(z))) NA_real_ else stats::median(z, na.rm = TRUE)
 }
 
 # Stop unless the holdout ids are reference ids of x.
@@ -533,12 +648,17 @@ bn_evaluate <- function(
 }
 
 # Share of a batch's cell-marker pairs by the final action of the pass-2 rows; NULL for a model without passes.
-.bn_coverage <- function(result) {
+# With a logical `cells` (one per row of the corrected table), the pairs are those of the flagged cells, counted
+# from their final nodes in result$nodes; cells without a node are left out, as in the action rows.
+.bn_coverage <- function(result, cells = NULL) {
   a <- result$actions
   if (!"pass" %in% names(a)) {
     return(NULL)
   }
   a <- a[a$pass == 2L, , drop = FALSE]
+  if (!is.null(cells)) {
+    a <- .bn_actions_for_cells(a, result, cells)
+  }
   a$final <- dplyr::case_when(
     a$reason_code == "node_quantile" ~ "quantile map",
     a$action == "apply" ~ "node shift",
@@ -554,6 +674,26 @@ bn_evaluate <- function(
   out <- out[order(out$batch, match(out$action, levels)), ]
   out$share <- out$n_cells / stats::ave(out$n_cells, out$batch, FUN = sum)
   tibble::as_tibble(out[c("batch", "action", "n_cells", "share")])
+}
+
+# The pass-2 action rows with n_cells recounted for the flagged cells only: one pair per cell and marker.
+.bn_actions_for_cells <- function(a, result, cells) {
+  cols <- result$model$columns
+  seen <- tibble::tibble(
+    batch = as.character(result$x[[cols$batch]])[cells],
+    node = result$nodes[cells]
+  ) |>
+    dplyr::filter(!is.na(.data$node)) |>
+    dplyr::count(.data$batch, .data$node, name = "n_study")
+  a$n_cells <- NULL
+  a |>
+    dplyr::left_join(
+      seen,
+      by = c("batch", "node"),
+      relationship = "many-to-one"
+    ) |>
+    dplyr::mutate(n_cells = dplyr::coalesce(.data$n_study, 0L)) |>
+    dplyr::select(-"n_study")
 }
 
 # Every batch gets all three actions; absent ones have 0 cells. Base R, so tidyr stays out of Imports.
@@ -683,11 +823,46 @@ print.bn_evaluation <- function(x, ...) {
       ...
     )
   }
+  if (!is.null(x$study)) {
+    cat(
+      "\nStudy cells (spread_ratio: corrected over uncorrected MAD, range over batches and markers; raw: share of study cell-marker pairs left raw):\n"
+    )
+    print(.bn_study_summary(x), ...)
+  }
   if (!is.null(x$holdout)) {
     cat("\nHoldout (M1 of the held-out reference ids):\n")
     print(x$holdout, ...)
   }
   invisible(x)
+}
+
+# Per arm: range of spread_ratio over the study rows, and the share of study pairs left raw (NA without a node-quantile model).
+.bn_study_summary <- function(x) {
+  arms <- unique(x$study$arm)
+  ranges <- vapply(
+    arms,
+    function(a) {
+      r <- x$study$spread_ratio[x$study$arm == a]
+      if (all(is.na(r))) c(NA_real_, NA_real_) else range(r, na.rm = TRUE)
+    },
+    numeric(2)
+  )
+  raw <- x$study_coverage
+  tibble::tibble(
+    arm = arms,
+    spread_min = ranges[1, ],
+    spread_max = ranges[2, ],
+    raw = if (is.null(raw)) {
+      rep(NA_real_, length(arms))
+    } else {
+      # Share over all batches: raw pairs over all study pairs.
+      ifelse(
+        arms == "bridgenorm",
+        sum(raw$n_cells[raw$action == "raw"]) / sum(raw$n_cells),
+        NA_real_
+      )
+    }
+  )
 }
 
 # One row per id, one column per name: a small base-R pivot for printing.

@@ -8,10 +8,8 @@
   markers,
   transform,
   anchor,
-  hierarchy,
   min_cells,
-  sample_ids,
-  what
+  sample_ids
 ) {
   transform <- .bn_check_transform(transform)
   if (
@@ -26,22 +24,6 @@
     stop("'anchor' must be one batch name.", call. = FALSE)
   }
   .bn_check_min_cells(min_cells)
-  if (
-    !is.data.frame(hierarchy) || !all(c("batch", "study") %in% names(hierarchy))
-  ) {
-    stop(
-      what,
-      " needs hierarchy = data frame with columns 'batch' and 'study'.",
-      call. = FALSE
-    )
-  }
-  if (anyNA(hierarchy$study) || anyNA(hierarchy$batch)) {
-    stop(
-      what,
-      ": 'hierarchy' has a missing batch or study label; every batch needs a study.",
-      call. = FALSE
-    )
-  }
   d <- .bn_cells(x, samples, population, markers, sample_ids)
   batches <- sort(unique(d$cells$batch), method = "radix")
   if (!anchor %in% batches) {
@@ -56,15 +38,6 @@
   }
   if (length(batches) < 2) {
     stop("'x' has one batch; there is nothing to correct.", call. = FALSE)
-  }
-  absent <- setdiff(batches, as.character(hierarchy$batch))
-  if (length(absent) > 0 || anyDuplicated(hierarchy$batch) > 0) {
-    stop(
-      "'hierarchy' needs one row per batch in 'x'; missing: ",
-      paste(absent, collapse = ", "),
-      ".",
-      call. = FALSE
-    )
   }
   # Bridges from the samples present in x.
   present <- samples[

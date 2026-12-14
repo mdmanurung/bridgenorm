@@ -37,12 +37,11 @@ bn_sim <- function(seed = 5) {
   )
   list(
     x = tibble::as_tibble(cells),
-    meta = meta,
-    hierarchy = data.frame(batch = batches, study = substr(batches, 1, 2))
+    meta = meta
   )
 }
 
-# fit_paired_cells() on bn_sim(); any setting can be overridden ('hierarchy' is ignored).
+# fit_paired_cells() on bn_sim(); any setting can be overridden.
 fit_sim <- function(s, x = s$x, meta = s$meta, ...) {
   args <- utils::modifyList(
     list(
@@ -57,7 +56,6 @@ fit_sim <- function(s, x = s$x, meta = s$meta, ...) {
     ),
     list(...)
   )
-  args$hierarchy <- NULL
   do.call(fit_paired_cells, args)
 }
 

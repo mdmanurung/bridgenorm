@@ -42,7 +42,6 @@
     seed = missing(seed)
   ))
   .bn_check_quantile_args(
-    samples,
     quantile_probs,
     shrink_k,
     unbridged,
@@ -182,7 +181,6 @@
 
 # Argument checks of .bn_fit_quantile(), in the order the fit reports them.
 .bn_check_quantile_args <- function(
-  samples,
   quantile_probs,
   shrink_k,
   unbridged,

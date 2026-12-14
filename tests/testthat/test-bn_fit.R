@@ -468,3 +468,23 @@ test_that("target = \"virtual\" refuses shrink_k = \"eb\" and a batch named (vir
   s$samples$batch[s$samples$batch == "b2"] <- "(virtual)"
   expect_error(fit_quantile_sim(s, target = "virtual"), "virtual")
 })
+
+test_that("bn_fit stops on a sample without a batch, in the cells or the sample table", {
+  s <- bn_sim()
+  # a cell sample absent from the sample table gets no batch
+  x_extra <- s$x
+  x_extra$sample_id[1:5] <- "not_in_samples"
+  expect_error(
+    fit_sim(s, x = x_extra),
+    "A sample has a missing batch.",
+    fixed = TRUE
+  )
+  # an NA batch in the sample table
+  meta_na <- s$meta
+  meta_na$batch[2] <- NA
+  expect_error(
+    fit_sim(s, meta = meta_na),
+    "A sample has a missing batch.",
+    fixed = TRUE
+  )
+})

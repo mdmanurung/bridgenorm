@@ -284,6 +284,17 @@ test_that(".bn_fit_nodes refuses settings it cannot use", {
   )
 })
 
+test_that(".bn_fit_nodes reports the first bad argument in check order", {
+  # fallback is checked first, then grid, then the training settings, then cluster markers
+  expect_error(u_nodes_fit(fallback = "x", grid = 1), "fallback")
+  expect_error(u_nodes_fit(grid = 1, seed = 1.5), "'grid' must be")
+  expect_error(
+    u_nodes_fit(seed = 1.5, cluster_markers = "zz"),
+    "'seed' must be"
+  )
+  expect_error(u_nodes_fit(rlen = 0, seed = 1.5), "'rlen' must be")
+})
+
 test_that(".bn_fit_nodes stops on a cluster marker without variance", {
   a <- u_nodes_args()
   a$x$Lin <- 2

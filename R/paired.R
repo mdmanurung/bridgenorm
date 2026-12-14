@@ -34,11 +34,6 @@
   .bn_check_target(target)
   samples <- .bn_check_samples(samples)
   goal_batches <- .bn_check_goal_batches(goal_batches, target, samples)
-  # Paired shift has no hierarchy; every batch sits in one study.
-  hierarchy <- data.frame(
-    batch = sort(unique(as.character(samples$batch))),
-    study = "all"
-  )
   com <- .bn_fit_common(
     x,
     samples,
@@ -46,10 +41,8 @@
     markers,
     transform,
     anchor,
-    hierarchy,
     min_cells,
-    sample_ids,
-    "bn_fit"
+    sample_ids
   )
   s <- .bn_summaries(
     com$d$xm,

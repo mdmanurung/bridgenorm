@@ -11,14 +11,11 @@ fit_nodes_sim <- function(s, ...) {
       anchor = "b1",
       min_cells = 20,
       unbridged = "stop",
-      method = "paired",
-      eb_settings = NULL,
       grid = c(2, 1),
       cluster_markers = "Lin",
       train_cells = 200,
       rlen = 50,
       seed = 473,
-      assignment = "nearest",
       fallback = "global"
     ),
     list(...)
@@ -138,13 +135,10 @@ test_that("one seed gives the same map; the seed is required", {
     anchor = "b1",
     min_cells = 20,
     unbridged = "stop",
-    method = "paired",
-    eb_settings = NULL,
     grid = c(2, 1),
     cluster_markers = "Lin",
     train_cells = 200,
     rlen = 50,
-    assignment = "nearest",
     fallback = "global"
   )
   expect_error(do.call(.bn_fit_nodes, args), "seed")

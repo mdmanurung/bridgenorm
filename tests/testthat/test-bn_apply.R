@@ -26,7 +26,7 @@ test_that("a new bridged batch gets a paired effect and old effects stay frozen"
   s <- bn_sim()
   in_new <- s$meta$batch[match(s$x$sample_id, s$meta$sample_id)] == "s3_r2"
   s_old <- subset_sim(s, s$meta$batch != "s3_r2")
-  model <- fit_sim(s_old, hierarchy = s$hierarchy)
+  model <- fit_sim(s_old)
   res <- apply_cells(
     model,
     s$x,

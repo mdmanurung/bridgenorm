@@ -100,14 +100,11 @@ u_nodes_args <- function(...) {
     anchor = "b1",
     min_cells = 40,
     unbridged = "abstain",
-    method = "paired",
-    eb_settings = NULL,
     grid = c(2, 1),
     cluster_markers = "Lin",
     train_cells = 200,
     rlen = 20,
     seed = 1,
-    assignment = "nearest",
     fallback = "global"
   )
   over <- list(...)
@@ -248,23 +245,8 @@ test_that("the same seed gives the same map and another seed another training se
 
 test_that(".bn_fit_nodes refuses settings it cannot use", {
   expect_error(
-    u_nodes_fit(method = "eb"),
-    "bn_fit needs method = 'paired'.",
-    fixed = TRUE
-  )
-  expect_error(
-    u_nodes_fit(assignment = "soft"),
-    "bn_fit needs assignment = 'nearest'.",
-    fixed = TRUE
-  )
-  expect_error(
     u_nodes_fit(fallback = "x"),
     "bn_fit needs fallback = 'global' or 'abstain'.",
-    fixed = TRUE
-  )
-  expect_error(
-    u_nodes_fit(eb_settings = list()),
-    "method = \"paired\" takes eb_settings = NULL.",
     fixed = TRUE
   )
   for (bad in list(1, c(1, 1), c(2, NA), c(0, 2), c(1.5, 2), "a", c(2, 2, 2))) {
@@ -300,6 +282,17 @@ test_that(".bn_fit_nodes refuses settings it cannot use", {
     "Cluster marker(s) not in 'x': zz.",
     fixed = TRUE
   )
+})
+
+test_that(".bn_fit_nodes reports the first bad argument in check order", {
+  # fallback is checked first, then grid, then the training settings, then cluster markers
+  expect_error(u_nodes_fit(fallback = "x", grid = 1), "fallback")
+  expect_error(u_nodes_fit(grid = 1, seed = 1.5), "'grid' must be")
+  expect_error(
+    u_nodes_fit(seed = 1.5, cluster_markers = "zz"),
+    "'seed' must be"
+  )
+  expect_error(u_nodes_fit(rlen = 0, seed = 1.5), "'rlen' must be")
 })
 
 test_that(".bn_fit_nodes stops on a cluster marker without variance", {

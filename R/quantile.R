@@ -41,44 +41,20 @@
     cluster_markers = missing(cluster_markers),
     seed = missing(seed)
   ))
-  .bn_check_quantile_probs(quantile_probs)
-  .bn_check_shrink_k(shrink_k)
-  .bn_check_meta_clusters(meta_clusters)
-  .bn_check_shift_shrink_k(shift_shrink_k)
-  .bn_check_table_min_cells(table_min_cells)
-  .bn_check_choice(
+  .bn_check_quantile_args(
+    quantile_probs,
+    shrink_k,
     unbridged,
-    "unbridged",
-    c("stop", "abstain"),
-    what = "bn_fit"
-  )
-  .bn_check_choice(
     fallback,
-    "fallback",
-    c("global", "abstain"),
-    what = "bn_fit"
-  )
-  .bn_check_target(target)
-  .bn_check_choice(
+    target,
     shrink_target,
-    "shrink_target",
-    c("quantile", "value"),
-    what = "bn_fit"
+    meta_clusters,
+    shift_shrink_k,
+    table_min_cells
   )
   samples <- .bn_check_samples(samples)
   goal_batches <- .bn_check_goal_batches(goal_batches, target, samples)
-  if (target == "virtual" && identical(shrink_k, "eb")) {
-    stop("target = \"virtual\" does not take shrink_k = \"eb\".", call. = FALSE)
-  }
-  if (target == "virtual" && .bn_virtual %in% samples$batch) {
-    stop(
-      sprintf(
-        "A batch is named '%s', the virtual reference's key.",
-        .bn_virtual
-      ),
-      call. = FALSE
-    )
-  }
+  .bn_check_virtual_target(target, shrink_k, samples)
 
   # Reference rows only, as .bn_fit_nodes() uses.
   d <- .bn_cells(x, samples, population, markers, sample_ids)
@@ -97,14 +73,11 @@
       anchor = anchor,
       min_cells = min_cells,
       unbridged = unbridged,
-      method = "paired",
-      eb_settings = NULL,
       grid = grid,
       cluster_markers = cluster_markers,
       train_cells = train_cells,
       rlen = rlen,
       seed = seed,
-      assignment = "nearest",
       fallback = fallback,
       sample_ids = ids_ref,
       target = target,
@@ -140,15 +113,147 @@
 
   # Quantiles per (batch, pass-2 node) with enough pooled reference cells.
   x1m <- .bn_marker_matrix(x1, markers)
+  tabs <- .bn_node_tables(
+    d$cells,
+    ref_rows,
+    nodes,
+    x1m,
+    anchor,
+    min_cells,
+    table_min_cells,
+    quantile_probs
+  )
+  ref_batch <- d$cells$batch[ref_rows]
+  batch_q <- lapply(
+    split(seq_along(ref_batch), ref_batch),
+    \(i) .bn_q_table(x1m[i, , drop = FALSE], quantile_probs)
+  )
+  goal <- .bn_quantile_goal(
+    tabs$quantiles,
+    batch_q,
+    anchor,
+    target,
+    goal_batches,
+    tabs$same_donors
+  )
+  .bn_warn_unmapped(
+    ref_batch,
+    nodes,
+    goal$todo,
+    setdiff(tabs$same_donors, anchor)
+  )
+
+  shrunk <- .bn_shrink_node_tables(
+    tabs,
+    goal,
+    batch_q,
+    x1m,
+    anchor,
+    markers,
+    quantile_probs,
+    shrink_k,
+    shrink_target
+  )
+  quantiles <- shrunk$quantiles
+  if (target == "virtual") {
+    quantiles <- c(quantiles, goal$target_q)
+  }
+
+  .bn_assemble_quantile_model(
+    markers = markers,
+    anchor = anchor,
+    pass1 = pass1,
+    pass2 = pass2,
+    quantiles = quantiles,
+    target_curve = goal$target_batch_q,
+    k_marker = shrunk$k_marker,
+    quantile_probs = quantile_probs,
+    min_cells = min_cells,
+    shrink_k = shrink_k,
+    shrink_target = shrink_target,
+    target = target,
+    goal_batches = goal_batches,
+    meta_clusters = meta_clusters,
+    shift_shrink_k = shift_shrink_k,
+    table_min_cells = table_min_cells
+  )
+}
+
+# Argument checks of .bn_fit_quantile(), in the order the fit reports them.
+.bn_check_quantile_args <- function(
+  quantile_probs,
+  shrink_k,
+  unbridged,
+  fallback,
+  target,
+  shrink_target,
+  meta_clusters,
+  shift_shrink_k,
+  table_min_cells
+) {
+  .bn_check_quantile_probs(quantile_probs)
+  .bn_check_shrink_k(shrink_k)
+  .bn_check_meta_clusters(meta_clusters)
+  .bn_check_shift_shrink_k(shift_shrink_k)
+  .bn_check_table_min_cells(table_min_cells)
+  .bn_check_choice(
+    unbridged,
+    "unbridged",
+    c("stop", "abstain"),
+    what = "bn_fit"
+  )
+  .bn_check_choice(
+    fallback,
+    "fallback",
+    c("global", "abstain"),
+    what = "bn_fit"
+  )
+  .bn_check_target(target)
+  .bn_check_choice(
+    shrink_target,
+    "shrink_target",
+    c("quantile", "value"),
+    what = "bn_fit"
+  )
+}
+
+# The checks that need the checked samples: a virtual target takes no "eb" and no batch with the reserved key.
+.bn_check_virtual_target <- function(target, shrink_k, samples) {
+  if (target == "virtual" && identical(shrink_k, "eb")) {
+    stop("target = \"virtual\" does not take shrink_k = \"eb\".", call. = FALSE)
+  }
+  if (target == "virtual" && .bn_virtual %in% samples$batch) {
+    stop(
+      sprintf(
+        "A batch is named '%s', the virtual reference's key.",
+        .bn_virtual
+      ),
+      call. = FALSE
+    )
+  }
+}
+
+# Quantile tables per (batch, pass-2 node) with enough pooled reference cells. Returns the tables, their cell
+# counts and row groups, and the batches whose reference donors are the anchor's.
+.bn_node_tables <- function(
+  cells,
+  ref_rows,
+  nodes,
+  x1m,
+  anchor,
+  min_cells,
+  table_min_cells,
+  quantile_probs
+) {
   groups <- split(
     seq_along(nodes),
-    paste(d$cells$batch[ref_rows], nodes, sep = "\r")
+    paste(cells$batch[ref_rows], nodes, sep = "\r")
   )
   n_cells <- lengths(groups)
   # A quantile map matches pooled reference distributions, so only batches whose reference donors are exactly
   # the anchor's get tables; an unbridged or partly bridged batch keeps the pass-2 shift.
   # Donors count only through aliquots with at least min_cells cells, the gate the shift passes use.
-  ref_cells <- d$cells[ref_rows, ]
+  ref_cells <- cells[ref_rows, ]
   big <- .bn_big_aliquot(ref_cells, min_cells)
   donors <- .bn_batch_donors(ref_cells, big)
   same_donors <- names(donors)[vapply(
@@ -163,7 +268,7 @@
     n_cells >= table_gate &
       sub("\r.*", "", names(groups)) %in% same_donors
   ]
-  no_tables <- setdiff(unique(d$cells$batch), c(same_donors, anchor))
+  no_tables <- setdiff(unique(cells$batch), c(same_donors, anchor))
   if (length(no_tables) > 0) {
     warning(
       sprintf(
@@ -175,13 +280,29 @@
     )
   }
   .bn_warn_donor_share(ref_cells, big, donors, same_donors, anchor)
-  q_table <- \(i) .bn_q_table(x1m[i, , drop = FALSE], quantile_probs)
-  quantiles <- lapply(groups, q_table)
+  quantiles <- lapply(
+    groups,
+    \(i) .bn_q_table(x1m[i, , drop = FALSE], quantile_probs)
+  )
+  list(
+    quantiles = quantiles,
+    groups = groups,
+    n_cells = n_cells,
+    same_donors = same_donors
+  )
+}
 
-  # Target curves per node and batch-wide: the anchor's, or with target = "virtual" the equal-weight mean of the
-  # batches' curves in each node the anchor has a table for.
-  ref_batch <- d$cells$batch[ref_rows]
-  batch_q <- lapply(split(seq_along(ref_batch), ref_batch), q_table)
+# Target curves per node and batch-wide: the anchor's, or with target = "virtual" the equal-weight mean of the
+# batches' curves in each node the anchor has a table for. Returns the curves, the key of a table's target, and
+# `todo`, the tables that get mapped.
+.bn_quantile_goal <- function(
+  quantiles,
+  batch_q,
+  anchor,
+  target,
+  goal_batches,
+  same_donors
+) {
   node_of <- \(g) sub(".*\r", "", g)
   covered <- Filter(
     \(g) !is.null(quantiles[[paste(anchor, node_of(g), sep = "\r")]]),
@@ -216,17 +337,34 @@
     target_key <- \(g) paste(anchor, node_of(g), sep = "\r")
     todo <- covered[sub("\r.*", "", covered) != anchor]
   }
+  list(
+    target_q = target_q,
+    target_batch_q = target_batch_q,
+    target_key = target_key,
+    todo = todo
+  )
+}
 
-  .bn_warn_unmapped(ref_batch, nodes, todo, setdiff(same_donors, anchor))
-
-  # Shrink each node offset curve toward its batch-wide offset curve; the anchor's own curves stay as
-  # fitted when it is the target.
+# Shrinks each node offset curve toward its batch-wide offset curve; the anchor's own curves stay as fitted when
+# it is the target. Returns the tables and the per-marker shrinkage constants.
+.bn_shrink_node_tables <- function(
+  tabs,
+  goal,
+  batch_q,
+  x1m,
+  anchor,
+  markers,
+  quantile_probs,
+  shrink_k,
+  shrink_target
+) {
+  quantiles <- tabs$quantiles
   k_marker <- if (identical(shrink_k, "eb")) {
     .bn_eb_shrink_k(
       quantiles,
-      groups,
+      tabs$groups,
       x1m,
-      todo,
+      goal$todo,
       anchor,
       batch_q,
       quantile_probs
@@ -236,24 +374,42 @@
   }
   if (any(k_marker > 0)) {
     shrunk <- quantiles
-    for (g in todo) {
+    for (g in goal$todo) {
       b <- sub("\r.*", "", g)
       shrunk[[g]] <- .bn_shrink_table(
         quantiles[[g]],
-        n_cells[[g]],
+        tabs$n_cells[[g]],
         k_marker,
-        target_q[[target_key(g)]],
+        goal$target_q[[goal$target_key(g)]],
         shrink_target,
-        target_batch_q,
+        goal$target_batch_q,
         batch_q[[b]]
       )
     }
     quantiles <- shrunk
   }
-  if (target == "virtual") {
-    quantiles <- c(quantiles, target_q)
-  }
+  list(quantiles = quantiles, k_marker = k_marker)
+}
 
+# Puts the fitted pieces into a bn_node_quantile_model and stamps its digest.
+.bn_assemble_quantile_model <- function(
+  markers,
+  anchor,
+  pass1,
+  pass2,
+  quantiles,
+  target_curve,
+  k_marker,
+  quantile_probs,
+  min_cells,
+  shrink_k,
+  shrink_target,
+  target,
+  goal_batches,
+  meta_clusters,
+  shift_shrink_k,
+  table_min_cells
+) {
   opt <- !is.null(meta_clusters) ||
     !is.null(shift_shrink_k) ||
     !is.null(table_min_cells)
@@ -276,7 +432,7 @@
         goal_batches = goal_batches
       ),
       # The target's batch-wide reference curve, which every node table is shrunk toward; bn_extend() checks it.
-      target_curve = target_batch_q,
+      target_curve = target_curve,
       markers = markers,
       transform = pass1$transform,
       anchor = anchor,

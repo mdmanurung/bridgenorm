@@ -28,7 +28,9 @@ Batch, reference id and aliquot must be constant within a sample.}
 
 \item{markers}{Marker columns to correct.}
 
-\item{anchor}{The batch that sets the target scale and the bridges.}
+\item{anchor}{The batch that sets the target scale and the bridges. Its own
+batch effect stays in the corrected data, so choose a batch from a typical
+run.}
 
 \item{transform}{\code{list(name = "asinh", cofactor = <number>)}: the scale
 that \code{x} is on. It is recorded and never applied.}

@@ -217,6 +217,8 @@
     todo <- covered[sub("\r.*", "", covered) != anchor]
   }
 
+  .bn_warn_unmapped(ref_batch, nodes, todo, setdiff(same_donors, anchor))
+
   # Shrink each node offset curve toward its batch-wide offset curve; the anchor's own curves stay as
   # fitted when it is the target.
   k_marker <- if (identical(shrink_k, "eb")) {
@@ -340,6 +342,26 @@
     sep = "\r"
   )
   aliquot_key %in% names(which(table(aliquot_key) >= min_cells))
+}
+
+# Say when bridge wells are too small for the grid: more than `share` of a batch's bridge cells sit in nodes that
+# get no quantile map. A message only; no estimate depends on it.
+.bn_warn_unmapped <- function(batch, nodes, mapped, batches, share = 0.1) {
+  lost <- vapply(
+    batches,
+    \(b) mean(!paste(b, nodes[batch == b], sep = "\r") %in% mapped),
+    numeric(1)
+  )
+  lost <- lost[lost > share]
+  if (length(lost) > 0) {
+    warning(
+      sprintf(
+        "Many bridge cells are in nodes too small for a quantile map: %s. Cells there get a node or global shift only. Try a coarser grid or more bridge cells.",
+        paste0(names(lost), " ", round(100 * lost), "%", collapse = ", ")
+      ),
+      call. = FALSE
+    )
+  }
 }
 
 # Sorted reference donors per batch, counting only cells flagged in `big`.

@@ -37,7 +37,8 @@ keeps the raw value.}
 
 \item{quantile_probs}{Increasing probabilities in (0, 1), at least two, at
 which batch and anchor quantiles are matched. Default 21 evenly spaced values
-from 0.025 to 0.975.}
+from 0.025 to 0.975. Beyond the outer ones every cell moves by one constant
+shift.}
 
 \item{shrink_k}{Pseudo-count of cells for shrinkage toward the batch-wide map,
 at least 0. Default 1000. Larger values borrow more strength, and 0 turns

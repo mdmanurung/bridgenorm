@@ -135,7 +135,8 @@
 #'   keeps the raw value.
 #' @param quantile_probs Increasing probabilities in (0, 1), at least two, at
 #'   which batch and anchor quantiles are matched. Default 21 evenly spaced values
-#'   from 0.025 to 0.975.
+#'   from 0.025 to 0.975. Beyond the outer ones every cell moves by one constant
+#'   shift.
 #' @param shrink_k Pseudo-count of cells for shrinkage toward the batch-wide map,
 #'   at least 0. Default 1000. Larger values borrow more strength, and 0 turns
 #'   shrinkage off. The batch-wide map depends on the cell mix of the bridge
@@ -343,7 +344,9 @@ bn_control <- function(
 #'   \code{NA} for study cells) and optionally the aliquot and the population.
 #'   Batch, reference id and aliquot must be constant within a sample.
 #' @param markers Marker columns to correct.
-#' @param anchor The batch that sets the target scale and the bridges.
+#' @param anchor The batch that sets the target scale and the bridges. Its own
+#'   batch effect stays in the corrected data, so choose a batch from a typical
+#'   run.
 #' @param transform \code{list(name = "asinh", cofactor = <number>)}: the scale
 #'   that \code{x} is on. It is recorded and never applied.
 #' @param method \code{"node_quantile"} (default) or \code{"paired"}; see Details.

@@ -104,6 +104,31 @@ test_that("aliquot labels shared by two donors do not pool their cell counts", {
   )
 })
 
+test_that("bn_fit() warns when many bridge cells get no quantile map", {
+  set.seed(1)
+  well <- function(id, batch, ref, n_a, n_b) {
+    data.frame(
+      sample_id = id,
+      batch = batch,
+      reference_id = ref,
+      aliquot = ref,
+      Lin = c(rnorm(n_a, 1, 0.2), rnorm(n_b, 4, 0.2)),
+      M = rnorm(n_a + n_b, 2, 0.3)
+    )
+  }
+  cells <- rbind(
+    well("r1", "b1", "D", 400, 400),
+    well("r2", "b2", "D", 100, 45),
+    well("s2", "b2", NA, 50, 50)
+  )
+  expect_warning(toy_fit(cells), "too small for a quantile map: b2 31%")
+  cells <- rbind(
+    well("r1", "b1", "D", 400, 400),
+    well("r2", "b2", "D", 400, 400)
+  )
+  expect_no_warning(toy_fit(cells))
+})
+
 test_that("an arm with missing values warns", {
   cells <- toy()
   broken <- cells

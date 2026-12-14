@@ -164,6 +164,8 @@ From the numerical output (not shown here), every setting lowers the held-out M1
 
 > **Note:** A grid that is too fine for your bridge cells stops the fit. Each summary of a bridge aliquot in a node needs at least `min_cells` cells, and `bn_fit()` stops with "No reference summary has at least min_cells cells" when no node of any aliquot reaches it.
 
+**Do not assume that a finer grid is better.** `bn_fit()` sets no default `grid`. Our benchmarks used 8 by 8. In the lockbox simulation (section 8.11, Figure 8.12), a 5 by 5 grid had a lower error to the simulated truth than 8 by 8 in 30 of 30 seeds in each of five scenarios. Its held-out EMD was lower in 24 to 28 of 30 seeds, so it failed the rule that we had fixed in advance, lower in every seed. The error in the biological effect was lower in only 12 to 21 of 30. On the public data set (section 8.10) the 5 by 5 grid was lower in 117 of 204 comparisons. So compare a coarse and a fine grid on a held-out bridge of your own data.
+
 ### 4.3.2 Choose min_cells
 
 `min_cells` is the smallest number of cells for a reference aliquot summary and for a (batch, node) quantile table. A node with fewer cells gets no quantile map, and its cells take the node shift. We try 10, 25, 50 (the default) and 100.
@@ -229,6 +231,10 @@ shrink_means <- tune_shrink |>
 From the numerical output (not shown here), the mean M1 is `r paste(round(shrink_means$m1, 3), collapse = ", ")` for 0, 300, 1000 and 3000. Without shrinkage the score is the highest, as expected if small nodes give noisy maps. From 300 on, the scores lie within `r round(diff(range(shrink_means$m1[shrink_means$shrink_k >= 300])), 3)` of each other. We keep the default of 1000. Chapter 8 reports that less shrinkage lowers the held-out EMD in simulated data, but that one variant with less shrinkage raises the error against truth in part of the replicates. The held-out bridge EMD alone does not settle this choice, so look at the plots too.
 
 > **Note:** `bn_control()` also has three experimental settings, `meta_clusters`, `shift_shrink_k` and `table_min_cells`. All are off by default, none has accepted evidence yet, and this chapter does not use them. Sections 8.10 (external data) and 8.11 (lockbox) give the evidence so far. For the bridge design, the documented minimum is 2,500 bridge cells per fit aliquot (section 8.9).
+
+> **Note:** Beyond the outer quantiles (by default 2.5% and 97.5%) every cell moves by one constant shift. If a batch rescales a marker, rare cells in that tail are then under-corrected. `bn_control(quantile_probs = )` can widen the range, but extreme quantiles are noisy in small nodes, so compare the two on a held-out bridge. In a toy example with 1% positive cells at 6 and a batch that scaled the marker by 0.8, the positives came back at 5.1 with the default and at 5.9 with 21 quantiles from 0.1% to 99.9%. We have not tested this on real data.
+
+> **Note:** A marker with many exact zeros can have them moved slightly, even without a batch effect. In a toy example with half the cells at zero, the zeros moved by up to 0.06, which changed which cells passed a gate at 0.05. Check gates that sit near zero after correction.
 
 ### 4.3.4 Check the seed
 

@@ -1,3 +1,9 @@
+# bridgenorm 1.0.3
+
+* `bn_fit()` warns when more than 10% of a batch's bridge cells are in nodes that get no quantile map. Corrected values do not change.
+* The guide says what the anchor choice costs, and reports a 5 by 5 against an 8 by 8 grid in simulation.
+* The fitting chapter notes that cells beyond the outer quantiles get a constant shift, and that exact zeros can move slightly.
+
 # bridgenorm 1.0.2
 
 ## Fix

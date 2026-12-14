@@ -120,7 +120,7 @@ test_that("default fits equal the result stored from main", {
 
 # Bitwise equality with main, digests included. Floating-point results differ in the last bits across CPUs and
 # BLAS libraries, so this runs only on the machine that made the fixture. It passed on the build cluster (toy
-# default digest c0f473cf66154b2da647b3f90ab35b74 for 1.0.2, R 4.5.1; the digest holds the package version). Rerun with: BN_PIN_BITWISE=1 Rscript -e
+# default digest 119d6d869e09177ce52204a703a787e7 for 1.0.3, R 4.5.1; the digest holds the package version). Rerun with: BN_PIN_BITWISE=1 Rscript -e
 # 'testthat::test_file("tests/testthat/test-optin-options.R")'
 test_that("default fits equal the result stored from main, bitwise and by digest", {
   skip_if(
@@ -140,7 +140,7 @@ test_that("default fits equal the result stored from main, bitwise and by digest
     expect_identical(canon(m), canon(ref[[nm]]$model))
     expect_identical(capture.output(print(m)), ref[[nm]]$print)
   }
-  expect_identical(fits$toy$model$digest, "c0f473cf66154b2da647b3f90ab35b74")
+  expect_identical(fits$toy$model$digest, "119d6d869e09177ce52204a703a787e7")
 })
 
 test_that("bn_control has the opt-in settings off by default", {
@@ -388,7 +388,10 @@ test_that("table_min_cells gates the quantile tables only", {
   expect_identical(same$quantiles, base$quantiles)
   expect_identical(same$pass1$local$effects, base$pass1$local$effects)
   # A table gate above every node's cells leaves no table; the shifts still come from min_cells.
-  none <- guard_fit(d, table_min_cells = 1e6)
+  expect_warning(
+    none <- guard_fit(d, table_min_cells = 1e6),
+    "too small for a quantile map"
+  )
   expect_length(none$quantiles, 0)
   expect_identical(none$pass1$local$effects, base$pass1$local$effects)
   expect_identical(none$settings$table_min_cells, 1e6)

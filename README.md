@@ -58,7 +58,7 @@ bn_evaluate(cells, res) # 4. score before and after
 | Extend | `bn_extend()` | Add quantile maps for late batches |
 | Evaluate | `bn_evaluate()` | Score the correction, also on held-out bridges |
 | Explore | `bn_explore()` | Try settings on a subsample in a Shiny app |
-| Transfer (experimental) | `bn_transfer()` | Rescale the correction of study cells by a sensitivity lambda estimated from study samples; validated on simulated data only |
+| Transfer (experimental) | `bn_transfer()` | Adapt `bn_apply()`'s correction to study samples: between-batch sensitivity `lambda` (LOBO jackknife SE) and Empirical Bayes residual batch alignment (`residual = "eb"`) |
 
 `autoplot()` draws `bn_check()`, `bn_apply()` and `bn_evaluate()` results.
 
@@ -77,16 +77,20 @@ Short on time? [bridgenorm in one page](https://mdmanurung.github.io/bridgenorm/
 
 ## Study samples that stay uncorrected (experimental)
 
-If bridges look corrected but study samples keep a batch effect, study cells may respond to the technical change more or less than the bridges do. This development build has `bn_transfer()`, which estimates that sensitivity from study samples and rescales the correction. Install it with `remotes::install_github("mdmanurung/bridgenorm", ref = "v2-transfer")`.
+If bridges look corrected but study samples keep a batch effect, study cells may respond to the technical change more or less than the bridges do, or noisy/single-well bridges may leave batch-specific residuals in study samples. This development build has `bn_transfer()`, which adapts `bn_apply()`'s correction to study samples in two covariate-protected steps per population and marker. Install it with `remotes::install_github("mdmanurung/bridgenorm", ref = "v2-transfer")`.
 
 ```r
 res <- bn_apply(model, cells)
 bn_evaluate(cells, res)$study # shift and spread of study cells per batch
 tr <- bn_transfer(res, cells, covariates = "condition") # name every biological column that can vary with batch
-tr$lambda # one sensitivity per population and marker; 1 means "as the bridges"
+tr$lambda   # Step 1: study sensitivity per population and marker (1 means "as the bridges")
+tr$residual # Step 2: EB-shrunk residual per-batch shift applied to study cells only
 ```
 
-Study samples enter this estimate, so biology that varies with batch can pass for technical sensitivity unless `covariates` or repeated donors (`donor`) separate the two. It falls back to `lambda = 1`, the plain bridgenorm result, when that cannot be separated. It is tested on simulated data only (`tools/sim-transfer-v2/transfer.png`).
+1. **Sensitivity rescale (`lambda`):** Fits study sample-by-node means on between-batch bridge drift (`d_batch`), controlling for `node`, `covariates` and repeated `donor`s, with leave-one-batch-out (LOBO) jackknife standard errors. Rescales the correction as `raw - lambda * (raw - corrected)`.
+2. **Empirical Bayes residual alignment (`residual = "eb"`, default):** Regresses node-centered study sample means on `covariates (+ donor) + batch` (samples as replicates), shrinks residual batch shifts toward 0 by Empirical Bayes (`tau^2 / (tau^2 + se^2)`), and subtracts them from study cells only (bridge cells stay aligned). Set `residual = "none"` for Step 1 only, or pass a numeric `lambda` (e.g., `0` or `1`) for sensitivity runs.
+
+Study samples enter both steps, so biology that varies with batch can pass for technical variation unless `covariates` or repeated donors (`donor`) separate the two. When a covariate is aliased with batch or drift is unidentifiable, `bn_transfer()` falls back to `lambda = 1` and `gamma = 0` (the plain `bn_apply()` result). Simulation results are in `tools/sim-transfer-v2/transfer.png`.
 
 ## Experimental options
 

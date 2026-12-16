@@ -20,6 +20,9 @@
 #'     samples if you ask.
 #'   \item \code{\link{bn_explore}} opens a Shiny app that refits on a subsample,
 #'     to try settings.
+#'   \item \code{\link{bn_transfer}} (experimental) adapts an applied correction
+#'     to study samples via between-batch sensitivity rescaling (\code{lambda})
+#'     and Empirical Bayes residual batch alignment (\code{residual = "eb"}).
 #' }
 #' \code{\link[ggplot2]{autoplot}} draws the results of \code{bn_check()},
 #' \code{bn_apply()} and \code{bn_evaluate()}; see

@@ -163,6 +163,11 @@ bn_transfer <- function(
       stop("'donor' must be one column name of 'x'.", call. = FALSE)
     }
     .bn_check_covariates(donor, x, cols)
+    # Avoid adding the same column twice if the caller also listed donor in covariates.
+    covariates <- setdiff(covariates, donor)
+    if (length(covariates) == 0) {
+      covariates <- NULL
+    }
   }
   estimate <- identical(lambda, "estimate")
   if (
@@ -189,17 +194,25 @@ bn_transfer <- function(
   }
   batch_vec <- as.character(x[[cols$batch]])
 
+  st <- NULL
   if (estimate) {
+    st <- .bn_transfer_study_info(
+      x,
+      result$nodes,
+      cols,
+      label,
+      is_study,
+      covariates,
+      donor
+    )
     table <- .bn_transfer_table(
       result,
       x,
-      cols,
+      st,
       markers,
-      label,
       pops,
-      is_study,
-      covariates,
-      donor,
+      length(covariates),
+      !is.null(donor),
       min_batches,
       max_se,
       min_d_ratio
@@ -223,15 +236,11 @@ bn_transfer <- function(
   if (estimate && residual == "eb") {
     resid_table <- .bn_transfer_residual_table(
       out,
-      result$nodes,
-      x,
-      cols,
+      st,
       markers,
-      label,
       pops,
-      is_study,
-      covariates,
-      donor,
+      length(covariates),
+      !is.null(donor),
       min_batches
     )
     out <- .bn_transfer_apply_residual(
@@ -317,31 +326,47 @@ bn_transfer <- function(
   if (is.null(resid_table) || nrow(resid_table) == 0) {
     return(corrected)
   }
-  out <- corrected
+  active <- resid_table[
+    is.finite(resid_table$gamma_used) & resid_table$gamma_used != 0,
+    ,
+    drop = FALSE
+  ]
+  if (nrow(active) == 0) {
+    return(corrected)
+  }
   study_idx <- which(is_study & !is.na(label) & !is.na(batch))
   if (length(study_idx) == 0) {
-    return(out)
+    return(corrected)
   }
-  cell_key <- paste(label[study_idx], batch[study_idx], sep = "\r")
-  for (m in markers) {
-    rt <- resid_table[
-      resid_table$marker == m &
-        is.finite(resid_table$gamma_used) &
-        resid_table$gamma_used != 0,
-      ,
-      drop = FALSE
-    ]
-    if (nrow(rt) == 0) {
-      next
-    }
-    rt_key <- paste(rt$population, rt$batch, sep = "\r")
-    g <- rt$gamma_used[match(cell_key, rt_key)]
-    adj <- which(!is.na(g) & g != 0)
-    if (length(adj) > 0) {
+  # Map each study cell once to an integer (population, batch) id so the marker loop does O(1) indexing.
+  u_pop <- unique(active$population)
+  u_bat <- unique(active$batch)
+  n_bat <- length(u_bat)
+  p_id <- match(label[study_idx], u_pop)
+  b_id <- match(batch[study_idx], u_bat)
+  in_scope <- !is.na(p_id) & !is.na(b_id)
+  if (!any(in_scope)) {
+    return(corrected)
+  }
+  idx_scope <- study_idx[in_scope]
+  pb_id <- (p_id[in_scope] - 1L) * n_bat + b_id[in_scope]
+  n_pb <- length(u_pop) * n_bat
+
+  out <- corrected
+  for (m in unique(active$marker)) {
+    rt <- active[active$marker == m, , drop = FALSE]
+    gamma_map <- numeric(n_pb)
+    rt_pb <- (match(rt$population, u_pop) - 1L) *
+      n_bat +
+      match(rt$batch, u_bat)
+    gamma_map[rt_pb] <- rt$gamma_used
+    g <- gamma_map[pb_id]
+    nz <- which(g != 0)
+    if (length(nz) > 0) {
       v <- out[[m]]
-      idx <- study_idx[adj]
+      idx <- idx_scope[nz]
       fin <- is.finite(v[idx])
-      v[idx[fin]] <- v[idx[fin]] - g[adj[fin]]
+      v[idx[fin]] <- v[idx[fin]] - g[nz[fin]]
       out[[m]] <- v
     }
   }
@@ -439,26 +464,18 @@ bn_transfer <- function(
 .bn_transfer_table <- function(
   result,
   x,
-  cols,
+  st,
   markers,
-  label,
   pops,
-  is_study,
-  covariates,
-  donor,
+  n_cov,
+  use_donor,
   min_batches,
   max_se,
   min_d_ratio
 ) {
-  st <- .bn_transfer_study_info(
-    x,
-    result$nodes,
-    cols,
-    label,
-    is_study,
-    covariates,
-    donor
-  )
+  if (length(pops) == 0 || length(markers) == 0) {
+    return(.bn_transfer_grid(character(), character()))
+  }
   rows <- st$rows
   out <- list()
   for (m in markers) {
@@ -470,8 +487,8 @@ bn_transfer <- function(
         sn[sn$pop == p, , drop = FALSE],
         p,
         m,
-        length(covariates),
-        !is.null(donor),
+        n_cov,
+        use_donor,
         min_batches,
         max_se,
         min_d_ratio
@@ -601,29 +618,33 @@ bn_transfer <- function(
   blank
 }
 
+# Empty residual table with the standard columns.
+.bn_transfer_empty_residual <- function() {
+  tibble::tibble(
+    population = character(),
+    marker = character(),
+    batch = character(),
+    gamma_hat = numeric(),
+    se = numeric(),
+    weight = numeric(),
+    gamma_used = numeric(),
+    reason = character()
+  )
+}
+
 # Fit EB-shrunk residual batch shifts on study samples after lambda rescaling.
 .bn_transfer_residual_table <- function(
   y1_df,
-  nodes,
-  x,
-  cols,
+  st,
   markers,
-  label,
   pops,
-  is_study,
-  covariates,
-  donor,
+  n_cov,
+  use_donor,
   min_batches
 ) {
-  st <- .bn_transfer_study_info(
-    x,
-    nodes,
-    cols,
-    label,
-    is_study,
-    covariates,
-    donor
-  )
+  if (length(pops) == 0 || length(markers) == 0) {
+    return(.bn_transfer_empty_residual())
+  }
   rows <- st$rows
   out <- list()
   for (m in markers) {
@@ -634,11 +655,14 @@ bn_transfer <- function(
         sn[sn$pop == p, , drop = FALSE],
         p,
         m,
-        length(covariates),
-        !is.null(donor),
+        n_cov,
+        use_donor,
         min_batches
       )
     }
+  }
+  if (length(out) == 0) {
+    return(.bn_transfer_empty_residual())
   }
   dplyr::bind_rows(out)
 }

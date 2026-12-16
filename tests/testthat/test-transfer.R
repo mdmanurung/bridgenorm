@@ -267,3 +267,48 @@ test_that("print.bn_transfer() handles an empty lambda table without warnings", 
   expect_no_warning(out <- capture.output(print(empty)))
   expect_true(any(grepl("0 population x marker pairs", out, fixed = TRUE)))
 })
+
+test_that("bn_transfer() handles 0-row input cleanly", {
+  run <- transfer_run(lambda_true = 1)
+  x0 <- run$sim$cells[0, ]
+  res0 <- bn_apply(run$res$model, x0)
+  tr0 <- suppressMessages(bn_transfer(res0, x0, covariates = "condition"))
+  expect_equal(nrow(tr0$x), 0L)
+  expect_equal(nrow(tr0$lambda), 0L)
+  expect_equal(nrow(tr0$residual), 0L)
+  expect_no_warning(capture.output(print(tr0)))
+})
+
+test_that("bn_transfer() deduplicates donor when also listed in covariates", {
+  run <- transfer_run(lambda_true = 0.5, repeated_donors = TRUE)
+  tr <- suppressMessages(bn_transfer(
+    run$res,
+    run$sim$cells,
+    covariates = c("condition", "donor"),
+    donor = "donor"
+  ))
+  expect_equal(tr$settings$covariates, "condition")
+  expect_equal(tr$settings$donor, "donor")
+  m <- tr$lambda[tr$lambda$marker == "M", ]
+  expect_lt(abs(m$lambda_hat - 0.5), 0.15)
+})
+
+test_that("bn_transfer() handles NA/Inf marker values and bridge-only tables", {
+  run <- transfer_run(lambda_true = 0.5)
+  x_bad <- run$sim$cells
+  res_bad <- run$res
+  x_bad$M[c(1, 500)] <- c(NA_real_, Inf)
+  res_bad$x$M[c(1, 500)] <- c(NA_real_, Inf)
+  tr_bad <- suppressMessages(bn_transfer(res_bad, x_bad, covariates = "condition"))
+  expect_true(is.na(tr_bad$x$M[1]))
+  expect_true(is.infinite(tr_bad$x$M[500]))
+  m <- tr_bad$lambda[tr_bad$lambda$marker == "M", ]
+  expect_lt(abs(m$lambda_hat - 0.5), 0.15)
+
+  # Bridge-only table (0 study cells) falls back to lambda = 1 and gamma = 0.
+  br_only <- run$sim$cells[!is.na(run$sim$cells$reference_id), ]
+  res_br <- suppressMessages(bn_apply(run$res$model, br_only))
+  tr_br <- suppressMessages(bn_transfer(res_br, br_only))
+  expect_true(all(tr_br$lambda$lambda_used == 1))
+  expect_identical(tr_br$x$M, res_br$x$M)
+})

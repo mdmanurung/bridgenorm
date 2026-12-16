@@ -2,7 +2,7 @@
 % Please edit documentation in R/transfer.R
 \name{bn_transfer}
 \alias{bn_transfer}
-\title{Rescale the correction of study cells (experimental)}
+\title{Rescale and align the correction of study cells (experimental)}
 \usage{
 bn_transfer(
   result,
@@ -10,6 +10,7 @@ bn_transfer(
   covariates = NULL,
   donor = NULL,
   lambda = "estimate",
+  residual = c("eb", "none"),
   min_batches = 3,
   max_se = 0.25,
   min_d_ratio = 0.05
@@ -29,16 +30,20 @@ as fixed effects.}
 donor. It is constant within a sample.}
 
 \item{lambda}{\code{"estimate"} (default), or one number used for every
-population and marker, for sensitivity runs.}
+population and marker, for sensitivity runs. When numeric, no residual
+batch alignment is applied.}
+
+\item{residual}{\code{"eb"} (default) removes Empirical Bayes shrunk residual
+per-batch shifts from study cells after \code{lambda} rescaling;
+\code{"none"} applies \code{lambda} rescaling only.}
 
 \item{min_batches}{Fewest batches with study rows that a fit needs. Default 3.}
 
-\item{max_se}{Largest standard error of \code{lambda_hat} that is still
-used. Default 0.25.}
+\item{max_se}{Largest leave-one-batch-out jackknife standard error of
+\code{lambda_hat} that is still used. Default 0.25.}
 
-\item{min_d_ratio}{Smallest residual SD of \code{d}, as a fraction of the SD
-of \code{y}, that a fit needs. Default 0.05. In the test simulator the
-usable marker is near 1 and the aliased or undrifted cases are below 0.03.}
+\item{min_d_ratio}{Smallest residual SD of \code{d_batch}, as a fraction of
+the SD of \code{y}, that a fit needs. Default 0.05.}
 }
 \value{
 A list of class \code{bn_transfer} with these parts.
@@ -48,48 +53,77 @@ A list of class \code{bn_transfer} with these parts.
     \item{\code{lambda}}{A tibble with one row per population and marker:
       \code{lambda_hat}, \code{se}, \code{lambda_used}, \code{n_batches},
       \code{n_rows}, \code{resid_sd_d} and \code{reason}.}
+    \item{\code{residual}}{A tibble with one row per population, marker and
+      batch: \code{gamma_hat}, \code{se}, \code{weight}, \code{gamma_used}
+      and \code{reason}, or \code{NULL} when \code{residual = "none"} or
+      \code{lambda} is numeric.}
     \item{\code{settings}}{The arguments of the call.}
   }
   One message names how many population and marker pairs fell back to 1.
 }
 \description{
 bridgenorm learns each batch's technical effect from bridge cells.
-\code{bn_transfer()} lets study cells respond to the same technical change
-with a different sensitivity \code{lambda}. It estimates one \code{lambda} per
-population and marker from the study samples, then rescales the correction
-that \code{\link{bn_apply}} already made:
-\code{corrected = raw - lambda * (raw - bridgenorm corrected)}.
-\code{lambda = 1} returns the \code{bn_apply()} values unchanged,
-\code{lambda = 0} returns the raw values, and the per-node structure of the
-correction stays.
+\code{bn_transfer()} adapts that correction to study samples in two
+covariate-protected steps per population and marker:
+\enumerate{
+  \item It estimates a study sensitivity \code{lambda} from between-batch
+    drift and rescales the \code{\link{bn_apply}} correction:
+    \code{y1 = raw - lambda * (raw - bridgenorm corrected)}.
+    \code{lambda = 1} keeps the \code{bn_apply()} values unchanged, and
+    \code{lambda = 0} returns the raw values.
+  \item When \code{residual = "eb"} (default, with \code{lambda = "estimate"}),
+    it estimates any remaining per-batch shift \code{gamma} in the study
+    samples (controlling for \code{node}, \code{covariates} and repeated
+    \code{donor}s), shrinks it toward 0 by Empirical Bayes using sample-level
+    standard errors, and subtracts the shrunk shift from study cells only.
+}
 }
 \details{
-The correction applies to every cell of \code{x}, bridge cells included, so
-that \code{lambda = 0} returns \code{x} exactly.
+Step 1 (\code{lambda}) applies to every cell of \code{x}, bridge cells
+included, so that a numeric \code{lambda = 0} returns \code{x} exactly and
+\code{lambda = 1} returns \code{result$x} exactly. Step 2 (\code{residual})
+runs only when \code{lambda = "estimate"} and applies to study cells only,
+leaving bridge cells aligned as in Step 1.
 
-Estimation uses study samples only (cells with a missing reference id) and
-needs a node-quantile model. For each population (the population column of
-the model, or \code{"all"}) and marker it builds one row per study sample and
-node with at least 10 cells. \code{y} is the median raw marker value of that
-row. \code{d} is the median over the same cells of the raw value minus the
-\code{bn_apply()} value. It then fits
-\code{y ~ node + covariates (+ donor) + d} with \code{\link[stats]{lm}}. The
-coefficient of \code{d} is \code{lambda_hat}. A donor measured in two or more
-batches adds donor fixed effects, so the fit uses within-donor differences.
+Estimation uses study samples only (cells with a missing reference id, or all
+cells when \code{x} omits the reference column) and needs a node-quantile
+model. For each population (the population column of the model, or
+\code{"all"}) and marker it builds one row per study sample and node with at
+least 10 cells. \code{y} is the mean raw marker value of that row, and
+\code{d_batch} is the batch mean (within each node) of the raw value minus
+the \code{bn_apply()} value, so \code{lambda} is identified by between-batch
+drift rather than within-batch quantile stretching. It fits
+\code{y ~ node + covariates (+ donor) + d_batch} with
+\code{\link[stats]{lm}}. A donor measured in two or more batches adds donor
+fixed effects. Standard errors are computed by leave-one-batch-out jackknife
+so that batch-level correlation is accounted for.
 
 \code{lambda_used} is \code{lambda_hat}, with no clamping, unless one of
 these identification checks fails. Then \code{lambda_used} is 1 and
 \code{reason} says which check failed.
 \itemize{
   \item Fewer than \code{min_batches} batches have study rows.
-  \item \code{d} is nearly constant after the other terms. The residual SD
-    of \code{d} divided by the SD of the sample-by-node medians of \code{y}
-    is below \code{min_d_ratio}. A covariate aliased with batch, or a
-    marker the correction hardly moves, fails here.
-  \item The standard error of \code{lambda_hat} exceeds \code{max_se}.
+  \item \code{d_batch} is nearly constant after the other terms. The residual
+    SD of \code{d_batch} divided by the SD of the sample-by-node means of
+    \code{y} is below \code{min_d_ratio}. A covariate aliased with batch, or
+    a marker the correction hardly moves, fails here.
+  \item The leave-one-batch-out jackknife standard error of \code{lambda_hat}
+    is non-finite (e.g., one batch solely identifies the slope) or exceeds
+    \code{max_se}.
 }
 A population with too few rows, or no residual degrees of freedom, also gets
 1.
+
+In Step 2 (\code{residual = "eb"}), each study sample's node-centered mean of
+\code{y1} (weighted by cell counts over nodes with at least 10 cells) is
+regressed on \code{covariates (+ donor) + batch} using sum-to-zero contrasts
+for \code{batch}. Samples are the replicates. If \code{batch} is rank
+deficient (for example aliased with a covariate), fewer than
+\code{min_batches} batches have study samples, or no residual degrees of
+freedom remain, every \code{gamma_used} is 0. Otherwise, between-batch
+residual variance \code{tau^2} is estimated by method of moments
+\code{max(0, mean(gamma_hat^2) - mean(se^2))}, and each batch shift is shrunk
+toward 0 with weight \code{tau^2 / (tau^2 + se^2)} and recentered to mean 0.
 }
 \section{Experimental}{
 
@@ -97,10 +131,10 @@ This function is experimental and may change without notice.
 \itemize{
   \item Study samples enter this estimate. \code{\link{bn_fit}} never uses
     them.
-  \item \code{lambda} is confounded with any biology that varies with batch,
-    unless \code{covariates} or repeated \code{donor}s separate the two
-    (Nygaard et al. 2016, doi:10.1093/biostatistics/kxv027).
-  \item It was validated on simulated data only.
+  \item Both \code{lambda} and \code{gamma} are confounded with any biology
+    that varies with batch, unless \code{covariates} or repeated \code{donor}s
+    separate the two (Nygaard et al. 2016,
+    doi:10.1093/biostatistics/kxv027).
 }
 }
 
@@ -109,6 +143,7 @@ This function is experimental and may change without notice.
 res <- bn_apply(model, cells)
 tr <- bn_transfer(res, cells, covariates = "condition")
 tr$lambda
+tr$residual
 }
 }
 \seealso{

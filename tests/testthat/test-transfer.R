@@ -191,3 +191,79 @@ test_that("two populations get their own lambda in the applied table", {
   )
   expect_equal(out$M, c(1.5, 4, 4.5, 8))
 })
+
+test_that("bn_transfer() works when x omits the reference column (study-only table)", {
+  run <- transfer_run(lambda_true = 0.5)
+  study_only <- run$sim$cells[is.na(run$sim$cells$reference_id), ]
+  study_only$reference_id <- NULL
+  res_study <- suppressMessages(bn_apply(run$res$model, study_only))
+  tr <- suppressMessages(bn_transfer(
+    res_study,
+    study_only,
+    covariates = "condition"
+  ))
+  m <- tr$lambda[tr$lambda$marker == "M", ]
+  expect_lt(abs(m$lambda_hat - 0.5), 0.15)
+  expect_equal(m$lambda_used, m$lambda_hat)
+})
+
+test_that("residual = 'eb' removes batch-specific study residuals and protects aliased covariates", {
+  run <- transfer_run(lambda_true = 1, seed = 42)
+  # Inject batch-specific residual shift (orthogonal to bridge shift) into study cells only.
+  study <- is.na(run$sim$cells$reference_id)
+  extra <- c(b1 = 0, b2 = -0.6, b3 = -0.5, b4 = 0.4, b5 = 0.6, b6 = 0.1)
+  cells_noisy <- run$sim$cells
+  cells_noisy$M[study] <- cells_noisy$M[study] + extra[cells_noisy$batch[study]]
+  res_noisy <- transfer_fit(cells_noisy)
+
+  tr_none <- suppressMessages(bn_transfer(
+    res_noisy,
+    cells_noisy,
+    covariates = "condition",
+    residual = "none"
+  ))
+  tr_eb <- suppressMessages(bn_transfer(
+    res_noisy,
+    cells_noisy,
+    covariates = "condition",
+    residual = "eb"
+  ))
+
+  rmse_none <- sqrt(mean((tr_none$x$M[study] - run$sim$truth[study])^2))
+  rmse_eb <- sqrt(mean((tr_eb$x$M[study] - run$sim$truth[study])^2))
+  expect_lt(rmse_eb, rmse_none * 0.5)
+  expect_true(is.null(tr_none$residual))
+  expect_true(is.data.frame(tr_eb$residual))
+  expect_true(any(abs(tr_eb$residual$gamma_used[tr_eb$residual$marker == "M"]) > 0.1))
+
+  # Bridge cells are not moved by residual = 'eb' when lambda = 1.
+  bridge <- !study
+  expect_equal(tr_eb$x$M[bridge], tr_none$x$M[bridge])
+})
+
+test_that("residual = 'eb' falls back to 0 when covariate is aliased with batch", {
+  run <- transfer_run(lambda_true = 0.5, aliased_condition = TRUE)
+  tr <- suppressMessages(bn_transfer(
+    run$res,
+    run$sim$cells,
+    covariates = "condition",
+    residual = "eb"
+  ))
+  expect_true(all(tr$residual$gamma_used == 0))
+  expect_true(all(grepl("aliased", tr$residual$reason, fixed = TRUE)))
+  expect_identical(tr$x$M, run$res$x$M)
+})
+
+test_that("print.bn_transfer() handles an empty lambda table without warnings", {
+  empty <- structure(
+    list(
+      x = tibble::tibble(),
+      lambda = bridgenorm:::.bn_transfer_grid(character(), character()),
+      residual = NULL,
+      settings = list(residual = "none")
+    ),
+    class = "bn_transfer"
+  )
+  expect_no_warning(out <- capture.output(print(empty)))
+  expect_true(any(grepl("0 population x marker pairs", out, fixed = TRUE)))
+})

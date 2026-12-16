@@ -1,6 +1,6 @@
 # bridgenorm 2.0.0.9000 (experimental)
 
-Development build on the branch `v2-transfer`. Install it with `remotes::install_github("mdmanurung/bridgenorm", ref = "v2-transfer")`. Released versions do not contain `bn_transfer()`.
+Development build. Install it with `remotes::install_github("mdmanurung/bridgenorm")`; tagged releases (1.1.0 and earlier) do not contain `bn_transfer()`.
 
 * New experimental `bn_transfer()` adapts `bn_apply()`'s correction to study samples in two covariate-protected steps per population and marker: (1) estimates a study sensitivity `lambda` from between-batch drift (`d_batch`, using sample-by-node means and leave-one-batch-out jackknife standard errors) and rescales the correction as `raw - lambda * (raw - corrected)`, and (2) when `residual = "eb"` (default), estimates any remaining per-batch shift `gamma` in node-centered study sample means (controlling for `covariates` and repeated `donor`s), shrinks it toward 0 by Empirical Bayes using sample-level standard errors, and subtracts it from study cells only. `lambda = 1` (numeric) returns `bn_apply()` values unchanged, and `lambda = 0` returns raw values unchanged. Study samples enter this estimate, unlike `bn_fit()`. `bn_fit()` and `bn_apply()` do not change.
 

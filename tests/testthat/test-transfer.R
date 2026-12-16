@@ -234,7 +234,9 @@ test_that("residual = 'eb' removes batch-specific study residuals and protects a
   expect_lt(rmse_eb, rmse_none * 0.5)
   expect_true(is.null(tr_none$residual))
   expect_true(is.data.frame(tr_eb$residual))
-  expect_true(any(abs(tr_eb$residual$gamma_used[tr_eb$residual$marker == "M"]) > 0.1))
+  expect_true(any(
+    abs(tr_eb$residual$gamma_used[tr_eb$residual$marker == "M"]) > 0.1
+  ))
 
   # Bridge cells are not moved by residual = 'eb' when lambda = 1.
   bridge <- !study
@@ -299,7 +301,11 @@ test_that("bn_transfer() handles NA/Inf marker values and bridge-only tables", {
   res_bad <- run$res
   x_bad$M[c(1, 500)] <- c(NA_real_, Inf)
   res_bad$x$M[c(1, 500)] <- c(NA_real_, Inf)
-  tr_bad <- suppressMessages(bn_transfer(res_bad, x_bad, covariates = "condition"))
+  tr_bad <- suppressMessages(bn_transfer(
+    res_bad,
+    x_bad,
+    covariates = "condition"
+  ))
   expect_true(is.na(tr_bad$x$M[1]))
   expect_true(is.infinite(tr_bad$x$M[500]))
   m <- tr_bad$lambda[tr_bad$lambda$marker == "M", ]

@@ -77,7 +77,7 @@ Short on time? [bridgenorm in one page](https://mdmanurung.github.io/bridgenorm/
 
 ## Study samples that stay uncorrected (experimental)
 
-If bridges look corrected but study samples keep a batch effect, study cells may respond to the technical change more or less than the bridges do, or noisy/single-well bridges may leave batch-specific residuals in study samples. This development build has `bn_transfer()`, which adapts `bn_apply()`'s correction to study samples in two covariate-protected steps per population and marker. Install it with `remotes::install_github("mdmanurung/bridgenorm", ref = "v2-transfer")`.
+If bridges look corrected but study samples keep a batch effect, study cells may respond to the technical change more or less than the bridges do, or noisy/single-well bridges may leave batch-specific residuals in study samples. This development build has `bn_transfer()`, which adapts `bn_apply()`'s correction to study samples in two covariate-protected steps per population and marker. Install the development build with `remotes::install_github("mdmanurung/bridgenorm")`.
 
 ```r
 res <- bn_apply(model, cells)

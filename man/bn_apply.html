@@ -323,16 +323,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
  <span class="dropdown-text">6 Frozen models and late batches</span></a>
   </li>  
         <li>
-    <a class="dropdown-item" href="../vignettes/goal-distribution.html">
- <span class="dropdown-text">7 Mapping to a goal distribution</span></a>
-  </li>  
-        <li>
     <a class="dropdown-item" href="../vignettes/compare.html">
- <span class="dropdown-text">8 Comparison with CytoNorm and cyCombine</span></a>
+ <span class="dropdown-text">7 Comparison with CytoNorm and cyCombine</span></a>
   </li>  
         <li>
     <a class="dropdown-item" href="../vignettes/session.html">
- <span class="dropdown-text">9 Session information and references</span></a>
+ <span class="dropdown-text">8 Session information and references</span></a>
   </li>  
     </ul>
 </li>
@@ -422,20 +418,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../vignettes/goal-distribution.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">7 Mapping to a goal distribution</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
   <a href="../vignettes/compare.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">8 Comparison with CytoNorm and cyCombine</span></a>
+ <span class="menu-text">7 Comparison with CytoNorm and cyCombine</span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../vignettes/session.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">9 Session information and references</span></a>
+ <span class="menu-text">8 Session information and references</span></a>
   </div>
 </li>
       </ul>
@@ -585,11 +575,29 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <!-- margin-sidebar -->
     
 <!-- main -->
-<main class="content" id="quarto-document-content"><header id="title-block-header" class="quarto-title-block"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../man/bn_fit.html">Reference: fit, apply and extend</a></li><li class="breadcrumb-item"><a href="../man/bn_apply.html">bn_apply()</a></li></ol></nav></header><section id="correct-cells-with-a-frozen-model" class="level2 unnumbered"><h2 class="unnumbered anchored" data-anchor-id="correct-cells-with-a-frozen-model">Correct cells with a frozen model</h2>
+<main class="content" id="quarto-document-content"><header id="title-block-header" class="quarto-title-block"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../man/bn_fit.html">Reference: fit, apply and extend</a></li><li class="breadcrumb-item"><a href="../man/bn_apply.html">bn_apply()</a></li></ol></nav></header><section id="correct-cells-with-a-frozen-model-and-empirical-bayes-study-alignment" class="level2 unnumbered"><h2 class="unnumbered anchored" data-anchor-id="correct-cells-with-a-frozen-model-and-empirical-bayes-study-alignment">Correct cells with a frozen model and Empirical Bayes study alignment</h2>
 <section id="description" class="level3"><h3 class="anchored" data-anchor-id="description">Description</h3>
-<p><code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code> corrects the marker values of <code>x</code> with the effects stored in <code>model</code> and records every decision in <code>actions</code>. Frozen effects never change, so values corrected earlier stay the same when new batches arrive. <code>x</code> must be on the model’s scale (<code>model$transform</code>) and have the columns named in <code>model$columns</code>.</p>
+<p><code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code> corrects the marker values of <code>x</code> with the frozen bridge effects stored in <code>model</code> and adapts the correction to study samples in two covariate-protected steps per population and marker:</p>
+<ol>
+<li>
+<p>It estimates a study sensitivity <code>lambda</code> from between-batch bridge drift (<code>d_batch</code>, using sample-by-node means and leave-one-batch-out jackknife standard errors) and rescales the bridge correction on study cells: <code>y1 = raw - lambda * (raw - bridge corrected)</code>.</p>
+</li>
+<li>
+<p>It estimates any remaining per-batch shift <code>gamma</code> in node-centered study sample means (controlling for <code>covariates</code> and repeated <code>donor</code>s), shrinks it toward 0 by Empirical Bayes using sample-level standard errors, and subtracts it from study cells only.</p>
+</li>
+</ol>
+<p>Bridge cells keep their exact frozen bridge correction, so frozen bridge effects stay unchanged when new batches arrive. When <code>x</code> has at least <code>min_batches</code> study batches, <code>lambda</code> and <code>gamma</code> are estimated across the study batches in <code>x</code>; to keep earlier study-cell values bitwise unchanged when late batches arrive, apply the model to the new batches alone or pass <code>min_batches = 99</code>. <code>x</code> must be on the model’s scale (<code>model$transform</code>) and have the columns named in <code>model$columns</code>.</p>
 </section><section id="usage" class="level3"><h3 class="anchored" data-anchor-id="usage">Usage</h3>
-<pre><code class="language-R">bn_apply(model, x, unsupported = "abstain")
+<pre><code class="language-R">bn_apply(
+  model,
+  x,
+  covariates = NULL,
+  donor = NULL,
+  unsupported = "abstain",
+  min_batches = 3,
+  max_se = 0.25,
+  min_d_ratio = 0.05
+)
 </code></pre>
 </section><section id="arguments" class="level3"><h3 class="anchored" data-anchor-id="arguments">Arguments</h3>
 <table role="presentation">
@@ -611,15 +619,55 @@ Data frame of cells with the model’s columns.
 </tr>
 <tr>
 <td style="white-space: collapse; font-family: monospace; vertical-align: top">
+<code id="covariates">covariates</code>
+</td>
+<td>
+<code>NULL</code> (default) or names of protected biological columns of <code>x</code> that are constant within a sample. They enter the study alignment fits as fixed effects.
+</td>
+</tr>
+<tr>
+<td style="white-space: collapse; font-family: monospace; vertical-align: top">
+<code id="donor">donor</code>
+</td>
+<td>
+<code>NULL</code> (default) or the column of <code>x</code> with the study donor (constant within a sample). Repeated donors measured across batches add donor fixed effects.
+</td>
+</tr>
+<tr>
+<td style="white-space: collapse; font-family: monospace; vertical-align: top">
 <code id="unsupported">unsupported</code>
 </td>
 <td>
 <code>“abstain”</code> (default) keeps values that cannot be corrected and reports them. <code>“error”</code> stops when any action is an abstention.
 </td>
 </tr>
+<tr>
+<td style="white-space: collapse; font-family: monospace; vertical-align: top">
+<code id="min_batches">min_batches</code>
+</td>
+<td>
+Fewest batches with study rows needed by the study alignment steps. Default 3.
+</td>
+</tr>
+<tr>
+<td style="white-space: collapse; font-family: monospace; vertical-align: top">
+<code id="max_se">max_se</code>
+</td>
+<td>
+Largest leave-one-batch-out jackknife standard error of <code>lambda_hat</code> that is still used. Default 0.25.
+</td>
+</tr>
+<tr>
+<td style="white-space: collapse; font-family: monospace; vertical-align: top">
+<code id="min_d_ratio">min_d_ratio</code>
+</td>
+<td>
+Smallest residual SD of <code>d_batch</code>, as a fraction of the SD of <code>y</code>, needed to estimate <code>lambda</code>. Default 0.05.
+</td>
+</tr>
 </tbody></table></section><section id="details" class="level3"><h3 class="anchored" data-anchor-id="details">Details</h3>
 <p>New data may lack the aliquot column (all cells of one reference id in one batch then form one summary) and the reference column (every cell is then a study cell).</p>
-<p>Each batch falls in one of these cases.</p>
+<p>Each batch falls in one of these cases for the bridge step:</p>
 <dl>
 <dt>
 Known batch
@@ -647,6 +695,7 @@ The batch abstains.
 </dd>
 </dl>
 <p>Abstaining keeps the original value exactly. <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code> prints a message naming each batch that stayed entirely raw.</p>
+<p>For the study-alignment steps, study samples (cells with a missing reference id, or all cells when <code>x</code> omits the reference column) are used per population and marker. In Step 1, rows with at least 10 study cells per (sample, node) give <code>y</code> (raw mean) and <code>d_batch</code> (batch-by-node mean of <code>raw - bridge corrected</code>), fitting <code>y ~ node + covariates (+ donor) + d_batch</code>. <code>lambda_used</code> falls back to 1 (pure bridge correction) when fewer than <code>min_batches</code> batches have study rows, when the residual SD of <code>d_batch</code> over the SD of <code>y</code> is below <code>min_d_ratio</code>, or when the leave-one-batch-out jackknife SE is non-finite or above <code>max_se</code>. In Step 2, node-centered study sample means are regressed on <code>covariates (+ donor) + batch</code> with sum-to-zero contrasts. <code>gamma_used</code> falls back to 0 when fewer than <code>min_batches</code> batches have study rows, no residual degrees of freedom remain, or <code>batch</code> is aliased with <code>covariates</code> or <code>donor</code>. Both <code>lambda</code> and <code>gamma</code> are confounded with biology that varies with batch unless <code>covariates</code> or repeated <code>donor</code>s separate the two.</p>
 </section><section id="value" class="level3"><h3 class="anchored" data-anchor-id="value">Value</h3>
 <p>A <code>bn_result</code>, a list with these parts.</p>
 <dl>
@@ -660,13 +709,13 @@ The batch abstains.
 <code>actions</code>
 </dt>
 <dd>
-A tibble with one row per batch, population and marker for a paired model, or per pass, batch, node and marker for a node-quantile model. It has <code>action</code>, <code>reason_code</code>, <code>reason</code> and <code>n_cells</code>.
+A tibble with one row per pass, batch, node and marker, recording <code>action</code>, <code>reason_code</code>, <code>reason</code> and <code>n_cells</code> for the bridge step.
 </dd>
 <dt>
 <code>nodes</code>
 </dt>
 <dd>
-Node-quantile models only: each cell’s pass-2 node.
+Each cell’s pass-2 node.
 </dd>
 <dt>
 <code>model</code>
@@ -686,8 +735,26 @@ Reference summaries left out because they have fewer than <code>min_cells</code>
 <dd>
 Where the aliquot came from: the aliquot column, or the reference id when <code>x</code> has no aliquot column.
 </dd>
+<dt>
+<code>lambda</code>
+</dt>
+<dd>
+A tibble with one row per population and marker: <code>lambda_hat</code>, <code>se</code>, <code>lambda_used</code>, <code>n_batches</code>, <code>n_rows</code>, <code>resid_sd_d</code> and <code>reason</code>.
+</dd>
+<dt>
+<code>residual</code>
+</dt>
+<dd>
+A tibble with one row per population, marker and batch: <code>gamma_hat</code>, <code>se</code>, <code>weight</code>, <code>gamma_used</code> and <code>reason</code>.
+</dd>
+<dt>
+<code>transfer</code>
+</dt>
+<dd>
+The study-alignment settings used.
+</dd>
 </dl>
-<p>A <code>bn_result</code> from a node-quantile model plots with <code>autoplot</code>; see <code>bridgenorm-autoplot</code>.</p>
+<p>A <code>bn_result</code> plots with <code>autoplot</code>; see <code>bridgenorm-autoplot</code>.</p>
 </section><section id="see-also" class="level3"><h3 class="anchored" data-anchor-id="see-also">See Also</h3>
 <p><code>bn_fit</code> for the model, <code>bn_extend</code> for late batches, <code>bn_evaluate</code> to score the result, <code>bridgenorm-autoplot</code> to plot it.</p>
 </section><section id="examples" class="level3"><h3 class="anchored" data-anchor-id="examples">Examples</h3>
@@ -724,7 +791,8 @@ Where the aliquot came from: the aliquot column, or the reference id when <code>
 <span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply</a></span><span class="op">(</span><span class="va">model</span>, <span class="va">cells</span><span class="op">)</span></span>
 <span><span class="va">res</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>&lt;bn_result&gt; 16 applied, 0 abstained (batch x population x marker) | model digest: 83247e54a294c82d026a9a6d19703b7b </code></pre>
+<pre><code>&lt;bn_result&gt; 16 applied, 0 abstained (batch x population x marker) | model digest: df13b98401517081954b514bc2459a08 
+Study alignment: 2 population x marker pair(s), lambda_used 1..1, max |gamma| 0</code></pre>
 </div>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="co"># Mean of M in the study samples per batch, before and after.</span></span>
 <span><span class="va">study</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/NA.html">is.na</a></span><span class="op">(</span><span class="va">cells</span><span class="op">$</span><span class="va">reference_id</span><span class="op">)</span></span>

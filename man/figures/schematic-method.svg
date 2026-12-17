@@ -1,12 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 425" width="980" height="425" font-family="Helvetica, Arial, sans-serif" font-size="12">
-  <title>The two passes inside bn_fit()</title>
-  <desc>Pass 1 applies a global paired shift only to place bridge cells in SOM nodes, then estimates a paired shift per node. Pass 2 refits the global shift, the map and the node shifts on the pass-1 cells. Per batch and pass-2 node, the batch's marker quantiles are mapped onto the anchor's; every offset curve is shrunk toward the batch-wide curve, most for small nodes, and re-sorted.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 555" width="980" height="555" font-family="Helvetica, Arial, sans-serif" font-size="12">
+  <title>Inside bn_fit() and bn_apply()</title>
+  <desc>Panels A to D show bn_fit() on bridge cells only: Pass 1 applies a global paired shift only to place bridge cells in SOM nodes, then estimates a paired shift per node. Pass 2 refits the global shift, the map and the node shifts on the pass-1 cells. Per batch and pass-2 node, the batch's marker quantiles are mapped onto the anchor's; every offset curve is shrunk toward the batch-wide curve, most for small nodes, and re-sorted. Panel E shows bn_apply(): bridge cells keep their exact frozen bridge correction, while study cells across 3 or more study batches receive sensitivity rescaling lambda (from between-batch bridge drift d_batch with LOBO jackknife SE) and Empirical Bayes residual batch alignment gamma.</desc>
   <defs>
     <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="#444"/>
     </marker>
   </defs>
-  <rect width="980" height="425" fill="#ffffff"/>
+  <rect width="980" height="555" fill="#ffffff"/>
 
   <!-- Panel A: SOM nodes -->
   <rect x="10" y="10" width="230" height="352" rx="10" fill="#fafafa" stroke="#ccc"/>
@@ -95,6 +95,28 @@
   <line x1="866" y1="326" x2="886" y2="326" stroke="#555" stroke-width="2" stroke-dasharray="5,3"/><text x="891" y="330" fill="#555" font-size="11">batch-wide</text>
   <line x1="776" y1="344" x2="796" y2="344" stroke="#0072B2" stroke-width="2.5"/><text x="801" y="348" fill="#555" font-size="11">node, shrunk (used)</text>
 
-  <text x="490" y="390" text-anchor="middle" fill="#444" font-size="11.5">Quantile maps need a batch's bridge donors to equal the anchor's; other bridged batches get node shifts only; a batch with no shared donor stays raw and is flagged.</text>
-  <text x="490" y="409" text-anchor="middle" fill="#444" font-size="11.5">A cell with no quantile map (fewer than min_cells bridge cells in its node) takes the pass-2 node shift, else the global shift (fallback = "global").</text>
+  <!-- Panel E: bn_apply() -->
+  <path d="M490,362 L490,384" stroke="#444" stroke-width="2" fill="none" marker-end="url(#arr)"/>
+  <rect x="10" y="388" width="960" height="118" rx="10" fill="#f3f8fc" stroke="#0072B2" stroke-width="1.5"/>
+  <text x="25" y="411" font-weight="bold" font-size="13.5" fill="#00507d">E  bn_apply(): frozen bridge correction + Empirical Bayes study alignment</text>
+
+  <rect x="25" y="422" width="280" height="74" rx="6" fill="#ffffff" stroke="#b3d4ee"/>
+  <text x="37" y="441" font-weight="bold" font-size="11.5" fill="#222">1. Bridge step (all cells)</text>
+  <text x="37" y="460" font-size="11" fill="#333">Pass-1 shift + Pass-2 quantile map → y_bridge.</text>
+  <text x="37" y="478" font-size="11" fill="#555">Bridge cells stop here (exact frozen values).</text>
+
+  <path d="M305,459 L327,459" stroke="#444" stroke-width="2" fill="none" marker-end="url(#arr)"/>
+  <rect x="331" y="422" width="302" height="74" rx="6" fill="#ffffff" stroke="#b3d4ee"/>
+  <text x="343" y="441" font-weight="bold" font-size="11.5" fill="#222">2. Sensitivity λ (study cells)</text>
+  <text x="343" y="460" font-size="11" fill="#333">y ~ node + covariates + d_batch (LOBO SE)</text>
+  <text x="343" y="478" font-family="Menlo, Consolas, monospace" font-size="10.5" fill="#00507d">y₁ = raw − λ · (raw − y_bridge)</text>
+
+  <path d="M633,459 L655,459" stroke="#444" stroke-width="2" fill="none" marker-end="url(#arr)"/>
+  <rect x="659" y="422" width="296" height="74" rx="6" fill="#ffffff" stroke="#b3d4ee"/>
+  <text x="671" y="441" font-weight="bold" font-size="11.5" fill="#222">3. EB residual γ (study cells)</text>
+  <text x="671" y="460" font-size="11" fill="#333">Node-centered sample means ~ covariates + batch</text>
+  <text x="671" y="478" font-size="10.5" fill="#555">shrunk by τ²/(τ² + se²); fallback λ=1, γ=0 (&lt;3 batches)</text>
+
+  <text x="490" y="528" text-anchor="middle" fill="#444" font-size="11.5">Quantile maps need a batch's bridge donors to equal the anchor's; other bridged batches get node shifts only; a batch with no shared donor stays raw and is flagged.</text>
+  <text x="490" y="546" text-anchor="middle" fill="#444" font-size="11.5">A cell with no quantile map (fewer than min_cells bridge cells in its node) takes the pass-2 node shift, else the global shift (fallback = "global").</text>
 </svg>

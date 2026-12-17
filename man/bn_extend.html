@@ -323,16 +323,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
  <span class="dropdown-text">6 Frozen models and late batches</span></a>
   </li>  
         <li>
-    <a class="dropdown-item" href="../vignettes/goal-distribution.html">
- <span class="dropdown-text">7 Mapping to a goal distribution</span></a>
-  </li>  
-        <li>
     <a class="dropdown-item" href="../vignettes/compare.html">
- <span class="dropdown-text">8 Comparison with CytoNorm and cyCombine</span></a>
+ <span class="dropdown-text">7 Comparison with CytoNorm and cyCombine</span></a>
   </li>  
         <li>
     <a class="dropdown-item" href="../vignettes/session.html">
- <span class="dropdown-text">9 Session information and references</span></a>
+ <span class="dropdown-text">8 Session information and references</span></a>
   </li>  
     </ul>
 </li>
@@ -422,20 +418,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../vignettes/goal-distribution.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">7 Mapping to a goal distribution</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
   <a href="../vignettes/compare.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">8 Comparison with CytoNorm and cyCombine</span></a>
+ <span class="menu-text">7 Comparison with CytoNorm and cyCombine</span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../vignettes/session.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">9 Session information and references</span></a>
+ <span class="menu-text">8 Session information and references</span></a>
   </div>
 </li>
       </ul>
@@ -612,7 +602,6 @@ Data frame of cells with the model’s columns. Only reference cells are used.
 </tbody></table></section><section id="details" class="level3"><h3 class="anchored" data-anchor-id="details">Details</h3>
 <p><code>x</code> must hold the anchor’s bridge cells as used in the fit, plus the bridge cells of each new batch. Study cells in <code>x</code> are ignored. The function rebuilds the anchor’s node tables and batch-wide curve from <code>x</code> and stops if they differ from the frozen ones, so a wrong anchor file is caught.</p>
 <p>A new batch gets tables only if its reference donors (aliquots with at least <code>min_cells</code> cells) equal the anchor’s. Otherwise it keeps node shifts and a warning names it. If no new batch qualifies, <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_extend.html">bn_extend()</a></code> stops. As in the fit, a warning names batches whose donor cell shares differ from the anchor’s by more than 10 percentage points.</p>
-<p>It supports <code>method = “node_quantile”</code> with <code>target = “anchor”</code>. For other models, refit on all batches.</p>
 </section><section id="value" class="level3"><h3 class="anchored" data-anchor-id="value">Value</h3>
 <p>The extended model. It has a new <code>digest</code>, a <code>parent_digest</code> equal to the input’s digest, and <code>settings$extended_batches</code> listing every batch that got tables from <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_extend.html">bn_extend()</a></code>. Pass it to <code>bn_apply</code>.</p>
 </section><section id="see-also" class="level3"><h3 class="anchored" data-anchor-id="see-also">See Also</h3>

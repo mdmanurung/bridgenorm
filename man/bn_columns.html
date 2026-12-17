@@ -323,16 +323,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
  <span class="dropdown-text">6 Frozen models and late batches</span></a>
   </li>  
         <li>
-    <a class="dropdown-item" href="../vignettes/goal-distribution.html">
- <span class="dropdown-text">7 Mapping to a goal distribution</span></a>
-  </li>  
-        <li>
     <a class="dropdown-item" href="../vignettes/compare.html">
- <span class="dropdown-text">8 Comparison with CytoNorm and cyCombine</span></a>
+ <span class="dropdown-text">7 Comparison with CytoNorm and cyCombine</span></a>
   </li>  
         <li>
     <a class="dropdown-item" href="../vignettes/session.html">
- <span class="dropdown-text">9 Session information and references</span></a>
+ <span class="dropdown-text">8 Session information and references</span></a>
   </li>  
     </ul>
 </li>
@@ -422,20 +418,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../vignettes/goal-distribution.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">7 Mapping to a goal distribution</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
   <a href="../vignettes/compare.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">8 Comparison with CytoNorm and cyCombine</span></a>
+ <span class="menu-text">7 Comparison with CytoNorm and cyCombine</span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../vignettes/session.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">9 Session information and references</span></a>
+ <span class="menu-text">8 Session information and references</span></a>
   </div>
 </li>
       </ul>
@@ -636,7 +626,7 @@ Column with the reference id, the bridge donor; <code>NA</code> for study cells.
 <code id="population">population</code>
 </td>
 <td>
-<code>NULL</code> (default, one population), or the column with population labels that were fixed before correction. A paired model fits one effect per population. A node-quantile model fits effects per SOM node, and the labels set the batch-wide shift that a node without its own effect falls back to.
+<code>NULL</code> (default, one population), or the column with population labels that were fixed before correction. <code>bn_fit</code> fits effects per SOM node, and the labels set the batch-wide fallback shift when a node has no effect of its own. <code>bn_apply</code> and <code>bn_evaluate</code> group study-alignment estimates and study diagnostics by <code>population</code>.
 </td>
 </tr>
 </tbody></table></section><section id="value" class="level3"><h3 class="anchored" data-anchor-id="value">Value</h3>

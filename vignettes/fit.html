@@ -348,16 +348,12 @@ window.Quarto = {
  <span class="dropdown-text">6 Frozen models and late batches</span></a>
   </li>  
         <li>
-    <a class="dropdown-item" href="../vignettes/goal-distribution.html">
- <span class="dropdown-text">7 Mapping to a goal distribution</span></a>
-  </li>  
-        <li>
     <a class="dropdown-item" href="../vignettes/compare.html">
- <span class="dropdown-text">8 Comparison with CytoNorm and cyCombine</span></a>
+ <span class="dropdown-text">7 Comparison with CytoNorm and cyCombine</span></a>
   </li>  
         <li>
     <a class="dropdown-item" href="../vignettes/session.html">
- <span class="dropdown-text">9 Session information and references</span></a>
+ <span class="dropdown-text">8 Session information and references</span></a>
   </li>  
     </ul>
 </li>
@@ -447,20 +443,14 @@ window.Quarto = {
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../vignettes/goal-distribution.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">7 Mapping to a goal distribution</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
   <a href="../vignettes/compare.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">8 Comparison with CytoNorm and cyCombine</span></a>
+ <span class="menu-text">7 Comparison with CytoNorm and cyCombine</span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../vignettes/session.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">9 Session information and references</span></a>
+ <span class="menu-text">8 Session information and references</span></a>
   </div>
 </li>
       </ul>
@@ -630,7 +620,7 @@ window.Quarto = {
 <ul>
 <li>which choices <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_fit.html">bn_fit()</a></code> leaves to you, and how to compare them on a bridge donor that the fit never saw;</li>
 <li>how to fit the final model, apply it with <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code> and read every action that it records;</li>
-<li>how to use the paired-shift baseline and <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_explore.html">bn_explore()</a></code>.</li>
+<li>how Empirical Bayes study alignment in <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code> adapts the bridge correction to study samples (<code>res$lambda</code> and <code>res$residual</code>), and how to use <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_explore.html">bn_explore()</a></code>.</li>
 </ul>
 <p>This chapter shows how to remove the batch effect of every marker, within every cell state, with bridge cells only (section 1.2.2 and Figure 1.3). The fit places bridge cells in the nodes of a self-organising map (SOM), estimates a shift and a quantile map per batch and node, and shrinks small nodes toward the batch-wide map. Study cells never enter the fit.</p>
 <section id="load-the-data" class="level2"><h2 class="anchored" data-anchor-id="load-the-data">4.1 Load the data</h2>
@@ -704,12 +694,12 @@ window.Quarto = {
 <span>  columns <span class="op">=</span> <span class="va">cols</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">model_quick</span></span>
-<span><span class="co">#&gt; &lt;bn_node_quantile_model&gt; | anchor: b1 | nodes per pass: 4 | quantile tables: 12 | digest: 500a69e7488b1488483b5e3b4840924d </span></span>
+<span><span class="co">#&gt; &lt;bn_node_quantile_model&gt; | anchor: b1 | nodes per pass: 4 | quantile tables: 12 | digest: 6e92a82b6dda2b3378f4b73deed1aab8 </span></span>
 <span><span class="co">#&gt; Transform of the fitted data: asinh (cofactor 5)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>The printed model lists the markers, the anchor, the batches with their bridges and the digest that freezes it.</p>
 <blockquote class="blockquote">
-<p><strong>Note: Do not scale first.</strong> Fit on the transformed values, without a per-batch scaling. On two real data sets (section 8.12), mean centring, a z-score mapped to the anchor and a median and MAD map, each estimated on the fit bridge cells, gave a higher M1 than the defaults when used alone, in all 9 replicates of both sets. Followed by bridgenorm, mean centring gave identical M1 to the defaults, because bridgenorm already applies the same shift by construction: the fit pre-shifts the cluster markers by the batch-wide paired shift; the z-score and the median/MAD map were lower than the defaults in 1 to 5 of 9 replicates (mean differences +0.002 to +0.031, in the direction of a higher M1).</p>
+<p><strong>Note: Do not scale first.</strong> Fit on the transformed values, without a per-batch scaling. On two real data sets (section 7.12), mean centring, a z-score mapped to the anchor and a median and MAD map, each estimated on the fit bridge cells, gave a higher M1 than the defaults when used alone, in all 9 replicates of both sets. Followed by bridgenorm, mean centring gave identical M1 to the defaults, because bridgenorm already applies the same shift by construction: the fit pre-shifts the cluster markers by the batch-wide paired shift; the z-score and the median/MAD map were lower than the defaults in 1 to 5 of 9 replicates (mean differences +0.002 to +0.031, in the direction of a higher M1).</p>
 </blockquote>
 </section><section id="parameter-choice" class="level2"><h2 class="anchored" data-anchor-id="parameter-choice">4.3 Parameter choice</h2>
 <p>Here we choose the settings that move the correction. Which markers cluster, how fine the grid is, how many cells a node needs and how strongly small nodes borrow from the batch-wide map depend on your data, so the package sets none of the first three, and its defaults for the other two come from benchmarks on other data. We score each candidate on a bridge donor that the fit never saw, the primary metric of chapter 5. <code>heldout_m1()</code> fits the model with one setting and returns the M1 score of one held-out donor, before and after the refit. We score <code>M</code> and <code>N</code> only, because <code>Lin1</code> and <code>Lin2</code> carry no batch effect and the median over all four would hide it.</p>
@@ -763,11 +753,11 @@ window.Quarto = {
 </div>
 </div>
 </div>
-<p>From the numerical output (not shown here), every setting lowers the held-out M1 from 6.98 without correction to between 0.36 and 0.38. The lowest mean is 0.36, for the grid 3 x 3 with the cluster markers Lin1 + Lin2. The differences between settings are small, and the three donors of one setting differ about as much as the settings do, so a difference of a few hundredths of a bin is noise. When scores tie, prefer the simplest setting. We choose the grid 3 by 3 with both cluster markers, because it has the lowest mean and because <code>Lin1</code> alone cannot separate states A and C, which share the same <code>Lin1</code> value.</p>
+<p>From the numerical output (not shown here), every setting lowers the held-out M1 from 6.98 without correction to between 0.33 and 0.46. The lowest mean is 0.33, for the grid 3 x 3 with the cluster markers Lin1 + Lin2. The differences between settings are small, and the three donors of one setting differ about as much as the settings do, so a difference of a few hundredths of a bin is noise. When scores tie, prefer the simplest setting. We choose the grid 3 by 3 with both cluster markers, because it has the lowest mean and because <code>Lin1</code> alone cannot separate states A and C, which share the same <code>Lin1</code> value.</p>
 <blockquote class="blockquote">
 <p><strong>Note:</strong> A grid that is too fine for your bridge cells stops the fit. Each summary of a bridge aliquot in a node needs at least <code>min_cells</code> cells, and <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_fit.html">bn_fit()</a></code> stops with “No reference summary has at least min_cells cells” when no node of any aliquot reaches it.</p>
 </blockquote>
-<p><strong>Do not assume that a finer grid is better.</strong> <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_fit.html">bn_fit()</a></code> sets no default <code>grid</code>. Our benchmarks used 8 by 8. In the lockbox simulation (section 8.11, Figure 8.12), a 5 by 5 grid had a lower error to the simulated truth than 8 by 8 in 30 of 30 seeds in each of five scenarios. Its held-out EMD was lower in 24 to 28 of 30 seeds, so it failed the rule that we had fixed in advance, lower in every seed. The error in the biological effect was lower in only 12 to 21 of 30. On the public data set (section 8.10) the 5 by 5 grid was lower in 117 of 204 comparisons. So compare a coarse and a fine grid on a held-out bridge of your own data.</p>
+<p><strong>Do not assume that a finer grid is better.</strong> <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_fit.html">bn_fit()</a></code> sets no default <code>grid</code>. Our benchmarks used 8 by 8. In the lockbox simulation (section 7.11, Figure 7.12), a 5 by 5 grid had a lower error to the simulated truth than 8 by 8 in 30 of 30 seeds in each of five scenarios. Its held-out EMD was lower in 24 to 28 of 30 seeds, so it failed the rule that we had fixed in advance, lower in every seed. The error in the biological effect was lower in only 12 to 21 of 30. On the public data set (section 7.10) the 5 by 5 grid was lower in 117 of 204 comparisons. So compare a coarse and a fine grid on a held-out bridge of your own data.</p>
 </section><section id="choose-min_cells" class="level3"><h3 class="anchored" data-anchor-id="choose-min_cells">4.3.2 Choose min_cells</h3>
 <p><code>min_cells</code> is the smallest number of cells for a reference aliquot summary and for a (batch, node) quantile table. A node with fewer cells gets no quantile map, and its cells take the node shift. We try 10, 25, 50 (the default) and 100.</p>
 <div class="cell">
@@ -795,7 +785,7 @@ window.Quarto = {
 </div>
 </div>
 </div>
-<p>From the numerical output (not shown here), the mean M1 is 0.359, 0.359, 0.357, 0.511 for 10, 25, 50 and 100. The score is flat from 10 to 50 and rises at 100, perhaps because fewer nodes reach 100 bridge cells and more cells take the node shift (we did not test this). We keep the default of 50. A value above the bridge cells of every node stops the fit, as in the note above.</p>
+<p>From the numerical output (not shown here), the mean M1 is 0.333, 0.333, 0.333, 0.514 for 10, 25, 50 and 100. The score is flat from 10 to 50 and rises at 100, perhaps because fewer nodes reach 100 bridge cells and more cells take the node shift (we did not test this). We keep the default of 50. A value above the bridge cells of every node stops the fit, as in the note above.</p>
 </section><section id="choose-shrink_k" class="level3"><h3 class="anchored" data-anchor-id="choose-shrink_k">4.3.3 Choose shrink_k</h3>
 <p><code>shrink_k</code> is a pseudo-count of cells. The map of a node is pulled toward the batch-wide map with weight <span class="math inline">\(n / (n + shrink\_k)\)</span> on the node’s own quantiles, where n is the batch’s bridge cells in the node. A value of 0 turns shrinkage off. The default is 1000. We try 0, 300, 1000 and 3000.</p>
 <div class="cell">
@@ -823,10 +813,7 @@ window.Quarto = {
 </div>
 </div>
 </div>
-<p>From the numerical output (not shown here), the mean M1 is 0.373, 0.353, 0.357, 0.357 for 0, 300, 1000 and 3000. Without shrinkage the score is the highest, as expected if small nodes give noisy maps. From 300 on, the scores lie within 0.004 of each other. We keep the default of 1000. Chapter 8 reports that less shrinkage lowers the held-out EMD in simulated data, but that one variant with less shrinkage raises the error against truth in part of the replicates. The held-out bridge EMD alone does not settle this choice, so look at the plots too.</p>
-<blockquote class="blockquote">
-<p><strong>Note:</strong> <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_control.html">bn_control()</a></code> also has three experimental settings, <code>meta_clusters</code>, <code>shift_shrink_k</code> and <code>table_min_cells</code>. All are off by default, none has accepted evidence yet, and this chapter does not use them. Sections 8.10 (external data) and 8.11 (lockbox) give the evidence so far. For the bridge design, the documented minimum is 2,500 bridge cells per fit aliquot (section 8.9).</p>
-</blockquote>
+<p>From the numerical output (not shown here), the mean M1 is 0.355, 0.335, 0.333, 0.333 for 0, 300, 1000 and 3000. Without shrinkage the score is the highest, as expected if small nodes give noisy maps. From 300 on, the scores lie within 0.002 of each other. We keep the default of 1000. Chapter 7 reports that less shrinkage lowers the held-out EMD in simulated data, but that one variant with less shrinkage raises the error against truth in part of the replicates. The held-out bridge EMD alone does not settle this choice, so look at the plots too. For the bridge design, the documented minimum is 2,500 bridge cells per fit aliquot (section 7.9).</p>
 <blockquote class="blockquote">
 <p><strong>Note:</strong> Beyond the outer quantiles (by default 2.5% and 97.5%) every cell moves by one constant shift. If a batch rescales a marker, rare cells in that tail are then under-corrected. <code>bn_control(quantile_probs = )</code> can widen the range, but extreme quantiles are noisy in small nodes, so compare the two on a held-out bridge. In a toy example with 1% positive cells at 6 and a batch that scaled the marker by 0.8, the positives came back at 5.1 with the default and at 5.9 with 21 quantiles from 0.1% to 99.9%. We have not tested this on real data.</p>
 </blockquote>
@@ -855,7 +842,7 @@ window.Quarto = {
 </div>
 </div>
 </div>
-<p>From the numerical output (not shown here), the mean M1 over the five seeds ranges from 0.354 to 0.358. A difference between settings smaller than this spread cannot be told from the seed. We keep seed 1 and record it, because the seed is part of the result.</p>
+<p>From the numerical output (not shown here), the mean M1 over the five seeds ranges from 0.333 to 0.343. A difference between settings smaller than this spread cannot be told from the seed. We keep seed 1 and record it, because the seed is part of the result.</p>
 <blockquote class="blockquote">
 <p><strong>Note:</strong> Bridge donors used for tuning stop being held out after many rounds. We used each donor in 19 refits above, so these scores are optimistic. When your design has enough donors, keep one that you never tune on for a final check.</p>
 </blockquote>
@@ -874,7 +861,7 @@ window.Quarto = {
 <span>  control <span class="op">=</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_control.html">bn_control</a></span><span class="op">(</span>train_cells <span class="op">=</span> <span class="fl">300</span>, rlen <span class="op">=</span> <span class="fl">50</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">model</span></span>
-<span><span class="co">#&gt; &lt;bn_node_quantile_model&gt; | anchor: b1 | nodes per pass: 9 | quantile tables: 18 | digest: 6f82630cbb49eef4e4d0426151abaa03 </span></span>
+<span><span class="co">#&gt; &lt;bn_node_quantile_model&gt; | anchor: b1 | nodes per pass: 9 | quantile tables: 18 | digest: 0a13c70f946d3849ed2c1408121e592d </span></span>
 <span><span class="co">#&gt; Transform of the fitted data: asinh (cofactor 5)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>The model is frozen. <code><a href="https://rdrr.io/r/base/readRDS.html">saveRDS()</a></code> stores it, and chapter 6 applies it to batches that arrive later.</p>
@@ -1000,34 +987,44 @@ window.Quarto = {
 </div>
 </div>
 </div>
-<p>From Figure 4.6, every batch has its full bar in the quantile map colour. The pass-1 fallback does not show, because a cell’s final action is the one of pass 2. A large raw share means that a batch was barely corrected, and a large node-shift share means that many nodes had too few bridge cells. The anchor takes the quantile map too, which maps it onto itself; its largest change in <code>M</code> is 4.4e-16, rounding error.</p>
-</section></section><section id="the-paired-baseline" class="level2"><h2 class="anchored" data-anchor-id="the-paired-baseline">4.6 The paired baseline</h2>
-<p><code>method = "paired"</code> fits one shift per batch, population and marker, with no SOM. It is the baseline that every bridgenorm model should beat, so fit it next to your model. The effect of a batch is the mean, over the reference donors that the batch shares with the anchor, of the donor’s summary in the batch minus its summary in the anchor. It fits no map, so leave out <code>cluster_markers</code>, <code>grid</code> and <code>seed</code>, and keep the node-only settings of <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_control.html">bn_control()</a></code> at their defaults. We score both on the held-out donor R3.</p>
+<p>From Figure 4.6, every batch has its full bar in the quantile map colour. The pass-1 fallback does not show, because a cell’s final action is the one of pass 2. A large raw share means that a batch was barely corrected, and a large node-shift share means that many nodes had too few bridge cells. The anchor’s bridge cells take the quantile map too, which maps the anchor onto itself; their largest change in <code>M</code> is 4.4e-16, rounding error. Study cells additionally pass through the Empirical Bayes study-alignment step below when at least <code>min_batches</code> (default 3) study batches are present.</p>
+</section><section id="empirical-bayes-study-alignment" class="level3"><h3 class="anchored" data-anchor-id="empirical-bayes-study-alignment">4.5.4 Empirical Bayes study alignment</h3>
+<p>When at least <code>min_batches</code> (default 3) batches have study samples, <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code> adapts the bridge correction on study cells in two covariate-protected steps per population and marker, while bridge cells keep their exact frozen bridge values:</p>
+<ol type="1">
+<li>
+<strong>Sensitivity rescaling (<code>res$lambda</code>):</strong> Uses study sample-by-node means (<code>&gt;= 10</code> study cells per <code>(sample, node)</code>) to regress raw means <code>y</code> on <code>node + covariates (+ donor) + d_batch</code>, where <code>d_batch</code> is the batch-by-node mean bridge correction (<code>raw - bridge corrected</code>), with leave-one-batch-out (LOBO) jackknife standard errors. When <code>d_batch</code> has enough residual variation (<code>min_d_ratio = 0.05</code>) and the jackknife SE is at most <code>max_se = 0.25</code>, study cells are rescaled as <code>raw - lambda_used * (raw - bridge corrected)</code>.</li>
+<li>
+<strong>Empirical Bayes residual alignment (<code>res$residual</code>):</strong> Regresses node-centered study sample means on <code>covariates (+ donor) + batch</code>, shrinks remaining per-batch shifts toward 0 by Empirical Bayes (<code>tau^2 / (tau^2 + se^2)</code>), and subtracts <code>gamma_used</code> from study cells only.</li>
+</ol>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">paired</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_fit.html">bn_fit</a></span><span class="op">(</span></span>
-<span>  <span class="va">cells</span>,</span>
-<span>  markers <span class="op">=</span> <span class="va">markers</span>,</span>
-<span>  anchor <span class="op">=</span> <span class="st">"b1"</span>,</span>
-<span>  transform <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span>name <span class="op">=</span> <span class="st">"asinh"</span>, cofactor <span class="op">=</span> <span class="fl">5</span><span class="op">)</span>,</span>
-<span>  method <span class="op">=</span> <span class="st">"paired"</span>,</span>
-<span>  columns <span class="op">=</span> <span class="va">cols</span></span>
-<span><span class="op">)</span></span>
-<span><span class="va">res_paired</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply</a></span><span class="op">(</span><span class="va">paired</span>, <span class="va">cells</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">scores</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://purrr.tidyverse.org/reference/map.html">map</a></span><span class="op">(</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span>bridgenorm <span class="op">=</span> <span class="va">res</span>, paired <span class="op">=</span> <span class="va">res_paired</span><span class="op">)</span>,</span>
-<span>  \<span class="op">(</span><span class="va">r</span><span class="op">)</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_evaluate.html">bn_evaluate</a></span><span class="op">(</span><span class="va">cells</span>, <span class="va">r</span>, holdout <span class="op">=</span> <span class="st">"R3"</span>, markers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">"M"</span>, <span class="st">"N"</span><span class="op">)</span><span class="op">)</span><span class="op">$</span><span class="va">holdout</span></span>
-<span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://purrr.tidyverse.org/reference/list_c.html">list_rbind</a></span><span class="op">(</span>names_to <span class="op">=</span> <span class="st">"model"</span><span class="op">)</span></span>
-<span><span class="va">scores</span></span>
-<span><span class="co">#&gt; # A tibble: 2 × 5</span></span>
-<span><span class="co">#&gt;   model      reference_id n_cells m1_uncorrected m1_refit</span></span>
-<span><span class="co">#&gt;   &lt;chr&gt;      &lt;chr&gt;          &lt;int&gt;          &lt;dbl&gt;    &lt;dbl&gt;</span></span>
-<span><span class="co">#&gt; 1 bridgenorm R3              1800           6.97    0.336</span></span>
-<span><span class="co">#&gt; 2 paired     R3              1800           6.97    2.40</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">res</span><span class="op">$</span><span class="va">lambda</span></span>
+<span><span class="co">#&gt; # A tibble: 4 × 9</span></span>
+<span><span class="co">#&gt;   population marker lambda_hat      se lambda_used n_batches n_rows resid_sd_d</span></span>
+<span><span class="co">#&gt;   &lt;chr&gt;      &lt;chr&gt;       &lt;dbl&gt;   &lt;dbl&gt;       &lt;dbl&gt;     &lt;int&gt;  &lt;int&gt;      &lt;dbl&gt;</span></span>
+<span><span class="co">#&gt; 1 all        Lin1       NA     NA            1             3     72    0.00763</span></span>
+<span><span class="co">#&gt; 2 all        Lin2       NA     NA            1             3     72    0.00838</span></span>
+<span><span class="co">#&gt; 3 all        M           0.998  0.0153       0.998         3     72    0.457  </span></span>
+<span><span class="co">#&gt; 4 all        N           1.02   0.0406       1.02          3     72    0.283  </span></span>
+<span><span class="co">#&gt; # ℹ 1 more variable: reason &lt;chr&gt;</span></span>
+<span><span class="va">res</span><span class="op">$</span><span class="va">residual</span></span>
+<span><span class="co">#&gt; # A tibble: 12 × 8</span></span>
+<span><span class="co">#&gt;    population marker batch gamma_hat      se weight gamma_used reason</span></span>
+<span><span class="co">#&gt;    &lt;chr&gt;      &lt;chr&gt;  &lt;chr&gt;     &lt;dbl&gt;   &lt;dbl&gt;  &lt;dbl&gt;      &lt;dbl&gt; &lt;chr&gt; </span></span>
+<span><span class="co">#&gt;  1 all        Lin1   b1     0.00160  0.00307  0       0        &lt;NA&gt;  </span></span>
+<span><span class="co">#&gt;  2 all        Lin1   b2     0.000579 0.00307  0       0        &lt;NA&gt;  </span></span>
+<span><span class="co">#&gt;  3 all        Lin1   b3    -0.00218  0.00307  0       0        &lt;NA&gt;  </span></span>
+<span><span class="co">#&gt;  4 all        Lin2   b1     0.000156 0.00253  0       0        &lt;NA&gt;  </span></span>
+<span><span class="co">#&gt;  5 all        Lin2   b2    -0.00316  0.00253  0       0        &lt;NA&gt;  </span></span>
+<span><span class="co">#&gt;  6 all        Lin2   b3     0.00300  0.00253  0       0        &lt;NA&gt;  </span></span>
+<span><span class="co">#&gt;  7 all        M      b1    -0.00912  0.00631  0.312  -0.00285  &lt;NA&gt;  </span></span>
+<span><span class="co">#&gt;  8 all        M      b2     0.00949  0.00631  0.312   0.00296  &lt;NA&gt;  </span></span>
+<span><span class="co">#&gt;  9 all        M      b3    -0.000366 0.00631  0.312  -0.000114 &lt;NA&gt;  </span></span>
+<span><span class="co">#&gt; 10 all        N      b1     0.00524  0.00296  0.487   0.00255  &lt;NA&gt;  </span></span>
+<span><span class="co">#&gt; 11 all        N      b2    -0.00487  0.00296  0.487  -0.00237  &lt;NA&gt;  </span></span>
+<span><span class="co">#&gt; 12 all        N      b3    -0.000365 0.00296  0.487  -0.000178 &lt;NA&gt;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>From the numerical output, the held-out M1 of donor R3 is 0.34 for bridgenorm and 2.4 for the paired baseline, against 6.97 without correction. If the paired baseline scored as well on your data, the SOM would not pay for itself, and the simpler model is the one to explain. Here the baseline is much worse, because the simulated effect on <code>M</code> differs between cell states and one shift per batch and marker cannot follow it. The gap depends on how much your own effects differ between states.</p>
-</section><section id="to-go-further-try-settings-in-an-app" class="level2"><h2 class="anchored" data-anchor-id="to-go-further-try-settings-in-an-app">4.7 To go further: try settings in an app</h2>
+<p>On real data with biological groups or repeated study donors, pass <code>covariates</code> and <code>donor</code> to <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code> so biological differences between batches are not absorbed into <code>lambda</code> or <code>gamma</code>. Passing <code>min_batches = 99</code> (larger than the number of study batches) turns off study alignment and returns the pure frozen bridge correction (<code>lambda_used = 1</code>, <code>gamma_used = 0</code>).</p>
+</section></section><section id="to-go-further-try-settings-in-an-app" class="level2"><h2 class="anchored" data-anchor-id="to-go-further-try-settings-in-an-app">4.6 To go further: try settings in an app</h2>
 <p><code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_explore.html">bn_explore()</a></code> opens a Shiny app that fits, applies and evaluates a model on a subsample of up to 5,000 cells per sample, drawn with a seed. A sidebar holds the <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_control.html">bn_control()</a></code> settings, and tabs show the check plots, the action coverage, the bridge EMD and the batch variance. The app prints the <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_control.html">bn_control()</a></code> call to copy into your script. Its numbers come from a subsample, so fit on the full data afterwards. It needs shiny, bslib and ggplot2 and an interactive session, so we do not run it here.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu">shiny</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/shiny/man/runApp.html">runApp</a></span><span class="op">(</span><span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_explore.html">bn_explore</a></span><span class="op">(</span></span>
@@ -1040,9 +1037,9 @@ window.Quarto = {
 <span>  columns <span class="op">=</span> <span class="va">cols</span></span>
 <span><span class="op">)</span><span class="op">)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-</section><section id="faq" class="level2"><h2 class="anchored" data-anchor-id="faq">4.8 FAQ</h2>
+</section><section id="faq" class="level2"><h2 class="anchored" data-anchor-id="faq">4.7 FAQ</h2>
 <p><strong>Must every marker take part in the clustering?</strong> No.&nbsp;Every marker in <code>markers</code> is corrected, and <code>cluster_markers</code> names the ones that define the cell states. Each must be one of <code>markers</code>, so that the map sees shifted values.</p>
-<p><strong>Does the fit use my study samples?</strong> No.&nbsp;Study cells never enter the fit, so a covariate cannot shape the correction, and the same table can hold bridge and study cells.</p>
+<p><strong>Does the fit use my study samples?</strong> No.&nbsp;Study cells never enter <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_fit.html">bn_fit()</a></code>, so the frozen bridge model cannot be shaped by study samples. In <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code>, when 3 or more study batches are present, Empirical Bayes study alignment uses study samples to estimate <code>lambda</code> and <code>gamma</code>; pass biological columns that can vary with batch to <code>covariates</code> (and repeated study donors to <code>donor</code>) so biology is protected, or set <code>min_batches = Inf</code> to apply the pure bridge correction.</p>
 <p><strong>What does <code>transform</code> do?</strong> It records the scale of your values, for example <code>list(name = "asinh", cofactor = 5)</code>, and it never applies it. Transform the cells before you call <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_fit.html">bn_fit()</a></code>.</p>
 <p><strong>Why is a batch left raw?</strong> Because it shares no bridge donor with the anchor, or because its bridge wells have fewer than <code>min_cells</code> cells. Chapter 3 shows how to find both before the fit.</p>
 <p><strong>Next:</strong> chapter 5 scores the correction, also on bridge samples that the fit never saw.</p>

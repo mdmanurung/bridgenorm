@@ -323,16 +323,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
  <span class="dropdown-text">6 Frozen models and late batches</span></a>
   </li>  
         <li>
-    <a class="dropdown-item" href="../vignettes/goal-distribution.html">
- <span class="dropdown-text">7 Mapping to a goal distribution</span></a>
-  </li>  
-        <li>
     <a class="dropdown-item" href="../vignettes/compare.html">
- <span class="dropdown-text">8 Comparison with CytoNorm and cyCombine</span></a>
+ <span class="dropdown-text">7 Comparison with CytoNorm and cyCombine</span></a>
   </li>  
         <li>
     <a class="dropdown-item" href="../vignettes/session.html">
- <span class="dropdown-text">9 Session information and references</span></a>
+ <span class="dropdown-text">8 Session information and references</span></a>
   </li>  
     </ul>
 </li>
@@ -422,20 +418,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../vignettes/goal-distribution.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">7 Mapping to a goal distribution</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
   <a href="../vignettes/compare.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">8 Comparison with CytoNorm and cyCombine</span></a>
+ <span class="menu-text">7 Comparison with CytoNorm and cyCombine</span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../vignettes/session.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">9 Session information and references</span></a>
+ <span class="menu-text">8 Session information and references</span></a>
   </div>
 </li>
       </ul>
@@ -643,7 +633,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tr class="even">
 <td>3</td>
 <td><code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code></td>
-<td>What are the corrected cells?</td>
+<td>What are the corrected cells (frozen bridge maps + EB study alignment)?</td>
 <td>4</td>
 </tr>
 <tr class="odd">
@@ -743,7 +733,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p>Three rules decide whether a batch can be corrected:</p>
 <ul>
 <li>Every batch needs a bridge sample from the same donor as the anchor, with at least 50 cells per aliquot (<code>min_cells</code>). A batch without one stays raw.</li>
-<li>Study samples carry <code>NA</code> in <code>reference_id</code>. They are corrected but never enter the fit.</li>
+<li>Study samples carry <code>NA</code> in <code>reference_id</code>. They never enter <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_fit.html">bn_fit()</a></code>, and when 3 or more study batches are present, <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code> adapts study cells with covariate-protected Empirical Bayes study alignment.</li>
 <li>Marker values must be on a transformed scale. <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_fit.html">bn_fit()</a></code> warns if more than 1% of the cells of a marker lie above 100.</li>
 </ul>
 <p>The functions stop with a clear message when the table breaks a rule. Here are the messages that you will meet most often.</p>
@@ -881,7 +871,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span><span class="co">#&gt; 2 r1_b1     b1    donor        a1      1.04   2.30</span></span>
 <span><span class="co">#&gt; 3 r1_b1     b1    donor        a1      0.833  2.03</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>res$x</code> has the rows, order and columns of the input, with corrected marker values. <code>res$actions</code> records, for every pass, batch, node and marker, what was done and why:</p>
+<p><code>res$x</code> has the rows, order and columns of the input, with corrected marker values. When your data have at least <code>min_batches</code> (default 3) study batches, pass biological columns that can vary with batch as <code>covariates</code> (and repeated study donors as <code>donor</code>) so <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code> protects them during Empirical Bayes study alignment (<code>res$lambda</code> and <code>res$residual</code>). With 2 batches here, it automatically falls back to pure bridge correction (<code>lambda_used = 1</code>, <code>gamma_used = 0</code>). <code>res$actions</code> records, for every pass, batch, node and marker, what was done and why in the bridge step:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">res</span><span class="op">$</span><span class="va">actions</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/count.html">count</a></span><span class="op">(</span><span class="va">batch</span>, <span class="va">reason_code</span><span class="op">)</span></span>
@@ -1006,14 +996,13 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td>6</td>
 </tr>
 <tr class="odd">
-<td>no common anchor suits all batches</td>
-<td>
-<code>bn_fit(target = "virtual")</code>; exploratory, small effect on two real data sets (section 8.12)</td>
-<td>7</td>
+<td>study samples retain a batch effect across 3+ batches</td>
+<td>pass <code>covariates</code> / <code>donor</code> to <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code> for EB study alignment</td>
+<td>4</td>
 </tr>
 <tr class="even">
 <td>you wonder whether to scale or centre markers first</td>
-<td>do not; scaling gave no gain on two real data sets (section 8.12)</td>
+<td>do not; scaling gave no gain on two real data sets (section 7.12)</td>
 <td>4</td>
 </tr>
 <tr class="odd">
@@ -1023,7 +1012,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tr>
 </tbody>
 </table></section><section id="limits" class="level1"><h1>Limits</h1>
-<p>bridgenorm needs bridge samples, and it was tested on spectral and conventional flow cytometry only. In simulations with a known truth, CytoNorm reaches a lower held-out bridge EMD. Chapter 8 shows the comparison and its limits.</p>
+<p>bridgenorm needs bridge samples, and it was tested on spectral and conventional flow cytometry only. In simulations with a known truth, CytoNorm reaches a lower held-out bridge EMD. Chapter 7 shows the comparison and its limits.</p>
 
 
 </section></main><!-- /main --><script id="quarto-html-after-body" type="application/javascript">

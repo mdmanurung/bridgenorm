@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="generator" content="quarto-1.10.19">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
-<title>8 Comparison with CytoNorm and cyCombine – bridgenorm</title>
+<title>7 Comparison with CytoNorm and cyCombine – bridgenorm</title>
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -313,16 +313,12 @@ window.Quarto = {
  <span class="dropdown-text">6 Frozen models and late batches</span></a>
   </li>  
         <li>
-    <a class="dropdown-item" href="../vignettes/goal-distribution.html">
- <span class="dropdown-text">7 Mapping to a goal distribution</span></a>
-  </li>  
-        <li>
     <a class="dropdown-item" href="../vignettes/compare.html">
- <span class="dropdown-text">8 Comparison with CytoNorm and cyCombine</span></a>
+ <span class="dropdown-text">7 Comparison with CytoNorm and cyCombine</span></a>
   </li>  
         <li>
     <a class="dropdown-item" href="../vignettes/session.html">
- <span class="dropdown-text">9 Session information and references</span></a>
+ <span class="dropdown-text">8 Session information and references</span></a>
   </li>  
     </ul>
 </li>
@@ -351,7 +347,7 @@ window.Quarto = {
       <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
         <i class="bi bi-layout-text-sidebar-reverse"></i>
       </button>
-        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../vignettes/quickstart.html">Guide</a></li><li class="breadcrumb-item"><a href="../vignettes/compare.html">8 Comparison with CytoNorm and cyCombine</a></li></ol></nav>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../vignettes/quickstart.html">Guide</a></li><li class="breadcrumb-item"><a href="../vignettes/compare.html">7 Comparison with CytoNorm and cyCombine</a></li></ol></nav>
         <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
         </a>
     </div>
@@ -412,20 +408,14 @@ window.Quarto = {
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../vignettes/goal-distribution.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">7 Mapping to a goal distribution</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
   <a href="../vignettes/compare.html" class="sidebar-item-text sidebar-link active">
- <span class="menu-text">8 Comparison with CytoNorm and cyCombine</span></a>
+ <span class="menu-text">7 Comparison with CytoNorm and cyCombine</span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../vignettes/session.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">9 Session information and references</span></a>
+ <span class="menu-text">8 Session information and references</span></a>
   </div>
 </li>
       </ul>
@@ -575,8 +565,8 @@ window.Quarto = {
 <!-- margin-sidebar -->
     
 <!-- main -->
-<main class="content" id="quarto-document-content"><header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../vignettes/quickstart.html">Guide</a></li><li class="breadcrumb-item"><a href="../vignettes/compare.html">8 Comparison with CytoNorm and cyCombine</a></li></ol></nav><div class="quarto-title">
-<h1 class="title">8 Comparison with CytoNorm and cyCombine</h1>
+<main class="content" id="quarto-document-content"><header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../vignettes/quickstart.html">Guide</a></li><li class="breadcrumb-item"><a href="../vignettes/compare.html">7 Comparison with CytoNorm and cyCombine</a></li></ol></nav><div class="quarto-title">
+<h1 class="title">7 Comparison with CytoNorm and cyCombine</h1>
 </div>
 
 
@@ -590,44 +580,44 @@ window.Quarto = {
   
 
 
-</header><section id="comparison-with-cytonorm-and-cycombine" class="level1"><h1>8 Comparison with CytoNorm and cyCombine</h1>
+</header><section id="comparison-with-cytonorm-and-cycombine" class="level1"><h1>7 Comparison with CytoNorm and cyCombine</h1>
 <p>What you will learn in this chapter:</p>
 <ul>
 <li>the four scores we use to compare tools, and why the tools do not share a target;</li>
 <li>how bridgenorm, CytoNorm and cyCombine score on simulated data with a known truth;</li>
 <li>how the tools behave in a longitudinal study, including when the bridge material drifts.</li>
 </ul>
-<p>This chapter will demonstrate how bridgenorm scores against <a href="https://github.com/saeyslab/CytoNorm">CytoNorm</a> and <a href="https://github.com/biosurf/cyCombine">cyCombine</a> when the true value of every cell is known. We read results saved by <code>tools/sim-compare.R</code> and <code>tools/sim-longitudinal.R</code>, so neither tool needs to be installed. CytoNorm leaves a lower held-out bridge EMD than bridgenorm in 27 to 30 of 30 replicates, and bridgenorm is closer to the simulated truth in 15 to 21. That comparison uses CytoNorm’s default goal, the mean of the batches. With the anchor as goal, which is what bridgenorm does, CytoNorm is closer to the truth than bridgenorm in 30 of 30 calibrated replicates (section 8.5). The bridgenorm author wrote the simulation, so read it as a test of trade-offs, not a ranking.</p>
-<section id="load-the-data" class="level2"><h2 class="anchored" data-anchor-id="load-the-data">8.1 Load the data</h2>
+<p>This chapter will demonstrate how bridgenorm scores against <a href="https://github.com/saeyslab/CytoNorm">CytoNorm</a> and <a href="https://github.com/biosurf/cyCombine">cyCombine</a> when the true value of every cell is known. We read results saved by <code>tools/sim-compare.R</code> and <code>tools/sim-longitudinal.R</code>, so neither tool needs to be installed. CytoNorm leaves a lower held-out bridge EMD than bridgenorm in 27 to 30 of 30 replicates, and bridgenorm is closer to the simulated truth in 15 to 21. That comparison uses CytoNorm’s default goal, the mean of the batches. With the anchor as goal, which is what bridgenorm does, CytoNorm is closer to the truth than bridgenorm in 30 of 30 calibrated replicates (section 7.5). The bridgenorm author wrote the simulation, so read it as a test of trade-offs, not a ranking.</p>
+<section id="load-the-data" class="level2"><h2 class="anchored" data-anchor-id="load-the-data">7.1 Load the data</h2>
 <p>We read five files from the folder <code>compare-data</code>. The figure code is hidden; it is in the source of this vignette.</p>
 <ul>
 <li>
 <code>scores.csv</code>: one row per scenario, replicate and method, with <code>heldout_emd</code>, the estimated and true effect (<code>effect</code>, <code>effect_true</code>) and <code>rmse_truth</code>. Scenarios cross <code>batch_effect</code> (global or calibrated) with <code>design</code> (balanced or confounded). Replicates are <code>sim_seed</code> times <code>som_seed</code>.</li>
 <li>
-<code>settings.csv</code>: the settings of Table 8.2.</li>
+<code>settings.csv</code>: the settings of Table 7.2.</li>
 <li>
 <code>densities.csv</code>: marker values of the held-out aliquot for four batches.</li>
 <li>
 <code>batchvaria.csv</code>: the variance share assigned to batch.</li>
 <li>
 <code>longitudinal.csv</code>: the longitudinal scores.</li>
-</ul></section><section id="the-four-scores" class="level2"><h2 class="anchored" data-anchor-id="the-four-scores">8.2 The four scores</h2>
+</ul></section><section id="the-four-scores" class="level2"><h2 class="anchored" data-anchor-id="the-four-scores">7.2 The four scores</h2>
 <p>We compute four scores per replicate. In every dot plot, points are replicates and the black tick is their mean.</p>
 <p>The first is the held-out bridge EMD, the mean absolute difference between the marker quantiles of two batches at 99 probabilities, 0.01 to 0.99. It is not the binned EMD of <code>bn_evaluate()</code>, so the values do not compare. For the aliquot left out of the fit, we take the largest EMD between two batches per marker, then the median over markers. Lower is better:</p>
 <p><span class="math display">\[EMD_{a,b,j} = \frac{1}{99}\sum\limits_{k=1}^{99}\left|Q_{a,j}(p_k) - Q_{b,j}(p_k)\right|, \quad EMD_{held-out} = \mathrm{median}_{j=1}^{m} \left( \max_{(a,b)} EMD_{a,b,j} \right)\]</span></p>
-<p>Here Q is the quantile function of marker j in a batch, p is k divided by 100, m counts the markers and (a, b) runs over pairs of batches. Every EMD in this chapter has this form: Figures 8.1 and 8.4 and Tables 8.3, 8.5 and 8.7. The binned EMD of <code>bn_evaluate()</code> (bins of width 0.1, Chapter 5) appears in none of them. We hold an aliquot out because a sample that bridgenorm or CytoNorm was fitted on flatters it. cyCombine has no apply step, so we score it on cells it was fitted on.</p>
+<p>Here Q is the quantile function of marker j in a batch, p is k divided by 100, m counts the markers and (a, b) runs over pairs of batches. Every EMD in this chapter has this form: Figures 7.1 and 7.4 and Tables 7.3, 7.5 and 7.7. The binned EMD of <code>bn_evaluate()</code> (bins of width 0.1, Chapter 5) appears in none of them. We hold an aliquot out because a sample that bridgenorm or CytoNorm was fitted on flatters it. cyCombine has no apply step, so we score it on cells it was fitted on.</p>
 <p>The second is the effect ratio: the case-control difference of per-sample medians of the effect marker in the effect population (true labels, no batch term), over the true difference (), which the simulation adds to one marker in one population. A ratio of 1 means the biology was kept:</p>
 <p><span class="math display">\[ratio = \frac{\hat{\beta}}{\beta}\]</span></p>
 <p>The third is the error against truth, the root mean squared error of study cells against their values without batch effect:</p>
 <p><span class="math display">\[RMSE_{truth} = \sqrt{\frac{1}{n}\sum\limits_{i=1}^{n}(x_i - t_i)^2}\]</span></p>
 <p>Here n counts pairs of a study cell and a marker, x is the corrected value and t the value without batch effect. A shift of the whole scale, such as the mean goal of CytoNorm, also counts as error, so the score depends on the target.</p>
 <p>The fourth is the share of variance that BatchVaria assigns to batch in population medians of study samples. The no-batch-effect column is the floor.</p>
-</section><section id="the-three-tools" class="level2"><h2 class="anchored" data-anchor-id="the-three-tools">8.3 The three tools</h2>
-<p>Table 8.1 lists what each tool needs and how it corrects.</p>
+</section><section id="the-three-tools" class="level2"><h2 class="anchored" data-anchor-id="the-three-tools">7.3 The three tools</h2>
+<p>Table 7.1 lists what each tool needs and how it corrects. The committed v3 and lockbox benchmarks in sections 7.4–7.12 evaluate the frozen bridge model (<code>bn_fit()</code> node-quantile maps); <code>tools/sim-transfer.R</code> (<code>tools/sim-transfer-v2/transfer.png</code>) benchmarks the 2.0.0 Empirical Bayes study-alignment step in <code>bn_apply()</code>.</p>
 <div class="cell">
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
-<caption>Table 8.1: <strong>The three tools.</strong> What each tool needs, how it corrects and its target in our runs.</caption>
+<caption>Table 7.1: <strong>The three tools.</strong> What each tool needs, how it corrects and its target in our runs.</caption>
 <colgroup>
 <col style="width: 6%">
 <col style="width: 16%">
@@ -666,10 +656,10 @@ window.Quarto = {
 <p>CytoNorm 2.0.10 trains on the same bridge aliquots as bridgenorm, with an 8 by 8 FlowSOM grid, 10 meta-clusters and 99 quantiles per cluster. Its default goal is the mean of the batches, so we also ran it with the anchor as goal (“CytoNorm (anchor)”).</p>
 <p>cyCombine 0.3.0 is fitted on study samples, so it can use a covariate: we ran it without one and with the true condition. Its bridge options were dropped, because its per-cluster ComBat stops when a cluster lacks cells of the reference batch, which happened in most runs.</p>
 <p>The tools therefore do not share a target: bridgenorm and “CytoNorm (anchor)” map to the anchor, CytoNorm to the mean of all batches and cyCombine to the mean of all cells.</p>
-</section><section id="simulation-design" class="level2"><h2 class="anchored" data-anchor-id="simulation-design">8.4 Simulation design</h2>
-<p><code>tools/sim-compare.R</code> ran the methods once. Table 8.2 lists the settings.</p>
+</section><section id="simulation-design" class="level2"><h2 class="anchored" data-anchor-id="simulation-design">7.4 Simulation design</h2>
+<p><code>tools/sim-compare.R</code> ran the methods once. Table 7.2 lists the settings.</p>
 <table class="caption-top table">
-<caption>Table 8.2: <strong>Settings of the simulation.</strong> Data, batch effects, designs, fits and bridgenorm variants.</caption>
+<caption>Table 7.2: <strong>Settings of the simulation.</strong> Data, batch effects, designs, fits and bridgenorm variants.</caption>
 <colgroup>
 <col style="width: 50%">
 <col style="width: 50%">
@@ -706,39 +696,39 @@ window.Quarto = {
 </tbody>
 </table>
 <p>The batch effect is a global shift or a calibrated effect, and the design is balanced or confounded (cases mostly in a few batches).</p>
-</section><section id="results-per-metric" class="level2"><h2 class="anchored" data-anchor-id="results-per-metric">8.5 Results per metric</h2>
-<section id="held-out-bridge-emd" class="level3"><h3 class="anchored" data-anchor-id="held-out-bridge-emd">8.5.1 Held-out bridge EMD</h3>
-<p>Let us start with the held-out bridge EMD (Fig. 8.1).</p>
+</section><section id="results-per-metric" class="level2"><h2 class="anchored" data-anchor-id="results-per-metric">7.5 Results per metric</h2>
+<section id="held-out-bridge-emd" class="level3"><h3 class="anchored" data-anchor-id="held-out-bridge-emd">7.5.1 Held-out bridge EMD</h3>
+<p>Let us start with the held-out bridge EMD (Fig. 7.1).</p>
 <div class="cell">
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure"><p><img src="compare_files/figure-html/emd-1.png" class="img-fluid figure-img" alt="Dot plot of the held-out bridge EMD per method in four panels: global shift or calibrated effect, balanced or confounded design. Uncorrected data score about 0.3, and every correction scores below 0.15. The paired shift is the highest correction under the calibrated effect." width="672"></p>
-<figcaption>Figure 8.1: <strong>Held-out bridge EMD.</strong> One point per replicate and method, in four panels (batch effect by design); the black tick is the mean. Lower is better.</figcaption></figure>
+<figcaption>Figure 7.1: <strong>Held-out bridge EMD.</strong> One point per replicate and method, in four panels (batch effect by design); the black tick is the mean. Lower is better.</figcaption></figure>
 </div>
 </div>
 </div>
 <p>The design changes only study samples, so bridge-based scores repeat across designs. Under the global shift, CytoNorm, bridgenorm and the paired shift end at nearly the same level, and cyCombine leaves slightly more. Under the calibrated effect the paired shift falls behind, because one shift per batch and marker cannot follow effects that differ between cell states. CytoNorm is lower than bridgenorm in 30 of 30 replicates there.</p>
 <p>bridgenorm also pulls each node’s map toward the batch-wide map. With about 150 bridge cells per node and <code>shrink_k = 1000</code>, a node keeps about an eighth of its own map. This is one likely cause of the gap, because the EMD falls at <code>shrink_k = 0</code>.</p>
 <p>Against “k = 300, quantile”, the defaults lower the calibrated EMD (in 30 of 30 replicates) and raise the error against truth (in 30). Under the global shift both move the other way, by less.</p>
-</section><section id="biology-kept" class="level3"><h3 class="anchored" data-anchor-id="biology-kept">8.5.2 Biology kept</h3>
-<p>Next comes the effect ratio (Fig. 8.2).</p>
+</section><section id="biology-kept" class="level3"><h3 class="anchored" data-anchor-id="biology-kept">7.5.2 Biology kept</h3>
+<p>Next comes the effect ratio (Fig. 7.2).</p>
 <div class="cell">
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure"><p><img src="compare_files/figure-html/effect-1.png" class="img-fluid figure-img" alt="Dot plot of the estimated over the true effect per method in four panels. The values lie near 1 for most methods. In the confounded design cyCombine without a covariate lies below 1 and uncorrected data lie above 1 under the calibrated effect." width="672"></p>
-<figcaption>Figure 8.2: <strong>Effect ratio.</strong> The estimated over the true case-control difference, in the panels of Figure 8.1; the dashed line at 1 means the biology was kept.</figcaption></figure>
+<figcaption>Figure 7.2: <strong>Effect ratio.</strong> The estimated over the true case-control difference, in the panels of Figure 7.1; the dashed line at 1 means the biology was kept.</figcaption></figure>
 </div>
 </div>
 </div>
 <p>The balanced design has cases and controls in every batch, so every method stays near the truth. In the confounded design, leftover batch effect and biology removed as batch effect both bias the estimate. Under the calibrated effect the uncorrected ratio is above 1, bridgenorm and CytoNorm bring it closer to 1, and the paired shift leaves more bias than bridgenorm. cyCombine without a covariate shrinks the effect, because it treats part of the case effect as batch effect when cases cluster in some batches. With the true condition as covariate it keeps the effect.</p>
-</section><section id="error-against-truth" class="level3"><h3 class="anchored" data-anchor-id="error-against-truth">8.5.3 Error against truth</h3>
-<p>With the anchor as goal, CytoNorm is closer to the truth than bridgenorm in 30 of 30 calibrated replicates. The rank on truth therefore depends on CytoNorm’s target. Table 8.3 gives the means.</p>
-</section><section id="summary-of-means" class="level3"><h3 class="anchored" data-anchor-id="summary-of-means">8.5.4 Summary of means</h3>
+</section><section id="error-against-truth" class="level3"><h3 class="anchored" data-anchor-id="error-against-truth">7.5.3 Error against truth</h3>
+<p>With the anchor as goal, CytoNorm is closer to the truth than bridgenorm in 30 of 30 calibrated replicates. The rank on truth therefore depends on CytoNorm’s target. Table 7.3 gives the means.</p>
+</section><section id="summary-of-means" class="level3"><h3 class="anchored" data-anchor-id="summary-of-means">7.5.4 Summary of means</h3>
 <p>EMD and RMSE come from the balanced design, the ratio from the confounded design.</p>
 <div class="cell">
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
-<caption>Table 8.3: <strong>Means of three scores per method.</strong> Held-out bridge EMD and error against truth (balanced design), and effect ratio (confounded design), per batch effect.</caption>
+<caption>Table 7.3: <strong>Means of three scores per method.</strong> Held-out bridge EMD and error against truth (balanced design), and effect ratio (confounded design), per batch effect.</caption>
 <colgroup>
 <col style="width: 26%">
 <col style="width: 9%">
@@ -852,22 +842,22 @@ window.Quarto = {
 </table>
 </div>
 </div>
-</section><section id="what-the-correction-looks-like" class="level3"><h3 class="anchored" data-anchor-id="what-the-correction-looks-like">8.5.5 What the correction looks like</h3>
-<p>Figure 8.3 shows the effect marker in effect-population cells of the held-out aliquot, for four of fifteen batches (simulation seed 1, first SOM seed, balanced design). After a good correction the batches overlap.</p>
+</section><section id="what-the-correction-looks-like" class="level3"><h3 class="anchored" data-anchor-id="what-the-correction-looks-like">7.5.5 What the correction looks like</h3>
+<p>Figure 7.3 shows the effect marker in effect-population cells of the held-out aliquot, for four of fifteen batches (simulation seed 1, first SOM seed, balanced design). After a good correction the batches overlap.</p>
 <div class="cell">
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure"><p><img src="compare_files/figure-html/densities-1.png" class="img-fluid figure-img" alt="Density plots of the effect marker for four batches, with one column per method and one row per batch effect, global shift or calibrated." width="864"></p>
-<figcaption>Figure 8.3: <strong>Densities of the effect marker.</strong> Four batches, one column per method, one row per batch effect.</figcaption></figure>
+<figcaption>Figure 7.3: <strong>Densities of the effect marker.</strong> Four batches, one column per method, one row per batch effect.</figcaption></figure>
 </div>
 </div>
 </div>
-</section><section id="variance-left-to-batch" class="level3"><h3 class="anchored" data-anchor-id="variance-left-to-batch">8.5.6 Variance left to batch</h3>
-<p>Table 8.4 gives the percent of variance that BatchVaria assigns to batch in population medians of study samples, averaged over three simulation seeds (<code>tools/eval-batchvaria.R</code>). Lower is better, and the no-batch-effect column is the floor. The <code>long_</code> rows are the longitudinal designs.</p>
+</section><section id="variance-left-to-batch" class="level3"><h3 class="anchored" data-anchor-id="variance-left-to-batch">7.5.6 Variance left to batch</h3>
+<p>Table 7.4 gives the percent of variance that BatchVaria assigns to batch in population medians of study samples, averaged over three simulation seeds (<code>tools/eval-batchvaria.R</code>). Lower is better, and the no-batch-effect column is the floor. The <code>long_</code> rows are the longitudinal designs.</p>
 <div class="cell">
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
-<caption>Table 8.4: <strong>Variance left to batch.</strong> Percent of variance in population medians of study samples that BatchVaria assigns to batch, averaged over three simulation seeds. Lower is better.</caption>
+<caption>Table 7.4: <strong>Variance left to batch.</strong> Percent of variance in population medians of study samples that BatchVaria assigns to batch, averaged over three simulation seeds. Lower is better.</caption>
 <colgroup>
 <col style="width: 14%">
 <col style="width: 4%">
@@ -991,21 +981,21 @@ window.Quarto = {
 </div>
 </div>
 <p>CytoNorm and “k = 300, quantile” leave about the same share, and the bridgenorm defaults slightly more. In the cross-sectional scenarios cyCombine falls below the floor, likely because it is fitted on study samples and also removes chance differences between batches.</p>
-</section></section><section id="longitudinal-study" class="level2"><h2 class="anchored" data-anchor-id="longitudinal-study">8.6 Longitudinal study</h2>
-<p>Each batch holds visit 1 of a new cohort of four subjects, visit 2 of the previous cohort and visit 3 of the one before (13 cohorts, 52 subjects). One marker rises by 0.2 at t2 and 0.4 at t3. CytoNorm runs at 15 by 15, at 8 by 8 and with the anchor as goal (<code>tools/sim-longitudinal.R</code>). Lower is better except for the paired t, the mean change over its standard error. Effect error is the distance from 1 of the mean within-subject change over the true change. On no-change markers, drift is the median absolute mean change from t1 to t3 (truth 0) and noise SD the median SD of that change across subjects. Figure 8.4 shows the six scores per method.</p>
+</section></section><section id="longitudinal-study" class="level2"><h2 class="anchored" data-anchor-id="longitudinal-study">7.6 Longitudinal study</h2>
+<p>Each batch holds visit 1 of a new cohort of four subjects, visit 2 of the previous cohort and visit 3 of the one before (13 cohorts, 52 subjects). One marker rises by 0.2 at t2 and 0.4 at t3. CytoNorm runs at 15 by 15, at 8 by 8 and with the anchor as goal (<code>tools/sim-longitudinal.R</code>). Lower is better except for the paired t, the mean change over its standard error. Effect error is the distance from 1 of the mean within-subject change over the true change. On no-change markers, drift is the median absolute mean change from t1 to t3 (truth 0) and noise SD the median SD of that change across subjects. Figure 7.4 shows the six scores per method.</p>
 <div class="cell">
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure"><p><img src="compare_files/figure-html/longitudinal-1.png" class="img-fluid figure-img" alt="Dot plots of six scores of the longitudinal simulation per method, in two rows for the global and calibrated batch effect: t2 and t3 effect error, drift, noise SD, paired t at t3 and held-out bridge EMD." width="864"></p>
-<figcaption>Figure 8.4: <strong>Longitudinal simulation.</strong> Six scores per method, one point per replicate, one row per batch effect; the black tick is the mean.</figcaption></figure>
+<figcaption>Figure 7.4: <strong>Longitudinal simulation.</strong> Six scores per method, one point per replicate, one row per batch effect; the black tick is the mean.</figcaption></figure>
 </div>
 </div>
 </div>
-<p>Table 8.5 gives the means under the calibrated effect.</p>
+<p>Table 7.5 gives the means under the calibrated effect.</p>
 <div class="cell">
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
-<caption>Table 8.5: <strong>Longitudinal means.</strong> Mean scores of each method under the calibrated batch effect.</caption>
+<caption>Table 7.5: <strong>Longitudinal means.</strong> Mean scores of each method under the calibrated batch effect.</caption>
 <colgroup>
 <col style="width: 36%">
 <col style="width: 21%">
@@ -1083,21 +1073,21 @@ window.Quarto = {
 </div>
 <p>Every method keeps the time effect, including no correction, because batch effects largely cancel in the mean change of a subject whose visits sit in different batches. Uncorrected data carry more noise and a lower paired t, which bridgenorm and CytoNorm improve. CytoNorm has the lower mean held-out EMD and the higher mean paired t, and bridgenorm the slightly lower noise (0.063 against 0.064 to 0.066).</p>
 <p>A method wins a comparison only when it is better in all 30 replicates. In 36 comparisons with the three CytoNorm settings, bridgenorm has 0 wins and 0 losses, so neither tool wins across scores.</p>
-<section id="drift-and-confounded-visits" class="level3"><h3 class="anchored" data-anchor-id="drift-and-confounded-visits">8.6.1 Drift and confounded visits</h3>
+<section id="drift-and-confounded-visits" class="level3"><h3 class="anchored" data-anchor-id="drift-and-confounded-visits">7.6.1 Drift and confounded visits</h3>
 <p>Four harder designs use the calibrated effect. Instrument drift: every sample reads the effect marker M05 and a no-change marker M10 higher by 0.05 per batch. Confounded: visits 1, 2 and 3 run in batches 1 to 5, 6 to 10 and 11 to 15. Bridge drift: the bridge material changes by 0.02 per batch on M05 and M10, and study samples do not. The fourth design combines the last two. The time effect comes from a mixed model with a random intercept per subject, then one per batch as well.</p>
 <div class="cell">
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure"><p><img src="compare_files/figure-html/designs-1.png" class="img-fluid figure-img" alt="Dot plots of the M05 effect at t3 over the truth, the same with a batch term, and the M10 effect at t3, per method, in five rows for the longitudinal designs. Under bridge drift and with visit confounded with batch the bridge-based methods fall below the truth on M05 and below 0 on M10." width="768"></p>
-<figcaption>Figure 8.5: <strong>Harder longitudinal designs.</strong> The M05 effect at t3 over the truth, the same with a batch term, and the M10 effect at t3, one row per design; the dashed line is the truth.</figcaption></figure>
+<figcaption>Figure 7.5: <strong>Harder longitudinal designs.</strong> The M05 effect at t3 over the truth, the same with a batch term, and the M10 effect at t3, one row per design; the dashed line is the truth.</figcaption></figure>
 </div>
 </div>
 </div>
-<p>Table 8.6 gives the means of three methods per design.</p>
+<p>Table 7.6 gives the means of three methods per design.</p>
 <div class="cell">
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
-<caption>Table 8.6: <strong>Means per longitudinal design.</strong> The three scores of Figure 8.5 for no correction, bridgenorm and CytoNorm.</caption>
+<caption>Table 7.6: <strong>Means per longitudinal design.</strong> The three scores of Figure 7.5 for no correction, bridgenorm and CytoNorm.</caption>
 <colgroup>
 <col style="width: 25%">
 <col style="width: 13%">
@@ -1223,12 +1213,12 @@ window.Quarto = {
 </div>
 </div>
 <p>Correction removes instrument drift but not bridge drift. Bridge-based methods read bridge drift as batch effect and subtract it from study samples, so the M05 effect shrinks and M10 gains a false change. Confounding visit with batch makes this much worse. A batch term recovers part of the effect under bridge drift with staggered visits, and none when visit and batch are confounded. So keep one bridge lot, check it for drift and spread each subject’s visits over batches.</p>
-</section></section><section id="trade-off" class="level2"><h2 class="anchored" data-anchor-id="trade-off">8.7 Trade-off</h2>
-<p>Table 8.7 counts, out of 30 replicates, how often each tool wins on one score.</p>
+</section></section><section id="trade-off" class="level2"><h2 class="anchored" data-anchor-id="trade-off">7.7 Trade-off</h2>
+<p>Table 7.7 counts, out of 30 replicates, how often each tool wins on one score.</p>
 <div class="cell">
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
-<caption>Table 8.7: <strong>Wins per score.</strong> Replicates in which CytoNorm has the lower held-out EMD and in which bridgenorm is closer to the truth, per scenario.</caption>
+<caption>Table 7.7: <strong>Wins per score.</strong> Replicates in which CytoNorm has the lower held-out EMD and in which bridgenorm is closer to the truth, per scenario.</caption>
 <colgroup>
 <col style="width: 16%">
 <col style="width: 13%">
@@ -1271,7 +1261,7 @@ window.Quarto = {
 </div>
 </div>
 <p>CytoNorm has the lower held-out EMD in most replicates. bridgenorm is closer to the truth in about half under the calibrated effect and in more under the global shift. cyCombine loses condition effects unless it is told the condition.</p>
-<section id="time-and-memory-at-scale" class="level3"><h3 class="anchored" data-anchor-id="time-and-memory-at-scale">8.7.1 Time and memory at scale</h3>
+<section id="time-and-memory-at-scale" class="level3"><h3 class="anchored" data-anchor-id="time-and-memory-at-scale">7.7.1 Time and memory at scale</h3>
 <p>We timed each tool on simulated cells with <code>tools/bench-memory.R</code> and saved the runs in <code>scale.csv</code>. Each run has 15 batches, 24 markers and four cell states, with one bridge sample of 5,000 cells and one study sample per batch. The column <code>cells_total</code> counts the study cells. bridgenorm fits on the bridge cells, applies the model to study plus the 75,000 bridge cells, and the script applies asinh with cofactor 5. CytoNorm trains on the bridge cells and normalizes the study cells, with no transform. cyCombine has no apply step: it corrects study plus bridge cells in one call, with no transform. Every tool used an 8 by 8 map. bridgenorm ran at the <code>bn_control()</code> defaults. CytoNorm and cyCombine ran at their package defaults except for the map. Each run used one core (threads were pinned to 1). The three tools shared one 2-core allocation on one AMD EPYC 7713 node, so the seconds are not paired across tools and are not a speed claim. <code>seconds</code> is wall time inside R from before the correction starts: bridgenorm, <code>bn_fit()</code> plus <code>bn_apply()</code>; CytoNorm and cyCombine, the same span plus building their inputs (flowSets for CytoNorm, a copied data frame for cyCombine). <code>peak_gb</code> is the peak resident memory of the whole process, input table included. We ran each size three times and show medians. We ran bridgenorm at 1, 5, 10 and 20 million cells, and CytoNorm and cyCombine at 1 and 5 million. All 24 runs finished.</p>
 <div class="cell">
 <div class="cell-output-display">
@@ -1361,71 +1351,71 @@ window.Quarto = {
 </table>
 </div>
 </div>
-</section></section><section id="mass-cytometry-smoke-test" class="level2"><h2 class="anchored" data-anchor-id="mass-cytometry-smoke-test">8.8 Mass cytometry smoke test</h2>
+</section></section><section id="mass-cytometry-smoke-test" class="level2"><h2 class="anchored" data-anchor-id="mass-cytometry-smoke-test">7.8 Mass cytometry smoke test</h2>
 <p>This is a smoke test, not a validation. The chapter above covers simulated data; the benchmarks behind the defaults covered conventional and spectral flow cytometry. To see that the tools run on mass cytometry data, <code>tools/mass-check.R</code> ran them on the six control files that ship with CytoNorm: three plates, each with a Control_1 and a Control_2 file of 1,000 cells. The two controls come from two volunteers. We trained on Control_1 of each plate (the bridge) and scored Control_2, which no tool fitted on, except that cyCombine corrects all cells together. The score is the earth mover’s distance (EMD) between the Control_2 cells of two plates, on 99 quantiles, as the median over 37 channels, averaged over the other plates. Values use asinh with cofactor 5. The settings are in <code>tools/mass-check.R</code>: the channel set of the CytoNorm README, an 8 by 8 map for bridgenorm and cyCombine, and CytoNorm at 15 by 15 (its default) and 8 by 8. Seeds are 473 to 475. The planned set, FlowRepository FR-FCM-Z247 (10 plates), could not be fetched without a browser, so nothing here speaks to it.</p>
 <div class="cell">
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure"><p><img src="compare-data/mass-smoke.png" class="img-fluid figure-img" style="width:75.0%"></p>
-<figcaption>Figure 8.6: Held-out EMD between plates in the smoke test. Points are plates (3 seeds each), the tick is the mean of the 9 values. Lower is better. The arm bridgenorm with min_cells 5 is a sensitivity run, not a recommendation.</figcaption></figure>
+<figcaption>Figure 7.6: Held-out EMD between plates in the smoke test. Points are plates (3 seeds each), the tick is the mean of the 9 values. Lower is better. The arm bridgenorm with min_cells 5 is a sensitivity run, not a recommendation.</figcaption></figure>
 </div>
 </div>
 </div>
-<p>Figure 8.6 shows the EMD per plate. Uncorrected, the mean EMD is 0.094. bridgenorm at its defaults gives 0.089 and is lower than uncorrected in 6 of 9 pairs (seed times plate); on the anchor plate it is higher in all three seeds (0.098 against 0.093). CytoNorm at 15 by 15 gives 0.064 and at 8 by 8 gives 0.060, and cyCombine gives 0.046. Each of the last three is lower than uncorrected in 9 of 9 pairs. bridgenorm lowered the EMD least of the three tools here and lost to all three.</p>
+<p>Figure 7.6 shows the EMD per plate. Uncorrected, the mean EMD is 0.094. bridgenorm at its defaults gives 0.089 and is lower than uncorrected in 6 of 9 pairs (seed times plate); on the anchor plate it is higher in all three seeds (0.098 against 0.093). CytoNorm at 15 by 15 gives 0.064 and at 8 by 8 gives 0.060, and cyCombine gives 0.046. Each of the last three is lower than uncorrected in 9 of 9 pairs. bridgenorm lowered the EMD least of the three tools here and lost to all three.</p>
 <p>The bridgenorm result did not change with the seed. The cause is the default <code>min_cells = 50</code>: with 1,000 cells per file and 64 nodes, a node holds about 16 bridge cells per plate, so every node fell back to the plate-wide shift. A refit with <code>bn_control(min_cells = 5)</code> gave different output for each seed and a mean EMD of 0.066, lower than uncorrected in 9 of 9 pairs. That arm is a sensitivity run, not a recommendation: 1,000 cells per file is far below real designs, and we chose the value after seeing the result. With three plates, two volunteers and 1,000 cells per file, the test shows that the code runs on CyTOF files and says nothing about how well any tool works on mass cytometry.</p>
-</section><section id="sensitivity-to-the-bridge-design" class="level2"><h2 class="anchored" data-anchor-id="sensitivity-to-the-bridge-design">8.9 Sensitivity to the bridge design</h2>
+</section><section id="sensitivity-to-the-bridge-design" class="level2"><h2 class="anchored" data-anchor-id="sensitivity-to-the-bridge-design">7.9 Sensitivity to the bridge design</h2>
 <p>How much bridge material does bridgenorm need, and how much do bridge noise and the anchor matter? We changed one factor at a time in the calibrated, balanced scenario with eight cell states and left the others at their defaults: 5,000 cells in each of two fit aliquots, no aliquot noise and the anchor without batch effect. The seeds are 411 to 420, kept apart from the seeds used to build the benchmark, and the SOM seed is 473. <code>tools/sim-sensitivity.R</code> ran bridgenorm at its defaults on an 8 by 8 grid, CytoNorm at its package defaults (15 by 15) and the uncorrected data; the data are in <code>sensitivity.csv</code>. In every figure, thin lines join one seed across the levels and the black bar is the mean over the seeds that gave a score. “Lower” counts seeds in which the first score is below the second, out of ten. A fit that stopped counts as not lower. The held-out aliquot always has 5,000 cells and no added noise, and the study cells are the same at every level.</p>
-<p><strong>Bridge cells per aliquot.</strong> With few cells, bridgenorm stops before it corrects (Fig. 8.7). It stopped with “Anchor batch has no reference summary” in 10 of ten seeds at 500 cells and in 3 at 1,000, which we read as a map node without anchor cells (we did not trace the node). At 500 cells bridgenorm has no score. CytoNorm fitted, but its error to truth (0.265) was above the uncorrected 0.229. At 1,000 cells its apply did not give clean output in 2 seeds. From 2,500 cells, bridgenorm had a lower error to truth than the uncorrected data in 10 of ten seeds (mean 0.085, against 0.229 uncorrected) and in the same number at 5,000 and 20,000 cells. At 1,000 cells it was lower in 7, the others being the seeds that stopped. The error to truth fell with more cells: 20,000 cells beat 5,000 in 10 of ten seeds (0.0503 against 0.068), and the held-out EMD fell in 9 of ten. CytoNorm kept the lower held-out EMD at every size, and bridgenorm’s EMD was lower in at most 2 of ten seeds. The effect error did not follow: bridgenorm was below the uncorrected data in only 4 of ten seeds at 5,000 cells, and the uncorrected data already had a mean effect error of 0.028 in this balanced design. <strong>Doc rule: use at least 2,500 cells per bridge aliquot, the smallest count at which the error to truth was below the uncorrected data in every seed.</strong> The rule rests on one simulation with one donor and 5,000-cell study samples. It is not a bound for other panels.</p>
+<p><strong>Bridge cells per aliquot.</strong> With few cells, bridgenorm stops before it corrects (Fig. 7.7). It stopped with “Anchor batch has no reference summary” in 10 of ten seeds at 500 cells and in 3 at 1,000, which we read as a map node without anchor cells (we did not trace the node). At 500 cells bridgenorm has no score. CytoNorm fitted, but its error to truth (0.265) was above the uncorrected 0.229. At 1,000 cells its apply did not give clean output in 2 seeds. From 2,500 cells, bridgenorm had a lower error to truth than the uncorrected data in 10 of ten seeds (mean 0.085, against 0.229 uncorrected) and in the same number at 5,000 and 20,000 cells. At 1,000 cells it was lower in 7, the others being the seeds that stopped. The error to truth fell with more cells: 20,000 cells beat 5,000 in 10 of ten seeds (0.0503 against 0.068), and the held-out EMD fell in 9 of ten. CytoNorm kept the lower held-out EMD at every size, and bridgenorm’s EMD was lower in at most 2 of ten seeds. The effect error did not follow: bridgenorm was below the uncorrected data in only 4 of ten seeds at 5,000 cells, and the uncorrected data already had a mean effect error of 0.028 in this balanced design. <strong>Doc rule: use at least 2,500 cells per bridge aliquot, the smallest count at which the error to truth was below the uncorrected data in every seed.</strong> The rule rests on one simulation with one donor and 5,000-cell study samples. It is not a bound for other panels.</p>
 <div class="cell">
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure"><p><img src="compare-data/sensitivity_cells.png" class="img-fluid figure-img" alt="Four panels with bridge cells per aliquot from 500 to 20,000 on the x axis. Held-out EMD and error to truth fall with more cells for bridgenorm, which has no score at 500 cells and at three of ten seeds at 1,000. CytoNorm stays slightly below bridgenorm in held-out EMD. Uncorrected data stay near 0.34 held-out EMD." width="750"></p>
-<figcaption>Figure 8.7: <strong>Bridge cells per aliquot.</strong> One line per simulation seed, in four panels; the black bar is the mean over seeds with a score. Coloured text counts seeds in which that arm stopped. Lower is better.</figcaption></figure>
+<figcaption>Figure 7.7: <strong>Bridge cells per aliquot.</strong> One line per simulation seed, in four panels; the black bar is the mean over seeds with a score. Coloured text counts seeds in which that arm stopped. Lower is better.</figcaption></figure>
 </div>
 </div>
 </div>
-<p><strong>Fit aliquots.</strong> One fit aliquot cost bridgenorm accuracy (Fig. 8.8). Its held-out EMD rose from 0.0576 to 0.0682 and its error to truth from 0.068 to 0.0774; with two aliquots, the EMD was lower in 10 and the error to truth in 10 of ten seeds. Even with one aliquot, bridgenorm was below the uncorrected data on error to truth in 10 of ten seeds. The effect error leaned lower with one aliquot (lower in 7 of ten seeds, means 0.0283 against 0.031), so we read no direction into it.</p>
+<p><strong>Fit aliquots.</strong> One fit aliquot cost bridgenorm accuracy (Fig. 7.8). Its held-out EMD rose from 0.0576 to 0.0682 and its error to truth from 0.068 to 0.0774; with two aliquots, the EMD was lower in 10 and the error to truth in 10 of ten seeds. Even with one aliquot, bridgenorm was below the uncorrected data on error to truth in 10 of ten seeds. The effect error leaned lower with one aliquot (lower in 7 of ten seeds, means 0.0283 against 0.031), so we read no direction into it.</p>
 <div class="cell">
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure"><p><img src="compare-data/sensitivity_aliquots.png" class="img-fluid figure-img" alt="Four panels with one or two fit aliquots on the x axis. Held-out EMD and error to truth are slightly higher with one aliquot for bridgenorm in every seed. Effect error lines cross." width="750"></p>
-<figcaption>Figure 8.8: <strong>Fit aliquots per batch.</strong> One line per simulation seed, in the layout of Figure 8.7.</figcaption></figure>
+<figcaption>Figure 7.8: <strong>Fit aliquots per batch.</strong> One line per simulation seed, in the layout of Figure 7.7.</figcaption></figure>
 </div>
 </div>
 </div>
-<p><strong>Aliquot noise.</strong> Noise between bridge aliquots raised the EMD and the RMSE (Fig. 8.9). Here each fit aliquot got a shift per marker drawn from a normal distribution with the SD on the x axis; 0.018 is a small noise level. The held-out EMD of bridgenorm was 0.0576, 0.0706, 0.131 and 0.244 at SD 0, 0.018, 0.05 and 0.1, and each noisy level was higher than the noise-free level in all ten seeds. At SD 0.1 the uncorrected data scored 0.337, so most of the gain was gone. The error to truth rose less, from 0.068 to 0.122, and stayed below the uncorrected data in 10 of ten seeds. CytoNorm rose in the same way, from 0.0522 to 0.256. bridgenorm had the lower held-out EMD in 7 of ten seeds at SD 0.05 and 9 at SD 0.1, but not at SD 0.018 (0 of ten). CytoNorm had the lower error to truth at SD 0.1: bridgenorm was lower in 0 of ten seeds (0.122 against 0.103).</p>
+<p><strong>Aliquot noise.</strong> Noise between bridge aliquots raised the EMD and the RMSE (Fig. 7.9). Here each fit aliquot got a shift per marker drawn from a normal distribution with the SD on the x axis; 0.018 is a small noise level. The held-out EMD of bridgenorm was 0.0576, 0.0706, 0.131 and 0.244 at SD 0, 0.018, 0.05 and 0.1, and each noisy level was higher than the noise-free level in all ten seeds. At SD 0.1 the uncorrected data scored 0.337, so most of the gain was gone. The error to truth rose less, from 0.068 to 0.122, and stayed below the uncorrected data in 10 of ten seeds. CytoNorm rose in the same way, from 0.0522 to 0.256. bridgenorm had the lower held-out EMD in 7 of ten seeds at SD 0.05 and 9 at SD 0.1, but not at SD 0.018 (0 of ten). CytoNorm had the lower error to truth at SD 0.1: bridgenorm was lower in 0 of ten seeds (0.122 against 0.103).</p>
 <div class="cell">
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure"><p><img src="compare-data/sensitivity_noise.png" class="img-fluid figure-img" alt="Four panels with noise SD 0, 0.018, 0.05 and 0.1 on the x axis. Held-out EMD and error to truth rise steeply with noise for bridgenorm and CytoNorm, which follow each other. Held-out EMD at SD 0.1 is close to the uncorrected level." width="750"></p>
-<figcaption>Figure 8.9: <strong>Aliquot-level noise.</strong> One line per simulation seed, in the layout of Figure 8.7; the x axis is the SD of the shift added to each fit aliquot and marker.</figcaption></figure>
+<figcaption>Figure 7.9: <strong>Aliquot-level noise.</strong> One line per simulation seed, in the layout of Figure 7.7; the x axis is the SD of the shift added to each fit aliquot and marker.</figcaption></figure>
 </div>
 </div>
 </div>
-<p><strong>Anchor.</strong> The anchor moved the held-out EMD little and raised the centred RMSE (Fig. 8.10). We took the batch without batch effect, and the batches at four ranks of batch-effect size (mean RMSE to truth of the anchor batch before correction: 0.19, 0.22, 0.26, 0.34). We score only anchor-free quantities here, because the truth of the simulation sits on the scale of the first batch and an anchor with its own batch effect moves every corrected cell to another scale. The held-out EMD rose from 0.0576 at the batch without effect to 0.0625 at the largest batch effect, and it was higher in 9 of ten seeds at the largest; at the 25% anchor it was higher in 6. Every anchor stayed below the uncorrected data (0.337) in at least 10 of ten seeds. The centred RMSE, which removes the mean error per marker, was 0.0676 with the batch without effect and between 0.124 and 0.131 with the others, higher than with the batch without effect in 10 of ten seeds at every other anchor, and below the uncorrected data (0.224) in at least 10 of ten. Centring removes one shift per marker and so leaves the cell-state-specific part of the anchor’s own batch effect; read this rise as partly the score. CytoNorm does not use an anchor, and its centred RMSE of 0.0561 was below bridgenorm’s in 10 of ten seeds at every anchor. The effect error varied from seed to seed and the lines cross in Figure 8.10, but its mean was higher at every other anchor (0.0463, 0.0412, 0.0373, 0.0428 against 0.031 with the batch without effect).</p>
+<p><strong>Anchor.</strong> The anchor moved the held-out EMD little and raised the centred RMSE (Fig. 7.10). We took the batch without batch effect, and the batches at four ranks of batch-effect size (mean RMSE to truth of the anchor batch before correction: 0.19, 0.22, 0.26, 0.34). We score only anchor-free quantities here, because the truth of the simulation sits on the scale of the first batch and an anchor with its own batch effect moves every corrected cell to another scale. The held-out EMD rose from 0.0576 at the batch without effect to 0.0625 at the largest batch effect, and it was higher in 9 of ten seeds at the largest; at the 25% anchor it was higher in 6. Every anchor stayed below the uncorrected data (0.337) in at least 10 of ten seeds. The centred RMSE, which removes the mean error per marker, was 0.0676 with the batch without effect and between 0.124 and 0.131 with the others, higher than with the batch without effect in 10 of ten seeds at every other anchor, and below the uncorrected data (0.224) in at least 10 of ten. Centring removes one shift per marker and so leaves the cell-state-specific part of the anchor’s own batch effect; read this rise as partly the score. CytoNorm does not use an anchor, and its centred RMSE of 0.0561 was below bridgenorm’s in 10 of ten seeds at every anchor. The effect error varied from seed to seed and the lines cross in Figure 7.10, but its mean was higher at every other anchor (0.0463, 0.0412, 0.0373, 0.0428 against 0.031 with the batch without effect).</p>
 <div class="cell">
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure"><p><img src="compare-data/sensitivity_anchor.png" class="img-fluid figure-img" alt="Four panels with the anchor ranked from smallest to largest batch effect. Held-out EMD of bridgenorm changes little across anchors. Centred RMSE of bridgenorm is lowest for the batch without effect and about twice as high for the other anchors. Effect error lines cross." width="750"></p>
-<figcaption>Figure 8.10: <strong>Anchor batch.</strong> One line per simulation seed, in the layout of Figure 8.7; the x axis ranks the anchor by the size of its own batch effect. The third panel is the centred RMSE. CytoNorm does not use an anchor, so its scores repeat.</figcaption></figure>
+<figcaption>Figure 7.10: <strong>Anchor batch.</strong> One line per simulation seed, in the layout of Figure 7.7; the x axis ranks the anchor by the size of its own batch effect. The third panel is the centred RMSE. CytoNorm does not use an anchor, so its scores repeat.</figcaption></figure>
 </div>
 </div>
 </div>
-</section><section id="external-real-data-set" class="level2"><h2 class="anchored" data-anchor-id="external-real-data-set">8.10 External real data set</h2>
+</section><section id="external-real-data-set" class="level2"><h2 class="anchored" data-anchor-id="external-real-data-set">7.10 External real data set</h2>
 <p>Do the simulated trade-offs also show on a public real data set? We read the results saved by <code>tools/ext-spectral-eval.R</code>; the data are not stored in this package.</p>
 <p><strong>The data.</strong> The record is Koenig et al., <em>CytoBatchFlagR: Spectral flow cytometry dataset</em>, Zenodo, <a href="https://doi.org/10.5281/zenodo.15388817">doi:10.5281/zenodo.15388817</a>, licence CC-BY-4.0. It holds Cytek spectral flow files of 18 batches and four control samples (tcu1, tcu2, tcs3 and tcs4), 24 shared markers and 13,821,185 cells. The record does not state that each control is one donor lot, and it has no study samples. We scaled the markers with asinh at cofactor 2400.</p>
-<p><strong>The design.</strong> We rotated the controls in four folds. In each fold one control was the only bridge: every fit saw that control and nothing else, and it was the reference donor. The other three controls were held out and scored. The anchor was batch B01. The score is the held-out EMD, the mean over markers, of a held-out control in a batch against the same control in the anchor batch, so each fold has 3 controls times 17 batches. We fixed the arms before the run and ran them once, with seed 473 and no tuning: uncorrected, bridgenorm at its defaults (8 by 8 grid), three bridgenorm options (<code>meta_clusters = 10</code>, a 5 by 5 grid, and <code>bn_control(min_cells = 15, table_min_cells = 50, shift_shrink_k = 100)</code>), CytoNorm at its defaults (15 by 15) and on an 8 by 8 grid, and cyCombine. cyCombine corrects all cells at once, so it is scored on cells it saw and does not compare with the other arms. Figure 8.11 shows the mean EMD per held-out control.</p>
+<p><strong>The design.</strong> We rotated the controls in four folds. In each fold one control was the only bridge: every fit saw that control and nothing else, and it was the reference donor. The other three controls were held out and scored. The anchor was batch B01. The score is the held-out EMD, the mean over markers, of a held-out control in a batch against the same control in the anchor batch, so each fold has 3 controls times 17 batches. We fixed the arms before the run and ran them once, with seed 473 and no tuning: uncorrected, bridgenorm at its defaults (8 by 8 grid), three bridgenorm options (<code>meta_clusters = 10</code>, a 5 by 5 grid, and <code>bn_control(min_cells = 15, table_min_cells = 50, shift_shrink_k = 100)</code>), CytoNorm at its defaults (15 by 15) and on an 8 by 8 grid, and cyCombine. cyCombine corrects all cells at once, so it is scored on cells it saw and does not compare with the other arms. Figure 7.11 shows the mean EMD per held-out control.</p>
 <div class="cell">
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure"><p><img src="compare-data/external.png" class="img-fluid figure-img" style="width:100.0%" alt="Dot plot of the held-out EMD for eight arms in two panels, the primary run and the cofactor 6000 run. Uncorrected data score highest in both panels. The bridgenorm arms lie between the uncorrected data and CytoNorm, the two CytoNorm arms are close together, and cyCombine, scored in-sample, is lowest."></p>
-<figcaption>Figure 8.11: <strong>Held-out EMD on the external data.</strong> One point per held-out control (mean over its batches and the folds in which it was held out), the black bar is the mean of the four points; the right panel is the run at cofactor 6000. Open circles mark cyCombine, which is scored in-sample. Lower is better.</figcaption></figure>
+<figcaption>Figure 7.11: <strong>Held-out EMD on the external data.</strong> One point per held-out control (mean over its batches and the folds in which it was held out), the black bar is the mean of the four points; the right panel is the run at cofactor 6000. Open circles mark cyCombine, which is scored in-sample. Lower is better.</figcaption></figure>
 </div>
 </div>
 </div>
 <p><strong>The results.</strong> We count the paired comparisons in which an arm is lower, as k of n.&nbsp;A comparison is one fold, held-out control and batch (n = 204, from 68 distinct control and batch pairs, because an arm that does not depend on the fold repeats its values across folds), or the EMD of one fold and held-out control averaged over batches (n = 12). bridgenorm at its defaults is lower than the uncorrected data in 135/204 comparisons and in 8/12 fold and control means. It is higher in the rest, so it does not lower the EMD in every replicate. CytoNorm at its defaults is lower than bridgenorm in 121/204 comparisons and 7/12 means, and CytoNorm on an 8 by 8 grid in 134/204 and 9/12. None of the three bridgenorm options is lower than the bridgenorm defaults in every replicate: the 5 by 5 grid is lower in 117/204 comparisons, <code>min_cells = 15</code> in 108/204 and <code>meta_clusters = 10</code> in 87/204. cyCombine is lower than bridgenorm in 156/204, but it is scored in-sample and the number is not comparable.</p>
 <p><strong>Cofactor 6000.</strong> We ran the same arms on the table scaled at cofactor 6000. bridgenorm is lower than the uncorrected data in 123/204 comparisons and 8/12 means. CytoNorm at its defaults is lower than bridgenorm in 106/204 and 6/12, and the 8 by 8 grid in 102/204 and 6/12. The options against the bridgenorm defaults are 128/204 (5 by 5 grid), 130/204 (<code>min_cells = 15</code>) and 93/204 (<code>meta_clusters = 10</code>). At cofactor 6000, CytoNorm at its defaults is lower than bridgenorm in more than half of the comparisons (106/204) but in exactly half of the fold and control means (6/12), and the 8 by 8 grid sits at exactly half in both (102/204 and 6/12). At cofactor 2400 both were above half, so the CytoNorm share is smaller at 6000. The 5 by 5 grid and <code>min_cells = 15</code> stay lower than the defaults in more than half of the comparisons, <code>meta_clusters = 10</code> stays in fewer than half, and no option is lower in every replicate.</p>
-<p><strong>The bridge and the scored control should share a state.</strong> We split the same scores by whether the two controls are both unstimulated or both stimulated. Figure 8.11 averages over folds and does not show this split, so we give it as a table. We made the split after seeing the results, and controls repeat across folds, so read it as a description.</p>
+<p><strong>The bridge and the scored control should share a state.</strong> We split the same scores by whether the two controls are both unstimulated or both stimulated. Figure 7.11 averages over folds and does not show this split, so we give it as a table. We made the split after seeing the results, and controls repeat across folds, so read it as a description.</p>
 <div class="cell">
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
@@ -1490,36 +1480,36 @@ window.Quarto = {
 </div>
 <p>With a bridge of the other state, bridgenorm did not lower the mean EMD. So choose a bridge that resembles your study samples.</p>
 <p>Our reading is limited. One control was the only bridge in each fold, and the record does not state that the controls are one donor lot. The record describes tcu1 and tcu2 as unstimulated and tcs3 and tcs4 as stimulated (antibody-coated stimulation beads for 7 days), so in each fold a bridge of one state is scored partly on controls of the other state. The data have no study samples, come from a single instrument platform, and are spectral, where we scored the EMD at a cofactor that differs from the simulation. We ran each arm once and did not tune any of them. We see no evidence of an advantage of bridgenorm over CytoNorm here, and no experimental option meets the win rule of the simulation, lower in every paired replicate.</p>
-</section><section id="lockbox-test-of-the-experimental-options" class="level2"><h2 class="anchored" data-anchor-id="lockbox-test-of-the-experimental-options">8.11 Lockbox test of the experimental options</h2>
-<p>Do the three experimental options of <code>bn_control()</code> hold up on data that nobody used to build them? We ran one test on a lockbox: 30 fresh simulation seeds (501 to 530) that we had never used, five scenarios (the four of section 8.4 and the 24-population scenario) and SOM seed 473. We read it once, after we had fixed the options and the accept rule. The data are in <code>lockbox_scores.csv</code> and <code>lockbox_w2_paired_counts.csv</code>; <code>tools/sim-lockbox-report.R</code> counted the pairs.</p>
-<p><strong>The accept rule.</strong> An option ships only if its held-out EMD is lower than that of bridgenorm defaults in every seed of both calibrated 8-population scenarios, and its RMSE to truth is not higher in any seed of any scenario. Figure 8.12 shows the two scores of the arms in the calibrated scenarios, one line per seed.</p>
+</section><section id="lockbox-test-of-the-experimental-options" class="level2"><h2 class="anchored" data-anchor-id="lockbox-test-of-the-experimental-options">7.11 Lockbox test of the experimental options</h2>
+<p>Do the three experimental options of <code>bn_control()</code> hold up on data that nobody used to build them? We ran one test on a lockbox: 30 fresh simulation seeds (501 to 530) that we had never used, five scenarios (the four of section 7.4 and the 24-population scenario) and SOM seed 473. We read it once, after we had fixed the options and the accept rule. The data are in <code>lockbox_scores.csv</code> and <code>lockbox_w2_paired_counts.csv</code>; <code>tools/sim-lockbox-report.R</code> counted the pairs.</p>
+<p><strong>The accept rule.</strong> An option ships only if its held-out EMD is lower than that of bridgenorm defaults in every seed of both calibrated 8-population scenarios, and its RMSE to truth is not higher in any seed of any scenario. Figure 7.12 shows the two scores of the arms in the calibrated scenarios, one line per seed.</p>
 <div class="cell">
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure"><p><img src="compare-data/lockbox.png" class="img-fluid figure-img" style="width:100.0%" alt="Dot plot with lines joining the seeds across five arms, in six panels: held-out EMD and RMSE to truth in the calibrated balanced and confounded 8-population scenarios and the calibrated balanced 24-population scenario. Held-out EMD means are close for all arms, and CytoNorm default has the lowest mean. In the 8-population panels RMSE to truth is lowest for bridgenorm with meta_clusters 10 and highest for CytoNorm default, which has one seed far above the rest. In the 24-population panel the RMSE of meta_clusters 10 lies above that of bridgenorm, the 5 by 5 grid is lowest and CytoNorm default is highest."></p>
-<figcaption>Figure 8.12: <strong>Lockbox scores.</strong> One line per simulation seed (30 seeds), the black tick is the mean; the rows are the held-out EMD and the RMSE to truth, and the x axis is on a log scale. The columns are the two calibrated 8-population scenarios and the calibrated 24-population one. CytoNorm and CytoNorm_anchor have no score for seed 524 in the 24-population scenario; they are not drawn. Lower is better.</figcaption></figure>
+<figcaption>Figure 7.12: <strong>Lockbox scores.</strong> One line per simulation seed (30 seeds), the black tick is the mean; the rows are the held-out EMD and the RMSE to truth, and the x axis is on a log scale. The columns are the two calibrated 8-population scenarios and the calibrated 24-population one. CytoNorm and CytoNorm_anchor have no score for seed 524 in the 24-population scenario; they are not drawn. Lower is better.</figcaption></figure>
 </div>
 </div>
 </div>
-<p><strong>The results.</strong> The held-out EMD is identical in the balanced and confounded calibrated 8-population scenarios (largest difference for the plotted arms and seeds 0), and the RMSE to truth differs by at most 0.00017. The two EMD counts below are therefore one result shown twice, not two independent tests. We count the seeds in which an arm is lower than bridgenorm at its defaults, as k of n.&nbsp;For the held-out EMD, <code>meta_clusters = 10</code> is lower in 29/30 and 29/30 seeds of the two scenarios, the 5 by 5 grid in 28/30 and 28/30, and <code>min_cells = 15</code> (with <code>table_min_cells = 50</code> and <code>shift_shrink_k = 100</code>) in 15/30 and 15/30. No option is lower in every seed, so rule one fails for all three. The RMSE to truth of <code>meta_clusters = 10</code> is higher than that of the defaults in 30/30 seeds of the 24-population scenario, so it also fails rule two. The 5 by 5 grid and <code>min_cells = 15</code> are not higher in any seed of any scenario. <strong>None of the options ships</strong>, and they stay experimental.</p>
+<p><strong>The results.</strong> The held-out EMD is identical in the balanced and confounded calibrated 8-population scenarios (largest difference for the plotted arms and seeds 0), and the RMSE to truth differs by at most 0.00017. The two EMD counts below are therefore one result shown twice, not two independent tests. We count the seeds in which an arm is lower than bridgenorm at its defaults, as k of n.&nbsp;For the held-out EMD, <code>meta_clusters = 10</code> is lower in 29/30 and 29/30 seeds of the two scenarios, the 5 by 5 grid in 28/30 and 28/30, and <code>min_cells = 15</code> (with <code>table_min_cells = 50</code> and <code>shift_shrink_k = 100</code>) in 15/30 and 15/30. No option is lower in every seed, so rule one fails for all three. The RMSE to truth of <code>meta_clusters = 10</code> is higher than that of the defaults in 30/30 seeds of the 24-population scenario, so it also fails rule two. The 5 by 5 grid and <code>min_cells = 15</code> are not higher in any seed of any scenario. <strong>None of the candidate options ships</strong> in bridgenorm 2.0.</p>
 <p>CytoNorm at its defaults is lower than bridgenorm at its defaults in held-out EMD in 29/30 and 29/30 seeds of the 8-population scenarios and in 21/30 of the 24-population one. In RMSE to truth it is lower in 12/30 and 12/30 seeds of the 8-population scenarios and in 0/30 of the 24-population one.</p>
 <p><strong>One irregularity.</strong> We submitted the lockbox with the build recorded in <code>lockbox_settings.csv</code>. Two tasks stopped on the comparator’s own apply-cleanliness check (up to 7 applies per arm), and one of them completed on a rerun. The task for seed 524 in the 24-population calibrated scenario stopped in three full runs; this comes from the job logs, not from the CSVs. Only then, after we had seen the failure and without reading any score, we changed the comparison script: an unclean CytoNorm apply stores NA scores and counts as not lower, and the summary and the report count NA as not lower. We reran that task once under the change. On a development seed, the other 13 arms were <code><a href="https://rdrr.io/r/base/identical.html">identical()</a></code> to a normal run, and the package build did not change. CytoNorm and CytoNorm_anchor therefore have no score for seed 524 in that scenario, while CytoNorm default and all bridgenorm arms have 30 seeds. The accept rule allows no change that depends on the results of the options. This change was triggered by a comparator failure, and we disclose it here.</p>
-<p>Our reading is limited. The authors wrote the simulation, we used one SOM seed, and the scenarios have 8 or 24 populations. We did not tune the options on these seeds, and the test says nothing about real data. A default change would also need the external data of section 8.10.</p>
-</section><section id="scaling-a-virtual-reference-and-all-bridge-wells-on-the-real-data-sets" class="level2"><h2 class="anchored" data-anchor-id="scaling-a-virtual-reference-and-all-bridge-wells-on-the-real-data-sets">8.12 Scaling, a virtual reference and all bridge wells on the real data sets</h2>
+<p>Our reading is limited. The authors wrote the simulation, we used one SOM seed, and the scenarios have 8 or 24 populations. We did not tune the options on these seeds, and the test says nothing about real data. A default change would also need the external data of section 7.10.</p>
+</section><section id="scaling-a-virtual-reference-and-all-bridge-wells-on-the-real-data-sets" class="level2"><h2 class="anchored" data-anchor-id="scaling-a-virtual-reference-and-all-bridge-wells-on-the-real-data-sets">7.12 Scaling, a virtual reference and all bridge wells on the real data sets</h2>
 <p>Does it help to scale the markers before bridgenorm, to fit a virtual reference, or to fit on every bridge well? We asked this on two real data sets that we cannot share, called real set 1 and real set 2; the package ships the scores (<code>real_scaling_m1.csv</code>, <code>real_scaling_paired.csv</code>, <code>real_allwells_paired.csv</code>), and <code>tools/real-scaling-tables.R</code> builds them from the saved runs. Each set has three bridge wells of one donor. We held out one well at a time, fitted without it with three SOM seeds (473 to 475) and scored it by M1, the worst batch-pair EMD (median over markers). That gives 9 replicates per arm. We ran every arm once and did not tune any of them.</p>
-<p><strong>Scaling is not needed before bridgenorm.</strong> We tried three per-batch scalings alone and each followed by bridgenorm at its defaults: mean centring, a z-score whose mean and SD are mapped to the anchor’s, and a median and MAD map. The maps were estimated on the fit bridge cells. Used alone, each scaling had a higher M1 than bridgenorm defaults in 9 of 9 replicates in both sets (Fig. 8.13, Table 8.8). Mean centring then bridgenorm gave the same M1 as the defaults in every replicate (the mean difference is 0 in both sets). Bridgenorm already applies the same shift by construction: the fit first shifts the cluster markers by the batch-wide paired shift (<code>R/nodes.R</code>). The M1 values are identical, which we checked in the scores, not cell by cell. The z-score and the median/MAD map, then bridgenorm, were lower than the defaults in 5/9 and 1/9 replicates of real set 1 and in 2/9 and 2/9 of real set 2. Their mean differences were above 0 (from +0.002 to +0.031), so the defaults were lower on average. We keep the defaults and do not scale first.</p>
+<p><strong>Scaling is not needed before bridgenorm.</strong> We tried three per-batch scalings alone and each followed by bridgenorm at its defaults: mean centring, a z-score whose mean and SD are mapped to the anchor’s, and a median and MAD map. The maps were estimated on the fit bridge cells. Used alone, each scaling had a higher M1 than bridgenorm defaults in 9 of 9 replicates in both sets (Fig. 7.13, Table 7.8). Mean centring then bridgenorm gave the same M1 as the defaults in every replicate (the mean difference is 0 in both sets). Bridgenorm already applies the same shift by construction: the fit first shifts the cluster markers by the batch-wide paired shift (<code>R/nodes.R</code>). The M1 values are identical, which we checked in the scores, not cell by cell. The z-score and the median/MAD map, then bridgenorm, were lower than the defaults in 5/9 and 1/9 replicates of real set 1 and in 2/9 and 2/9 of real set 2. Their mean differences were above 0 (from +0.002 to +0.031), so the defaults were lower on average. We keep the defaults and do not scale first.</p>
 <div class="cell">
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure"><p><img src="compare-data/real_scaling.png" class="img-fluid figure-img" style="width:100.0%" alt="Dot plot with lines of M1 for eleven arms in two panels, real set 1 and real set 2. Uncorrected data score highest. Mean centring, z-score and median/MAD alone lie above bridgenorm defaults in every replicate. The three scalings followed by bridgenorm lie on the defaults, mean centring exactly. The two virtual-target arms lie slightly below the defaults on average, and CytoNorm defaults lie above them."></p>
-<figcaption>Figure 8.13: <strong>M1 of the scaling and virtual-target arms on two real data sets.</strong> One line per replicate (held-out well times SOM seed, 9 per arm), the black bar is the mean; the scaling-only arms do not depend on the seed, so their three seeds repeat one value. The y axes differ between the sets. Lower is better.</figcaption></figure>
+<figcaption>Figure 7.13: <strong>M1 of the scaling and virtual-target arms on two real data sets.</strong> One line per replicate (held-out well times SOM seed, 9 per arm), the black bar is the mean; the scaling-only arms do not depend on the seed, so their three seeds repeat one value. The y axes differ between the sets. Lower is better.</figcaption></figure>
 </div>
 </div>
 </div>
 <div class="cell">
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
-<caption>Table 8.8: <strong>Arms against bridgenorm defaults.</strong> Replicates, out of 9, in which the arm has a lower M1 than the defaults, and the mean difference in M1 in brackets. A positive difference means a higher M1 than the defaults.</caption>
+<caption>Table 7.8: <strong>Arms against bridgenorm defaults.</strong> Replicates, out of 9, in which the arm has a lower M1 than the defaults, and the mean difference in M1 in brackets. A positive difference means a higher M1 than the defaults.</caption>
 <thead><tr class="header">
 <th style="text-align: left;">Arm</th>
 <th style="text-align: left;">Real set 1</th>
@@ -1571,31 +1561,31 @@ window.Quarto = {
 </div>
 </div>
 <p>The same figure shows CytoNorm at its defaults, with a higher mean M1 than bridgenorm defaults on both sets. That comparison favours bridgenorm: its defaults were tuned on these wells, and CytoNorm was not tuned.</p>
-<p><strong>A virtual target is exploratory.</strong> <code>bn_fit(target = "virtual")</code> was lower than the defaults in 9/9 replicates of real set 1 (mean difference -0.039) and 6/9 of real set 2 (-0.021). A z-score followed by the virtual target was lower in 7/9 and 5/9. The effect is small and the sets disagree on how often it holds, so we do not recommend it as a default. It still needs the <code>anchor</code> argument, which defines the bridges.</p>
-<p><strong>Use all bridge wells in the final fit.</strong> Holding a well out is for scoring. To estimate how the correction performs on a new well, rotate the held-out well (leave-one-well-out), then fit once on all wells. Scores of that final fit on its own wells are in-sample and optimistic. In our runs the in-sample M1 of bridgenorm defaults was lower than the held-out M1 of the same well and seed in 9/9 and 9/9 replicates (mean difference -0.194 and -0.299); for CytoNorm it was lower in 9/9 and 3/9. The gap mixes optimism with the extra well in the fit, and we cannot separate the two here. The simulation of section 8.9 isolates the number of fit aliquots: one instead of two raised the held-out EMD in 10 of 10 seeds and the error to truth in 10 of 10.</p>
+<p><strong>A virtual target is exploratory.</strong> In 1.x tests, <code>target = "virtual"</code> was lower than the defaults in 9/9 replicates of real set 1 (mean difference -0.039) and 6/9 of real set 2 (-0.021). A z-score followed by the virtual target was lower in 7/9 and 5/9. The effect is small and the sets disagree on how often it holds, so it was removed in bridgenorm 2.0.</p>
+<p><strong>Use all bridge wells in the final fit.</strong> Holding a well out is for scoring. To estimate how the correction performs on a new well, rotate the held-out well (leave-one-well-out), then fit once on all wells. Scores of that final fit on its own wells are in-sample and optimistic. In our runs the in-sample M1 of bridgenorm defaults was lower than the held-out M1 of the same well and seed in 9/9 and 9/9 replicates (mean difference -0.194 and -0.299); for CytoNorm it was lower in 9/9 and 3/9. The gap mixes optimism with the extra well in the fit, and we cannot separate the two here. The simulation of section 7.9 isolates the number of fit aliquots: one instead of two raised the held-out EMD in 10 of 10 seeds and the error to truth in 10 of 10.</p>
 <p><strong>What these tests do not show.</strong></p>
 <ul>
 <li>They show no paired advantage of scaling or of the virtual target. Scaling alone is worse than the defaults, and scaling then bridgenorm differs from them by a mean of at most 0.031 M1.</li>
 <li>The held-out wells were reused six or more times in earlier rounds, so all real-data scores are optimistic.</li>
 <li>Three wells times three SOM seeds are 9 replicates, not 9 independent wells. The seeds change the SOM only.</li>
 <li>M1 is the worst batch-pair EMD, so one pair decides it. We did not score the biology kept.</li>
-</ul></section><section id="limits-of-the-simulation" class="level2"><h2 class="anchored" data-anchor-id="limits-of-the-simulation">8.13 Limits of the simulation</h2>
+</ul></section><section id="limits-of-the-simulation" class="level2"><h2 class="anchored" data-anchor-id="limits-of-the-simulation">7.13 Limits of the simulation</h2>
 <ul>
 <li>The bridgenorm author wrote the simulation to bridgenorm’s design: one donor in every batch, an anchor without batch effect, and shifts and stretches within populations.</li>
 <li>Held-out bridge EMD suits methods that learn from bridge samples, and cyCombine is scored on cells it was fitted on.</li>
 <li>The defaults were tuned on real held-out wells reused in six or more rounds, so their real-data scores are optimistic.</li>
 <li>Each tool ran with one setting on a shared 8 by 8 grid. Only the longitudinal section also runs CytoNorm at 15 by 15.</li>
 <li>Ten simulation seeds times three SOM seeds give ranges, not confidence intervals.</li>
-<li>cyCombine’s bridge options (<code>ref.batch</code> with <code>anchor</code>) were dropped (section 8.3).</li>
+<li>cyCombine’s bridge options (<code>ref.batch</code> with <code>anchor</code>) were dropped (section 7.3).</li>
 <li>The longitudinal simulation has four subjects per cohort, one changing marker and consecutive batches.</li>
-<li>The real-data tests of section 8.12 use three wells per data set and one run per arm, and give no paired advantage for scaling or a virtual target.</li>
-</ul></section><section id="faq" class="level2"><h2 class="anchored" data-anchor-id="faq">8.14 FAQ</h2>
-<p><strong>Which tool should I use?</strong> The benchmarks do not single one out. CytoNorm leaves the lower held-out bridge EMD. bridgenorm is often closer to the simulated truth than CytoNorm with its default goal, but with 8 populations not than CytoNorm with the anchor as goal (section 8.5). With 24 populations it was (section 8.11 and the paper draft). On the public data set CytoNorm was lower in more than half of the comparisons (section 8.10). cyCombine needs no bridge but loses condition effects unless it is told the condition. Your design decides, and chapter 3 shows how to check it.</p>
+<li>The real-data tests of section 7.12 use three wells per data set and one run per arm, and give no paired advantage for scaling or a virtual target.</li>
+</ul></section><section id="faq" class="level2"><h2 class="anchored" data-anchor-id="faq">7.14 FAQ</h2>
+<p><strong>Which tool should I use?</strong> The benchmarks do not single one out. CytoNorm leaves the lower held-out bridge EMD. bridgenorm is often closer to the simulated truth than CytoNorm with its default goal, but with 8 populations not than CytoNorm with the anchor as goal (section 7.5). With 24 populations it was (section 7.11 and the paper draft). On the public data set CytoNorm was lower in more than half of the comparisons (section 7.10). cyCombine needs no bridge but loses condition effects unless it is told the condition. Your design decides, and chapter 3 shows how to check it.</p>
 <p><strong>Can I score a tool that I ran myself the same way?</strong> Yes. Pass its corrected table to <code>bn_evaluate()</code> as a named list, as chapter 5 shows. Its binned EMDs do not carry over to the plots of this chapter.</p>
-<p><strong>Should I scale or centre the markers before <code>bn_fit()</code>?</strong> No.&nbsp;Section 8.12 found no gain, and mean centring gave identical M1, because bridgenorm already applies the same shift by construction (the fit shifts the cluster markers by the paired shift).</p>
-<p><strong>Which bridge wells go into the final fit?</strong> All of them. Hold a well out only to score, and rotate it; section 8.12.</p>
+<p><strong>Should I scale or centre the markers before <code>bn_fit()</code>?</strong> No.&nbsp;Section 7.12 found no gain, and mean centring gave identical M1, because bridgenorm already applies the same shift by construction (the fit shifts the cluster markers by the paired shift).</p>
+<p><strong>Which bridge wells go into the final fit?</strong> All of them. Hold a well out only to score, and rotate it; section 7.12.</p>
 <p><strong>Why does the chapter not run the tools?</strong> The simulation takes long, so the scripts in <code>tools/</code> ran it once.</p>
-<p><strong>Next:</strong> chapter 9 lists the session information and the references.</p>
+<p><strong>Next:</strong> chapter 8 lists the session information and the references.</p>
 
 
 </section></section></main><!-- /main --><script id="quarto-html-after-body" type="application/javascript">

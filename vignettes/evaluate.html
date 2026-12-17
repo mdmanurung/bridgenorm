@@ -348,16 +348,12 @@ window.Quarto = {
  <span class="dropdown-text">6 Frozen models and late batches</span></a>
   </li>  
         <li>
-    <a class="dropdown-item" href="../vignettes/goal-distribution.html">
- <span class="dropdown-text">7 Mapping to a goal distribution</span></a>
-  </li>  
-        <li>
     <a class="dropdown-item" href="../vignettes/compare.html">
- <span class="dropdown-text">8 Comparison with CytoNorm and cyCombine</span></a>
+ <span class="dropdown-text">7 Comparison with CytoNorm and cyCombine</span></a>
   </li>  
         <li>
     <a class="dropdown-item" href="../vignettes/session.html">
- <span class="dropdown-text">9 Session information and references</span></a>
+ <span class="dropdown-text">8 Session information and references</span></a>
   </li>  
     </ul>
 </li>
@@ -447,20 +443,14 @@ window.Quarto = {
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../vignettes/goal-distribution.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">7 Mapping to a goal distribution</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
   <a href="../vignettes/compare.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">8 Comparison with CytoNorm and cyCombine</span></a>
+ <span class="menu-text">7 Comparison with CytoNorm and cyCombine</span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../vignettes/session.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">9 Session information and references</span></a>
+ <span class="menu-text">8 Session information and references</span></a>
   </div>
 </li>
       </ul>
@@ -632,12 +622,12 @@ window.Quarto = {
 <li>why the held-out bridge EMD is the primary score, and how to get it with <code>holdout</code>;</li>
 <li>three caveats of the EMD reduction, and how to score other tools.</li>
 </ul>
-<p>Did the correction remove the batch effect without removing anything else? <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_evaluate.html">bn_evaluate()</a></code> gives numbers, no thresholds and no flags, so we read each score against the uncorrected arm and the plots. Figure 5.1 shows the four scores.</p>
+<p>Did the correction remove the batch effect without removing anything else? <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_evaluate.html">bn_evaluate()</a></code> gives numbers, no thresholds and no flags, so we read each score against the uncorrected arm and the plots. Figure 5.1 shows the five parts of the evaluation.</p>
 <div class="cell">
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
-<figure class="figure"><p><img src="../man/figures/schematic-evaluate.svg" class="img-fluid figure-img" style="width:100.0%" alt="Schematic with four panels. A: a bridge donor R3 is held out, the model is refitted without it, applied to it and scored with M1. B: EMD reduction, two distributions of two batches that overlap after correction. C: MAD score, the spread of a marker before and after, where a lost spread is shown as a narrower peak. D: stacked bars of batch, covariate and remaining variance before and after, where the batch share falls."></p>
-<figcaption>Figure 5.1: <strong>The four scores of bn_evaluate().</strong> Panel A holds a bridge donor out of the fit. Panel B is the EMD reduction per batch pair and marker, and panel C the MAD score, both from cyCombine. Panel D is the share of variance that batch and covariates explain.</figcaption></figure>
+<figure class="figure"><p><img src="../man/figures/schematic-evaluate.svg" class="img-fluid figure-img" style="width:100.0%" alt="Schematic with five panels. A: a bridge donor R3 is held out, the model is refitted without it, applied to it and scored with M1. B: EMD reduction, two distributions of two batches that overlap after correction. C: MAD score, the spread of a marker before and after, where a lost spread is shown as a narrower peak. D: stacked bars of batch, covariate and remaining variance before and after, where the batch share falls. E: study-cell spread_ratio, shift and study_coverage."></p>
+<figcaption>Figure 5.1: <strong>The scores of bn_evaluate().</strong> Panel A holds a bridge donor out of the fit. Panel B is the EMD reduction per batch pair and marker, and panel C the MAD score, both from cyCombine. Panel D is the share of variance that batch and covariates explain. Panel E summarises study-cell spread, shift and coverage.</figcaption></figure>
 </div>
 </div>
 </div>
@@ -699,7 +689,7 @@ window.Quarto = {
 <span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply</a></span><span class="op">(</span><span class="va">model</span>, <span class="va">cells</span><span class="op">)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </section><section id="the-scores" class="level2"><h2 class="anchored" data-anchor-id="the-scores">5.2 The scores</h2>
-<p><code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_evaluate.html">bn_evaluate()</a></code> reports four kinds of scores. The main one is the earth mover’s distance (EMD), a distance between two distributions of a marker, on bridge samples that the correction did not see.</p>
+<p><code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_evaluate.html">bn_evaluate()</a></code> reports five kinds of scores. The main one is the earth mover’s distance (EMD), a distance between two distributions of a marker, on bridge samples that the correction did not see.</p>
 <section id="held-out-bridge-emd" class="level3"><h3 class="anchored" data-anchor-id="held-out-bridge-emd">5.2.1 Held-out bridge EMD</h3>
 <p>The EMD uses bins of width 0.1. For each reference id that two or more batches measure, <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_evaluate.html">bn_evaluate()</a></code> bins the marker values per batch and sums the absolute differences between the cumulative bin masses of two batches, per marker and batch pair. The same donor should look alike in every batch, so lower is better.</p>
 <p><span class="math display">\[EMD_{a,b,j} = \sum\limits_{k=1}^{K}\left|F_{a,j}(k) - F_{b,j}(k)\right|\]</span></p>
@@ -867,7 +857,7 @@ window.Quarto = {
 </div>
 </div>
 <p>The M1 of donor R3 falls from 5.04 (<code>m1_uncorrected</code>) to 0.32 (<code>m1_refit</code>). In the fit that saw it, the M1 of R3 was 0.23, so holding the donor out raises the score a little. The held-out value is the honest one: a refit value well below the uncorrected one means that the correction transfers to unseen material. How low is enough depends on your assay, and one held-out donor is a single draw, so hold out each donor in turn when the design allows.</p>
-<p><strong>Use all bridge donors in the final fit.</strong> Holding a donor out is for scoring only. To estimate how the correction performs on new material, rotate the held-out donor (leave-one-out), then fit once on all donors, as <code>model</code> does above. The final fit scores its own donors in-sample, and those scores are optimistic. On two real data sets, the in-sample M1 of bridgenorm defaults was lower than the held-out M1 of the same well and seed in 9 of 9 replicates in both sets (section 8.12). In a simulation, one fit aliquot instead of two raised the held-out EMD in 10 of 10 seeds (section 8.9).</p>
+<p><strong>Use all bridge donors in the final fit.</strong> Holding a donor out is for scoring only. To estimate how the correction performs on new material, rotate the held-out donor (leave-one-out), then fit once on all donors, as <code>model</code> does above. The final fit scores its own donors in-sample, and those scores are optimistic. On two real data sets, the in-sample M1 of bridgenorm defaults was lower than the held-out M1 of the same well and seed in 9 of 9 replicates in both sets (section 7.12). In a simulation, one fit aliquot instead of two raised the held-out EMD in 10 of 10 seeds (section 7.9).</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">donors</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">"R1"</span>, <span class="st">"R2"</span>, <span class="st">"R3"</span><span class="op">)</span></span>
 <span><span class="va">held</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://purrr.tidyverse.org/reference/map.html">map</a></span><span class="op">(</span><span class="va">donors</span>, \<span class="op">(</span><span class="va">d</span><span class="op">)</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_evaluate.html">bn_evaluate</a></span><span class="op">(</span><span class="va">cells</span>, <span class="va">res</span>, holdout <span class="op">=</span> <span class="va">d</span><span class="op">)</span><span class="op">$</span><span class="va">holdout</span><span class="op">)</span></span>
@@ -1096,19 +1086,22 @@ window.Quarto = {
 <p>The MAD score flags the information loss of tool 2. Its MAD moves from 0.68 to 0.52 and from 0.91 to 0.49 in the two batches. Its score of 0.291 is much higher than the 0.022 of tool 1, although its EMD reduction of 0.968 is the higher one, against 0.105. Tool 1 scores near 0, so it kept the variation, although it removed less of the batch effect. For real data, we read the two cyCombine scores together with the held-out bridge EMD. A high MAD score also arises when a correction rightly changes a spread that differed between batches, so the plots decide.</p>
 </section></section><section id="comparing-other-tools" class="level2"><h2 class="anchored" data-anchor-id="comparing-other-tools">5.5 Comparing other tools</h2>
 <p>To compare other tools, we pass a named list of corrected cell tables instead of <code>res</code>; each name is an arm. Each table needs the rows and columns of <code>x</code> in the same order, and <code>columns</code> names them. Join the output of CytoNorm or cyCombine back to the cell table first.</p>
-<p>As a second arm we use the paired-shift baseline, <code>method = "paired"</code>, which fits one shift per batch and marker (chapter 4).</p>
+<p>As a second arm we fit an unshrunk model (<code>shrink_k = 0</code>) on a coarser grid.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">paired</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_fit.html">bn_fit</a></span><span class="op">(</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">unshrunk</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_fit.html">bn_fit</a></span><span class="op">(</span></span>
 <span>  <span class="va">cells</span>,</span>
 <span>  markers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">"Lin"</span>, <span class="st">"M"</span><span class="op">)</span>,</span>
 <span>  anchor <span class="op">=</span> <span class="st">"b1"</span>,</span>
 <span>  transform <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span>name <span class="op">=</span> <span class="st">"asinh"</span>, cofactor <span class="op">=</span> <span class="fl">5</span><span class="op">)</span>,</span>
-<span>  method <span class="op">=</span> <span class="st">"paired"</span>,</span>
-<span>  columns <span class="op">=</span> <span class="va">cols</span></span>
+<span>  cluster_markers <span class="op">=</span> <span class="st">"Lin"</span>,</span>
+<span>  grid <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">1</span><span class="op">)</span>,</span>
+<span>  seed <span class="op">=</span> <span class="fl">2</span>,</span>
+<span>  columns <span class="op">=</span> <span class="va">cols</span>,</span>
+<span>  control <span class="op">=</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_control.html">bn_control</a></span><span class="op">(</span>rlen <span class="op">=</span> <span class="fl">20</span>, shrink_k <span class="op">=</span> <span class="fl">0</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">ev_arms</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_evaluate.html">bn_evaluate</a></span><span class="op">(</span></span>
 <span>  <span class="va">cells</span>,</span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span>bridgenorm <span class="op">=</span> <span class="va">res</span><span class="op">$</span><span class="va">x</span>, paired <span class="op">=</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply</a></span><span class="op">(</span><span class="va">paired</span>, <span class="va">cells</span><span class="op">)</span><span class="op">$</span><span class="va">x</span><span class="op">)</span>,</span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span>bridgenorm <span class="op">=</span> <span class="va">res</span><span class="op">$</span><span class="va">x</span>, unshrunk <span class="op">=</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply</a></span><span class="op">(</span><span class="va">unshrunk</span>, <span class="va">cells</span><span class="op">)</span><span class="op">$</span><span class="va">x</span><span class="op">)</span>,</span>
 <span>  columns <span class="op">=</span> <span class="va">cols</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">ev_arms</span><span class="op">$</span><span class="va">m1</span></span>
@@ -1121,14 +1114,14 @@ window.Quarto = {
 <span><span class="co">#&gt;  4 bridgenorm  R1           reference_id 0.322</span></span>
 <span><span class="co">#&gt;  5 bridgenorm  R2           reference_id 0.245</span></span>
 <span><span class="co">#&gt;  6 bridgenorm  R3           reference_id 0.233</span></span>
-<span><span class="co">#&gt;  7 paired      R1           reference_id 0.332</span></span>
-<span><span class="co">#&gt;  8 paired      R2           reference_id 0.29 </span></span>
-<span><span class="co">#&gt;  9 paired      R3           reference_id 0.232</span></span>
+<span><span class="co">#&gt;  7 unshrunk    R1           reference_id 0.308</span></span>
+<span><span class="co">#&gt;  8 unshrunk    R2           reference_id 0.245</span></span>
+<span><span class="co">#&gt;  9 unshrunk    R3           reference_id 0.248</span></span>
 <span><span class="co">#&gt; 10 uncorrected &lt;NA&gt;         overall      5.08 </span></span>
 <span><span class="co">#&gt; 11 bridgenorm  &lt;NA&gt;         overall      0.245</span></span>
-<span><span class="co">#&gt; 12 paired      &lt;NA&gt;         overall      0.29</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span><span class="co">#&gt; 12 unshrunk    &lt;NA&gt;         overall      0.248</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>One M1 score per arm and reference id. Coverage, study coverage and holdout need a <code>bn_result</code>, so they are <code>NULL</code> for a list. Chapter 8 uses the same idea at scale, on simulated data with a known truth.</p>
+<p>One M1 score per arm and reference id. Coverage, study coverage and holdout need a <code>bn_result</code>, so they are <code>NULL</code> for a list. Chapter 7 uses the same idea at scale, on simulated data with a known truth.</p>
 </section><section id="faq" class="level2"><h2 class="anchored" data-anchor-id="faq">5.6 FAQ</h2>
 <p><strong>Which score should I report?</strong> The held-out bridge EMD first. Add the EMD reduction and the MAD score to compare with other reports, and the variance shares when your study has covariates.</p>
 <p><strong>Does a low EMD mean that the correction is right?</strong> No.&nbsp;It means that bridge samples line up. Section 5.4 shows how a correction can lower the EMD by removing variation, so inspect the plots too.</p>

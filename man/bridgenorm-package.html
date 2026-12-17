@@ -298,16 +298,12 @@ ul.task-list li input[type="checkbox"] {
  <span class="dropdown-text">6 Frozen models and late batches</span></a>
   </li>  
         <li>
-    <a class="dropdown-item" href="../vignettes/goal-distribution.html">
- <span class="dropdown-text">7 Mapping to a goal distribution</span></a>
-  </li>  
-        <li>
     <a class="dropdown-item" href="../vignettes/compare.html">
- <span class="dropdown-text">8 Comparison with CytoNorm and cyCombine</span></a>
+ <span class="dropdown-text">7 Comparison with CytoNorm and cyCombine</span></a>
   </li>  
         <li>
     <a class="dropdown-item" href="../vignettes/session.html">
- <span class="dropdown-text">9 Session information and references</span></a>
+ <span class="dropdown-text">8 Session information and references</span></a>
   </li>  
     </ul>
   </li>
@@ -403,20 +399,14 @@ ul.task-list li input[type="checkbox"] {
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../vignettes/goal-distribution.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">7 Mapping to a goal distribution</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
   <a href="../vignettes/compare.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">8 Comparison with CytoNorm and cyCombine</span></a>
+ <span class="menu-text">7 Comparison with CytoNorm and cyCombine</span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../vignettes/session.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">9 Session information and references</span></a>
+ <span class="menu-text">8 Session information and references</span></a>
   </div>
 </li>
       </ul>
@@ -577,11 +567,11 @@ ul.task-list li input[type="checkbox"] {
 <h2 class="unnumbered anchored" data-anchor-id="bridgenorm-batch-correction-for-cytometry-from-bridge-samples">bridgenorm: batch correction for cytometry from bridge samples</h2>
 <section id="description" class="level3">
 <h3 class="anchored" data-anchor-id="description">Description</h3>
-<p>bridgenorm removes batch effects from cytometry data with bridge samples, reference material from one donor that is measured in every batch. It learns each batch’s effect from bridge cells only and maps every batch onto an anchor batch. Study cells are corrected but never enter a fit. A fitted model is frozen, so late batches never change earlier corrections.</p>
+<p>bridgenorm removes batch effects from cytometry data with bridge samples, reference material from one donor that is measured in every batch. <code>bn_fit</code> learns a frozen bridge model from bridge cells only and maps every batch onto an anchor batch; study cells never enter the fit, and frozen bridge effects never change when late batches arrive. <code>bn_apply</code> applies the frozen bridge maps to every cell and, when at least <code>min_batches</code> study batches are present, adapts study-cell corrections via covariate-protected Empirical Bayes study alignment while keeping bridge cells at their exact frozen values.</p>
 </section>
 <section id="details" class="level3">
 <h3 class="anchored" data-anchor-id="details">Details</h3>
-<p>The eight exports follow one lifecycle.</p>
+<p>The seven exported functions follow one lifecycle.</p>
 <ol>
 <li>
 <p><code>bn_columns</code> names the columns of your cell table, and <code>bn_control</code> holds the tuning settings.</p>
@@ -590,10 +580,10 @@ ul.task-list li input[type="checkbox"] {
 <p><code>bn_check</code> reports bridges, reference cells and bridge noise, so you can choose the anchor.</p>
 </li>
 <li>
-<p><code>bn_fit</code> fits a frozen model from bridge cells.</p>
+<p><code>bn_fit</code> fits a frozen anchor node-quantile model from bridge cells.</p>
 </li>
 <li>
-<p><code>bn_apply</code> corrects cells with the model.</p>
+<p><code>bn_apply</code> applies the frozen bridge model to all cells and adapts study-cell corrections via between-batch sensitivity rescaling (<code>lambda</code>) and Empirical Bayes residual batch alignment (<code>gamma</code>).</p>
 </li>
 <li>
 <p><code>bn_extend</code> adds quantile maps for batches measured later.</p>

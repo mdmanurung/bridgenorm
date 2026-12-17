@@ -348,16 +348,12 @@ window.Quarto = {
  <span class="dropdown-text">6 Frozen models and late batches</span></a>
   </li>  
         <li>
-    <a class="dropdown-item" href="../vignettes/goal-distribution.html">
- <span class="dropdown-text">7 Mapping to a goal distribution</span></a>
-  </li>  
-        <li>
     <a class="dropdown-item" href="../vignettes/compare.html">
- <span class="dropdown-text">8 Comparison with CytoNorm and cyCombine</span></a>
+ <span class="dropdown-text">7 Comparison with CytoNorm and cyCombine</span></a>
   </li>  
         <li>
     <a class="dropdown-item" href="../vignettes/session.html">
- <span class="dropdown-text">9 Session information and references</span></a>
+ <span class="dropdown-text">8 Session information and references</span></a>
   </li>  
     </ul>
 </li>
@@ -447,20 +443,14 @@ window.Quarto = {
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../vignettes/goal-distribution.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">7 Mapping to a goal distribution</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
   <a href="../vignettes/compare.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">8 Comparison with CytoNorm and cyCombine</span></a>
+ <span class="menu-text">7 Comparison with CytoNorm and cyCombine</span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../vignettes/session.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">9 Session information and references</span></a>
+ <span class="menu-text">8 Session information and references</span></a>
   </div>
 </li>
       </ul>
@@ -709,7 +699,7 @@ Leave-one-batch-out z of the batch’s donor mean, averaged over donors: (donor 
 Batches behind <code>loo_z</code>. With three batches the SD rests on two values, so <code>loo_z</code> is often large by chance.
 </dd>
 </dl></section><section id="value" class="level3"><h3 class="anchored" data-anchor-id="value">Value</h3>
-<p>A list of class <code>bn_check</code> with three tibbles: <code>bridges</code>, <code>cells</code> and <code>noise</code> (<code>NULL</code> without <code>markers</code>). In <code>bridges</code>, <code>bridged</code> counts every reference sample, and <code>bridged_after_min_cells</code> only those with at least <code>min_cells</code> cells per aliquot, counted over all populations as the default node-quantile fit does. <code>method = “paired”</code> counts each population apart, so it can drop more. Plot it with <code>autoplot</code>; see <code>bridgenorm-autoplot</code>.</p>
+<p>A list of class <code>bn_check</code> with three tibbles: <code>bridges</code>, <code>cells</code> and <code>noise</code> (<code>NULL</code> without <code>markers</code>). In <code>bridges</code>, <code>bridged</code> counts every reference sample, and <code>bridged_after_min_cells</code> only those with at least <code>min_cells</code> cells per aliquot, counted over all populations as the fit does. Plot it with <code>autoplot</code>; see <code>bridgenorm-autoplot</code>.</p>
 </section><section id="see-also" class="level3"><h3 class="anchored" data-anchor-id="see-also">See Also</h3>
 <p><code>bn_columns</code> and <code>bn_control</code> to set up, <code>bn_fit</code> for the next step, <code>bridgenorm-autoplot</code> for the plots.</p>
 </section><section id="examples" class="level3"><h3 class="anchored" data-anchor-id="examples">Examples</h3>

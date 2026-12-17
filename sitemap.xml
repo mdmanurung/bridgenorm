@@ -1,99 +1,95 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://mdmanurung.github.io/bridgenorm/vignettes/quickstart.html</loc>
-    <lastmod>2026-12-14T23:24:21.201Z</lastmod>
-  </url>
-  <url>
-    <loc>https://mdmanurung.github.io/bridgenorm/vignettes/fit.html</loc>
-    <lastmod>2026-12-14T23:24:21.201Z</lastmod>
-  </url>
-  <url>
-    <loc>https://mdmanurung.github.io/bridgenorm/vignettes/session.html</loc>
-    <lastmod>2026-12-14T23:24:21.201Z</lastmod>
-  </url>
-  <url>
-    <loc>https://mdmanurung.github.io/bridgenorm/vignettes/compare.html</loc>
-    <lastmod>2026-12-14T23:24:21.201Z</lastmod>
-  </url>
-  <url>
-    <loc>https://mdmanurung.github.io/bridgenorm/vignettes/evaluate.html</loc>
-    <lastmod>2026-12-14T23:24:21.201Z</lastmod>
-  </url>
-  <url>
-    <loc>https://mdmanurung.github.io/bridgenorm/LICENSE.html</loc>
-    <lastmod>2026-12-14T23:24:18.207Z</lastmod>
-  </url>
-  <url>
-    <loc>https://mdmanurung.github.io/bridgenorm/man/bn_extend.html</loc>
-    <lastmod>2026-12-14T23:24:20.524Z</lastmod>
-  </url>
-  <url>
     <loc>https://mdmanurung.github.io/bridgenorm/man/bridgenorm-print.html</loc>
-    <lastmod>2026-12-14T23:24:21.136Z</lastmod>
-  </url>
-  <url>
-    <loc>https://mdmanurung.github.io/bridgenorm/man/bn_columns.html</loc>
-    <lastmod>2026-12-14T23:24:19.569Z</lastmod>
-  </url>
-  <url>
-    <loc>https://mdmanurung.github.io/bridgenorm/man/bridgenorm-package.html</loc>
-    <lastmod>2026-12-14T23:24:21.077Z</lastmod>
-  </url>
-  <url>
-    <loc>https://mdmanurung.github.io/bridgenorm/man/bridgenorm-autoplot.html</loc>
-    <lastmod>2026-12-14T23:24:21.010Z</lastmod>
-  </url>
-  <url>
-    <loc>https://mdmanurung.github.io/bridgenorm/man/bn_explore.html</loc>
-    <lastmod>2026-12-14T23:24:20.310Z</lastmod>
-  </url>
-  <url>
-    <loc>https://mdmanurung.github.io/bridgenorm/CITATION.html</loc>
-    <lastmod>2026-12-14T23:24:18.267Z</lastmod>
-  </url>
-  <url>
-    <loc>https://mdmanurung.github.io/bridgenorm/man/bn_apply.html</loc>
-    <lastmod>2026-12-14T23:24:18.413Z</lastmod>
-  </url>
-  <url>
-    <loc>https://mdmanurung.github.io/bridgenorm/man/bn_fit.html</loc>
-    <lastmod>2026-12-14T23:24:20.774Z</lastmod>
-  </url>
-  <url>
-    <loc>https://mdmanurung.github.io/bridgenorm/man/bn_control.html</loc>
-    <lastmod>2026-12-14T23:24:19.814Z</lastmod>
-  </url>
-  <url>
-    <loc>https://mdmanurung.github.io/bridgenorm/man/bn_check.html</loc>
-    <lastmod>2026-12-14T23:24:19.339Z</lastmod>
+    <lastmod>2026-12-17T06:55:14.771Z</lastmod>
   </url>
   <url>
     <loc>https://mdmanurung.github.io/bridgenorm/man/bn_evaluate.html</loc>
-    <lastmod>2026-12-14T23:24:20.091Z</lastmod>
+    <lastmod>2026-12-17T06:55:13.439Z</lastmod>
+  </url>
+  <url>
+    <loc>https://mdmanurung.github.io/bridgenorm/man/bn_apply.html</loc>
+    <lastmod>2026-12-17T06:55:11.489Z</lastmod>
+  </url>
+  <url>
+    <loc>https://mdmanurung.github.io/bridgenorm/man/bn_extend.html</loc>
+    <lastmod>2026-12-17T06:55:14.008Z</lastmod>
+  </url>
+  <url>
+    <loc>https://mdmanurung.github.io/bridgenorm/man/bn_columns.html</loc>
+    <lastmod>2026-12-17T06:55:12.744Z</lastmod>
+  </url>
+  <url>
+    <loc>https://mdmanurung.github.io/bridgenorm/man/bridgenorm-autoplot.html</loc>
+    <lastmod>2026-12-17T06:55:14.544Z</lastmod>
+  </url>
+  <url>
+    <loc>https://mdmanurung.github.io/bridgenorm/CITATION.html</loc>
+    <lastmod>2026-12-17T06:55:11.102Z</lastmod>
   </url>
   <url>
     <loc>https://mdmanurung.github.io/bridgenorm/NEWS.html</loc>
-    <lastmod>2026-12-14T23:24:18.195Z</lastmod>
-  </url>
-  <url>
-    <loc>https://mdmanurung.github.io/bridgenorm/index.html</loc>
-    <lastmod>2026-12-14T23:24:18.230Z</lastmod>
-  </url>
-  <url>
-    <loc>https://mdmanurung.github.io/bridgenorm/vignettes/goal-distribution.html</loc>
-    <lastmod>2026-12-14T23:24:21.201Z</lastmod>
+    <lastmod>2026-12-17T06:55:10.934Z</lastmod>
   </url>
   <url>
     <loc>https://mdmanurung.github.io/bridgenorm/vignettes/frozen-model.html</loc>
-    <lastmod>2026-12-14T23:24:21.201Z</lastmod>
+    <lastmod>2026-12-17T06:55:15.264Z</lastmod>
+  </url>
+  <url>
+    <loc>https://mdmanurung.github.io/bridgenorm/vignettes/compare.html</loc>
+    <lastmod>2026-12-17T06:55:15.241Z</lastmod>
   </url>
   <url>
     <loc>https://mdmanurung.github.io/bridgenorm/vignettes/check.html</loc>
-    <lastmod>2026-12-14T23:24:21.196Z</lastmod>
+    <lastmod>2026-12-17T06:55:14.935Z</lastmod>
+  </url>
+  <url>
+    <loc>https://mdmanurung.github.io/bridgenorm/vignettes/fit.html</loc>
+    <lastmod>2026-12-17T06:55:15.257Z</lastmod>
+  </url>
+  <url>
+    <loc>https://mdmanurung.github.io/bridgenorm/vignettes/quickstart.html</loc>
+    <lastmod>2026-12-17T06:55:15.272Z</lastmod>
+  </url>
+  <url>
+    <loc>https://mdmanurung.github.io/bridgenorm/vignettes/session.html</loc>
+    <lastmod>2026-12-17T06:55:15.279Z</lastmod>
   </url>
   <url>
     <loc>https://mdmanurung.github.io/bridgenorm/vignettes/bridgenorm.html</loc>
-    <lastmod>2026-12-14T23:24:21.196Z</lastmod>
+    <lastmod>2026-12-17T06:55:14.928Z</lastmod>
+  </url>
+  <url>
+    <loc>https://mdmanurung.github.io/bridgenorm/vignettes/evaluate.html</loc>
+    <lastmod>2026-12-17T06:55:15.250Z</lastmod>
+  </url>
+  <url>
+    <loc>https://mdmanurung.github.io/bridgenorm/LICENSE.html</loc>
+    <lastmod>2026-12-17T06:55:10.966Z</lastmod>
+  </url>
+  <url>
+    <loc>https://mdmanurung.github.io/bridgenorm/index.html</loc>
+    <lastmod>2026-12-17T06:55:11.021Z</lastmod>
+  </url>
+  <url>
+    <loc>https://mdmanurung.github.io/bridgenorm/man/bridgenorm-package.html</loc>
+    <lastmod>2026-12-17T06:55:14.659Z</lastmod>
+  </url>
+  <url>
+    <loc>https://mdmanurung.github.io/bridgenorm/man/bn_fit.html</loc>
+    <lastmod>2026-12-17T06:55:14.351Z</lastmod>
+  </url>
+  <url>
+    <loc>https://mdmanurung.github.io/bridgenorm/man/bn_check.html</loc>
+    <lastmod>2026-12-17T06:55:12.527Z</lastmod>
+  </url>
+  <url>
+    <loc>https://mdmanurung.github.io/bridgenorm/man/bn_control.html</loc>
+    <lastmod>2026-12-17T06:55:13.043Z</lastmod>
+  </url>
+  <url>
+    <loc>https://mdmanurung.github.io/bridgenorm/man/bn_explore.html</loc>
+    <lastmod>2026-12-17T06:55:13.730Z</lastmod>
   </url>
 </urlset>

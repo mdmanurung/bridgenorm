@@ -323,16 +323,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
  <span class="dropdown-text">6 Frozen models and late batches</span></a>
   </li>  
         <li>
-    <a class="dropdown-item" href="../vignettes/goal-distribution.html">
- <span class="dropdown-text">7 Mapping to a goal distribution</span></a>
-  </li>  
-        <li>
     <a class="dropdown-item" href="../vignettes/compare.html">
- <span class="dropdown-text">8 Comparison with CytoNorm and cyCombine</span></a>
+ <span class="dropdown-text">7 Comparison with CytoNorm and cyCombine</span></a>
   </li>  
         <li>
     <a class="dropdown-item" href="../vignettes/session.html">
- <span class="dropdown-text">9 Session information and references</span></a>
+ <span class="dropdown-text">8 Session information and references</span></a>
   </li>  
     </ul>
 </li>
@@ -422,20 +418,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../vignettes/goal-distribution.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">7 Mapping to a goal distribution</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
   <a href="../vignettes/compare.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">8 Comparison with CytoNorm and cyCombine</span></a>
+ <span class="menu-text">7 Comparison with CytoNorm and cyCombine</span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../vignettes/session.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">9 Session information and references</span></a>
+ <span class="menu-text">8 Session information and references</span></a>
   </div>
 </li>
       </ul>
@@ -674,13 +664,15 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </section><section id="apply-the-model-to-later-batches" class="level3"><h3 class="anchored" data-anchor-id="apply-the-model-to-later-batches">6.2.2 Apply the model to later batches</h3>
-<p>We apply the saved model to all five batches. It has no effect for b4 and b5, so <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code> estimates their node shifts from the bridge wells against the anchor summaries, without shrinkage.</p>
+<p>We apply the saved model to the late batches b4 and b5. It has no effect for b4 and b5, so <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code> estimates their node shifts from the bridge wells against the anchor summaries, without shrinkage. Passing only the new batches (<code>cells[!early, ]</code>)—or passing a <code>min_batches</code> above the number of batches (such as <code>min_batches = 99</code>) if applying to all batches together without re-pooling Empirical Bayes study alignment across old and new study batches—keeps every earlier number bitwise identical.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">model</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/readRDS.html">readRDS</a></span><span class="op">(</span><span class="va">path</span><span class="op">)</span></span>
-<span><span class="va">later</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply</a></span><span class="op">(</span><span class="va">model</span>, <span class="va">cells</span><span class="op">)</span></span>
+<span><span class="va">later_new</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply</a></span><span class="op">(</span><span class="va">model</span>, <span class="va">cells</span><span class="op">[</span><span class="op">!</span><span class="va">early</span>, <span class="op">]</span><span class="op">)</span></span>
+<span><span class="co">#&gt; bn_apply(): batch(es) not in the model: b4, b5 (model batches: b1, b2, b3). They get node or global shifts from their own bridge cells, or stay raw without them; they get no quantile maps. Check the spelling.</span></span>
+<span><span class="va">later_frozen</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply</a></span><span class="op">(</span><span class="va">model</span>, <span class="va">cells</span>, min_batches <span class="op">=</span> <span class="fl">99</span><span class="op">)</span></span>
 <span><span class="co">#&gt; bn_apply(): batch(es) not in the model: b4, b5 (model batches: b1, b2, b3). They get node or global shifts from their own bridge cells, or stay raw without them; they get no quantile maps. Check the spelling.</span></span>
 <span></span>
-<span><span class="va">later</span><span class="op">$</span><span class="va">actions</span> <span class="op">|&gt;</span></span>
+<span><span class="va">later_frozen</span><span class="op">$</span><span class="va">actions</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="va">batch</span> <span class="op"><a href="https://rdrr.io/r/base/match.html">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">"b4"</span>, <span class="st">"b5"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/distinct.html">distinct</a></span><span class="op">(</span><span class="va">batch</span>, <span class="va">pass</span>, <span class="va">reason_code</span><span class="op">)</span></span>
 <span><span class="co">#&gt; # A tibble: 4 × 3</span></span>
@@ -690,10 +682,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span><span class="co">#&gt; 2 b5        1 estimated_new_batch</span></span>
 <span><span class="co">#&gt; 3 b4        2 estimated_new_batch</span></span>
 <span><span class="co">#&gt; 4 b5        2 estimated_new_batch</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/identical.html">identical</a></span><span class="op">(</span><span class="va">later</span><span class="op">$</span><span class="va">x</span><span class="op">$</span><span class="va">M</span><span class="op">[</span><span class="va">early</span><span class="op">]</span>, <span class="va">interim</span><span class="op">$</span><span class="va">x</span><span class="op">$</span><span class="va">M</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span><span class="fu"><a href="https://rdrr.io/r/base/identical.html">identical</a></span><span class="op">(</span><span class="va">later_frozen</span><span class="op">$</span><span class="va">x</span><span class="op">$</span><span class="va">M</span><span class="op">[</span><span class="va">early</span><span class="op">]</span>, <span class="va">interim</span><span class="op">$</span><span class="va">x</span><span class="op">$</span><span class="va">M</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] FALSE</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>b4 and b5 get the reason <code>estimated_new_batch</code>, and <code>TRUE</code> shows that the early batches keep their interim values. <code>later$model</code> holds the new effects under a new digest and records the old one as <code>parent_digest</code>.</p>
+<p>b4 and b5 get the reason <code>estimated_new_batch</code>, and <code>TRUE</code> shows that the early batches keep their interim values when applied with <code>min_batches = 99</code> (and <code>later_new</code> leaves the early batches untouched). <code>later_frozen$model</code> holds the new effects under a new digest and records the old one as <code>parent_digest</code>.</p>
 </section><section id="add-quantile-maps-with-bn_extend" class="level3"><h3 class="anchored" data-anchor-id="add-quantile-maps-with-bn_extend">6.2.3 Add quantile maps with bn_extend()</h3>
 <p>Node shifts fix location but not shape. <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_extend.html">bn_extend()</a></code> builds quantile maps for the new batches with the model’s settings. We pass the anchor’s bridge cells as used in the fit, plus those of the new batches. The function stops if the rebuilt anchor tables differ from the frozen ones.</p>
 <div class="cell">
@@ -701,8 +693,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span><span class="va">extended</span><span class="op">$</span><span class="va">settings</span><span class="op">$</span><span class="va">extended_batches</span></span>
 <span><span class="co">#&gt; [1] "b4" "b5"</span></span>
 <span></span>
-<span><span class="va">ext</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply</a></span><span class="op">(</span><span class="va">extended</span>, <span class="va">cells</span><span class="op">)</span></span>
-<span><span class="va">ext</span><span class="op">$</span><span class="va">actions</span> <span class="op">|&gt;</span></span>
+<span><span class="va">ext_frozen</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply</a></span><span class="op">(</span><span class="va">extended</span>, <span class="va">cells</span>, min_batches <span class="op">=</span> <span class="fl">99</span><span class="op">)</span></span>
+<span><span class="va">ext_frozen</span><span class="op">$</span><span class="va">actions</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="va">batch</span> <span class="op"><a href="https://rdrr.io/r/base/match.html">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">"b4"</span>, <span class="st">"b5"</span><span class="op">)</span>, <span class="va">pass</span> <span class="op">==</span> <span class="fl">2</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/distinct.html">distinct</a></span><span class="op">(</span><span class="va">batch</span>, <span class="va">reason_code</span><span class="op">)</span></span>
 <span><span class="co">#&gt; # A tibble: 2 × 2</span></span>
@@ -710,36 +702,44 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span><span class="co">#&gt;   &lt;chr&gt; &lt;chr&gt;        </span></span>
 <span><span class="co">#&gt; 1 b4    node_quantile</span></span>
 <span><span class="co">#&gt; 2 b5    node_quantile</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/identical.html">identical</a></span><span class="op">(</span><span class="va">ext</span><span class="op">$</span><span class="va">x</span><span class="op">$</span><span class="va">M</span><span class="op">[</span><span class="va">early</span><span class="op">]</span>, <span class="va">interim</span><span class="op">$</span><span class="va">x</span><span class="op">$</span><span class="va">M</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span><span class="fu"><a href="https://rdrr.io/r/base/identical.html">identical</a></span><span class="op">(</span><span class="va">ext_frozen</span><span class="op">$</span><span class="va">x</span><span class="op">$</span><span class="va">M</span><span class="op">[</span><span class="va">early</span><span class="op">]</span>, <span class="va">interim</span><span class="op">$</span><span class="va">x</span><span class="op">$</span><span class="va">M</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] FALSE</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>b4 and b5 are extended batches, with the pass-2 reason <code>node_quantile</code>, and the early batches keep their values.</p>
+<p>b4 and b5 are extended batches, with the pass-2 reason <code>node_quantile</code>, and the early batches keep their values. If you instead run <code>bn_apply(extended, cells)</code> with the default <code>min_batches = 3</code>, bridge cells still keep their exact frozen values while study cells re-run Empirical Bayes study alignment (<code>lambda</code> and <code>gamma</code>) across all five batches together.</p>
 <blockquote class="blockquote">
 <p><strong>Note:</strong> A new batch gets maps only if its bridge donors (with at least <code>min_cells</code> cells per aliquot) equal the anchor’s. Otherwise it keeps node shifts and a warning names it. If no new batch qualifies, <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_extend.html">bn_extend()</a></code> stops.</p>
 </blockquote>
-</section><section id="comparing-with-a-refit" class="level3"><h3 class="anchored" data-anchor-id="comparing-with-a-refit">6.2.4 Comparing with a refit</h3>
-<p>Table 6.1 compares the error of the three routes with no correction and with a refit on all five batches.</p>
+</section><section id="comparing-with-pooled-eb-alignment-and-a-refit" class="level3"><h3 class="anchored" data-anchor-id="comparing-with-pooled-eb-alignment-and-a-refit">6.2.4 Comparing with pooled EB alignment and a refit</h3>
+<p>Table 6.1 compares the error of the frozen routes (<code>later_frozen</code> with node shifts, <code>ext_frozen</code> with quantile maps and <code>min_batches = 99</code>), pooled 5-batch <code>bn_apply(extended, cells)</code> (which adds Empirical Bayes study alignment across all 5 batches), and a full refit on all five batches.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">refit</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply</a></span><span class="op">(</span><span class="fu">fit_model</span><span class="op">(</span><span class="va">cells</span><span class="op">)</span>, <span class="va">cells</span><span class="op">)</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">pooled</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply</a></span><span class="op">(</span><span class="va">extended</span>, <span class="va">cells</span><span class="op">)</span></span>
+<span><span class="va">refit</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply</a></span><span class="op">(</span><span class="fu">fit_model</span><span class="op">(</span><span class="va">cells</span><span class="op">)</span>, <span class="va">cells</span><span class="op">)</span></span>
 <span><span class="va">refit_keeps_early</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/identical.html">identical</a></span><span class="op">(</span><span class="va">refit</span><span class="op">$</span><span class="va">x</span><span class="op">$</span><span class="va">M</span><span class="op">[</span><span class="va">early</span><span class="op">]</span>, <span class="va">interim</span><span class="op">$</span><span class="va">x</span><span class="op">$</span><span class="va">M</span><span class="op">)</span></span>
 <span><span class="va">refit_keeps_early</span></span>
-<span><span class="co">#&gt; [1] TRUE</span></span>
+<span><span class="co">#&gt; [1] FALSE</span></span>
 <span></span>
 <span><span class="va">errors</span> <span class="op">&lt;-</span> <span class="va">sim</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html">mutate</a></span><span class="op">(</span>uncorrected <span class="op">=</span> <span class="va">M</span>, frozen <span class="op">=</span> <span class="va">later</span><span class="op">$</span><span class="va">x</span><span class="op">$</span><span class="va">M</span>, extended <span class="op">=</span> <span class="va">ext</span><span class="op">$</span><span class="va">x</span><span class="op">$</span><span class="va">M</span>, refit <span class="op">=</span> <span class="va">refit</span><span class="op">$</span><span class="va">x</span><span class="op">$</span><span class="va">M</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html">mutate</a></span><span class="op">(</span></span>
+<span>    uncorrected <span class="op">=</span> <span class="va">M</span>,</span>
+<span>    frozen <span class="op">=</span> <span class="va">later_frozen</span><span class="op">$</span><span class="va">x</span><span class="op">$</span><span class="va">M</span>,</span>
+<span>    extended <span class="op">=</span> <span class="va">ext_frozen</span><span class="op">$</span><span class="va">x</span><span class="op">$</span><span class="va">M</span>,</span>
+<span>    pooled <span class="op">=</span> <span class="va">pooled</span><span class="op">$</span><span class="va">x</span><span class="op">$</span><span class="va">M</span>,</span>
+<span>    refit <span class="op">=</span> <span class="va">refit</span><span class="op">$</span><span class="va">x</span><span class="op">$</span><span class="va">M</span></span>
+<span>  <span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html">is.na</a></span><span class="op">(</span><span class="va">reference_id</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html">summarise</a></span><span class="op">(</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/across.html">across</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="va">uncorrected</span>, <span class="va">frozen</span>, <span class="va">extended</span>, <span class="va">refit</span><span class="op">)</span>, \<span class="op">(</span><span class="va">v</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html">mean</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html">abs</a></span><span class="op">(</span><span class="va">v</span> <span class="op">-</span> <span class="va">truth</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>, .by <span class="op">=</span> <span class="va">batch</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html">summarise</a></span><span class="op">(</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/across.html">across</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="va">uncorrected</span>, <span class="va">frozen</span>, <span class="va">extended</span>, <span class="va">pooled</span>, <span class="va">refit</span><span class="op">)</span>, \<span class="op">(</span><span class="va">v</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html">mean</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html">abs</a></span><span class="op">(</span><span class="va">v</span> <span class="op">-</span> <span class="va">truth</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>, .by <span class="op">=</span> <span class="va">batch</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html">mutate</a></span><span class="op">(</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/across.html">across</a></span><span class="op">(</span><span class="op">-</span><span class="va">batch</span>, \<span class="op">(</span><span class="va">v</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html">round</a></span><span class="op">(</span><span class="va">v</span>, <span class="fl">3</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">errors</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html">kable</a></span><span class="op">(</span>caption <span class="op">=</span> <span class="st">"Table 6.1: **Error of study cells against the truth.** Mean absolute error per batch for no correction, the frozen model (node shifts), the extended model (quantile maps) and a refit. Lower is better."</span><span class="op">)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span>  <span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html">kable</a></span><span class="op">(</span>caption <span class="op">=</span> <span class="st">"Table 6.1: **Error of study cells against the truth.** Mean absolute error per batch for no correction, the frozen model (node shifts), the extended model (quantile maps, `min_batches = 99`), pooled 5-batch `bn_apply(extended, cells)` and a refit. Lower is better."</span><span class="op">)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
-<caption>Table 6.1: <strong>Error of study cells against the truth.</strong> Mean absolute error per batch for no correction, the frozen model (node shifts), the extended model (quantile maps) and a refit. Lower is better.</caption>
+<caption>Table 6.1: <strong>Error of study cells against the truth.</strong> Mean absolute error per batch for no correction, the frozen model (node shifts), the extended model (quantile maps, <code>min_batches = 99</code>), pooled 5-batch <code>bn_apply(extended, cells)</code> and a refit. Lower is better.</caption>
 <thead><tr class="header">
 <th style="text-align: left;">batch</th>
 <th style="text-align: right;">uncorrected</th>
 <th style="text-align: right;">frozen</th>
 <th style="text-align: right;">extended</th>
+<th style="text-align: right;">pooled</th>
 <th style="text-align: right;">refit</th>
 </tr></thead>
 <tbody>
@@ -748,52 +748,57 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td style="text-align: right;">0.000</td>
 <td style="text-align: right;">0.000</td>
 <td style="text-align: right;">0.000</td>
-<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">0.004</td>
+<td style="text-align: right;">0.004</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">b2</td>
 <td style="text-align: right;">0.213</td>
 <td style="text-align: right;">0.017</td>
 <td style="text-align: right;">0.017</td>
-<td style="text-align: right;">0.017</td>
+<td style="text-align: right;">0.018</td>
+<td style="text-align: right;">0.018</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">b3</td>
 <td style="text-align: right;">0.038</td>
 <td style="text-align: right;">0.017</td>
 <td style="text-align: right;">0.017</td>
-<td style="text-align: right;">0.017</td>
+<td style="text-align: right;">0.016</td>
+<td style="text-align: right;">0.016</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">b4</td>
 <td style="text-align: right;">0.190</td>
 <td style="text-align: right;">0.036</td>
 <td style="text-align: right;">0.017</td>
-<td style="text-align: right;">0.017</td>
+<td style="text-align: right;">0.020</td>
+<td style="text-align: right;">0.020</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">b5</td>
 <td style="text-align: right;">0.375</td>
 <td style="text-align: right;">0.037</td>
 <td style="text-align: right;">0.018</td>
-<td style="text-align: right;">0.018</td>
+<td style="text-align: right;">0.022</td>
+<td style="text-align: right;">0.022</td>
 </tr>
 </tbody>
 </table>
 </div>
 </div>
-<p>In Table 6.1, the error of b4 and b5 falls from 0.19 and 0.375 without correction to 0.036 and 0.037 with node shifts, and to 0.017 and 0.018 with quantile maps, which is the same as the refit. Batches b2 and b3 stay at 0.017 and 0.017. In this simulation the refit also gives the early batches their interim values. A frozen model guarantees this, and a refit does not. These numbers come from one simulation, and the gap between the routes depends on how much the distribution shapes differ.</p>
+<p>In Table 6.1, the error of b4 and b5 falls from 0.19 and 0.375 without correction to 0.036 and 0.037 with node shifts, and to 0.017 and 0.018 with quantile maps, which is close to the refit. Batches b2 and b3 stay at 0.017 and 0.017 under <code>ext_frozen</code>. In this simulation the refit does not give the early batches their interim values. A frozen model with <code>min_batches = 99</code> (or applied to new batches only) guarantees this, and a refit does not. These numbers come from one simulation, and the gap between the routes depends on how much the distribution shapes differ.</p>
 </section></section><section id="take-a-detour-caveats-for-longitudinal-studies" class="level2"><h2 class="anchored" data-anchor-id="take-a-detour-caveats-for-longitudinal-studies">6.3 Take a detour: caveats for longitudinal studies</h2>
-<p><code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_extend.html">bn_extend()</a></code> supports only models fitted with <code>method = "node_quantile"</code> and <code>target = "anchor"</code>; for others we recommend a refit on all batches. For longitudinal studies we also recommend:</p>
+<p>For longitudinal studies we also recommend:</p>
 <ol type="1">
-<li>Use one bridge lot. Drift in the bridge material reads as batch effect, and appears as a change over time in every study sample (chapter 8).</li>
+<li>Use one bridge lot. Drift in the bridge material reads as batch effect, and appears as a change over time in every study sample (chapter 7).</li>
 <li>Spread each subject’s visits over batches, and keep a batch term downstream, because a correction lowers between-batch noise but does not remove it.</li>
 <li>Refit on all batches for the final analysis if earlier corrections may change.</li>
 </ol></section><section id="faq" class="level2"><h2 class="anchored" data-anchor-id="faq">6.4 FAQ</h2>
 <p><strong>Can I change a setting of a saved model?</strong> No, it fails the digest check. Fit a new model.</p>
 <p><strong>Does <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code> use the bridge cells of a known batch again?</strong> No.&nbsp;It uses the frozen effect.</p>
 <p><strong>What does a new batch without a shared donor get?</strong> It keeps its original values, with the reason <code>no_bridging_reference</code>.</p>
-<p><strong>Next:</strong> chapter 7 maps the batches to a goal distribution instead of one anchor batch.</p>
+<p><strong>Next:</strong> chapter 7 compares bridgenorm with CytoNorm and cyCombine on simulated and real data.</p>
 
 
 </section></section></main><!-- /main --><script id="quarto-html-after-body" type="application/javascript">

@@ -106,32 +106,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     "search-submit-button-title": "Submit",
     "search-label": "Search"
   }
-}</script><script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script><script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script><script type="text/javascript">
-const typesetMath = (el) => {
-  if (window.MathJax) {
-    // MathJax Typeset
-    window.MathJax.typeset([el]);
-  } else if (window.katex) {
-    // KaTeX Render
-    var mathElements = el.getElementsByClassName("math");
-    var macros = [];
-    for (var i = 0; i < mathElements.length; i++) {
-      var texText = mathElements[i].firstChild;
-      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
-        window.katex.render(texText.data, mathElements[i], {
-          displayMode: mathElements[i].classList.contains('display'),
-          throwOnError: false,
-          macros: macros,
-          fleqn: false
-        });
-      }
-    }
-  }
-}
-window.Quarto = {
-  typesetMath
-};
-</script>
+}</script>
 </head>
 <body class="nav-sidebar floating nav-fixed fullcontent quarto-light"><script id="quarto-html-before-body" type="application/javascript">
     const toggleBodyColorMode = (bsSheetEl) => {
@@ -348,16 +323,12 @@ window.Quarto = {
  <span class="dropdown-text">6 Frozen models and late batches</span></a>
   </li>  
         <li>
-    <a class="dropdown-item" href="../vignettes/goal-distribution.html">
- <span class="dropdown-text">7 Mapping to a goal distribution</span></a>
-  </li>  
-        <li>
     <a class="dropdown-item" href="../vignettes/compare.html">
- <span class="dropdown-text">8 Comparison with CytoNorm and cyCombine</span></a>
+ <span class="dropdown-text">7 Comparison with CytoNorm and cyCombine</span></a>
   </li>  
         <li>
     <a class="dropdown-item" href="../vignettes/session.html">
- <span class="dropdown-text">9 Session information and references</span></a>
+ <span class="dropdown-text">8 Session information and references</span></a>
   </li>  
     </ul>
 </li>
@@ -447,20 +418,14 @@ window.Quarto = {
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../vignettes/goal-distribution.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">7 Mapping to a goal distribution</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
   <a href="../vignettes/compare.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">8 Comparison with CytoNorm and cyCombine</span></a>
+ <span class="menu-text">7 Comparison with CytoNorm and cyCombine</span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../vignettes/session.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">9 Session information and references</span></a>
+ <span class="menu-text">8 Session information and references</span></a>
   </div>
 </li>
       </ul>
@@ -622,10 +587,7 @@ window.Quarto = {
   fallback = "global",
   quantile_probs = seq(0.025, 0.975, length.out = 21),
   shrink_k = 1000,
-  shrink_target = "value",
-  meta_clusters = NULL,
-  shift_shrink_k = NULL,
-  table_min_cells = NULL
+  shrink_target = "value"
 )
 </code></pre>
 </section><section id="arguments" class="level3"><h3 class="anchored" data-anchor-id="arguments">Arguments</h3>
@@ -694,41 +656,10 @@ Pseudo-count of cells for shrinkage toward the batch-wide map, at least 0. Defau
 What each node’s offset curve is shrunk toward. <code>“value”</code> (default) evaluates the batch-wide map at the node’s own target quantiles, so an intensity-dependent effect shared by all nodes is not shrunk toward a wrong curve. <code>“quantile”</code> adds the batch-wide offset at the same probability, which matches the node’s offset only under a pure location shift.
 </td>
 </tr>
-<tr>
-<td style="white-space: collapse; font-family: monospace; vertical-align: top">
-<code id="meta_clusters">meta_clusters</code>
-</td>
-<td>
-Experimental. <code>NULL</code> (default) fits per SOM node. A whole number from 2 up to the number of nodes groups the nodes into that many metaclusters and fits the node shifts and quantile tables per metacluster. See the section Experimental options.
-</td>
-</tr>
-<tr>
-<td style="white-space: collapse; font-family: monospace; vertical-align: top">
-<code id="shift_shrink_k">shift_shrink_k</code>
-</td>
-<td>
-Experimental. <code>NULL</code> (default) leaves the node shifts as fitted. A number above 0 pulls each (batch, node, marker) shift toward the batch’s global shift for that marker. See the section Experimental options.
-</td>
-</tr>
-<tr>
-<td style="white-space: collapse; font-family: monospace; vertical-align: top">
-<code id="table_min_cells">table_min_cells</code>
-</td>
-<td>
-Experimental. <code>NULL</code> (default) uses <code>min_cells</code> for the quantile tables. A whole number of at least 1 sets a separate gate for the tables only. See the section Experimental options.
-</td>
-</tr>
 </tbody></table></section><section id="value" class="level3"><h3 class="anchored" data-anchor-id="value">Value</h3>
 <p>A list of class <code>bn_control</code> with one element per argument.</p>
-</section><section id="experimental-options" class="level3"><h3 class="anchored" data-anchor-id="experimental-options">Experimental options</h3>
-<p><code>meta_clusters</code>, <code>shift_shrink_k</code> and <code>table_min_cells</code> are experimental until they are validated on public data. They are off by default, and a fit without them gives the same result as before they existed. A model fitted with any of them has a newer schema tag, so an older bridgenorm refuses to read it.</p>
-<p><strong><code>meta_clusters</code>.</strong> After the SOM is trained, average-linkage hierarchical clustering of the node codebook vectors (Euclidean distance, on the standardised cluster markers) cuts the nodes into <code>meta_clusters</code> groups, labelled <code>MC1</code>, <code>MC2</code> and so on. Cells are still assigned to their nearest node, and a cell then takes its node’s metacluster. Both passes fit the node shifts and the quantile tables per metacluster, with the same <code>min_cells</code>, <code>shrink_k</code> and <code>fallback</code> rules as for nodes. The <code>node</code> column of <code>actions</code> and the names of the quantile tables hold metacluster labels. <code>bn_apply</code> and <code>bn_extend</code> use the stored labels. FlowSOM groups SOM nodes into metaclusters (Van Gassen et al.&nbsp;2015, <a href="https://doi.org/10.1002/cyto.a.22625">doi:10.1002/cyto.a.22625</a>), and CytoNorm fits one correction per metacluster (Van Gassen et al.&nbsp;2020, <a href="https://doi.org/10.1002/cyto.a.23904">doi:10.1002/cyto.a.23904</a>). FlowSOM uses consensus clustering on resampled data; this option runs one plain hierarchical clustering, so it is not the same grouping.</p>
-<p><strong><code>shift_shrink_k</code>.</strong> A node shift rests on the reference cells in that node and can be noisy for small nodes. With <code>shift_shrink_k = k</code>, the shift becomes <span class="math inline">\(g + w (s - g)\)</span>, where <span class="math inline">\(s\)</span> is the node shift, <span class="math inline">\(g\)</span> is the batch’s global shift for the marker and <span class="math inline">\(w = n / (n + k)\)</span>, with <span class="math inline">\(n\)</span> the batch’s reference cells in the node. This is the partial pooling weight of a normal-means model (Efron and Morris 1973, <a href="https://doi.org/10.1080/01621459.1973.10481350">doi:10.1080/01621459.1973.10481350</a>) with <code>k</code> fixed, not estimated. It acts in both passes. A shift that has no global shift to pull toward stays as fitted, and <code>se_donor</code> stays the unshrunk standard error. The option needs one population, so it refuses a fit with a population column that has more than one label. It acts at fit time: node shifts that <code>bn_apply</code> estimates later for a batch the model has not seen are not shrunk, while <code>bn_extend</code> still shrinks the new quantile tables with <code>shrink_k</code>.</p>
-<p><strong><code>min_cells</code> and <code>table_min_cells</code>.</strong> <code>min_cells</code> gates the reference aliquot summaries behind every shift, the bridged-batch rule and the donor rule that decides which batches get quantile tables. By default it also gates the (batch, node) quantile tables. <code>table_min_cells</code> replaces the table gate only: a table needs at least that many pooled reference cells in the (batch, node), and <code>min_cells</code> keeps its other jobs. A lower <code>min_cells</code> lets small aliquots and small nodes contribute shifts, and <code>table_min_cells</code> keeps the tables, which need more cells, to a stricter gate. <code>bn_control(min_cells = 15, table_min_cells = 50, shift_shrink_k = 100)</code> combines the three as one setting; the values come from one tuning round on simulated data, not from public data.</p>
 </section><section id="references" class="level3"><h3 class="anchored" data-anchor-id="references">References</h3>
-<p>Van Gassen S et al.&nbsp;2015. FlowSOM: using self-organizing maps for visualization and interpretation of cytometry data. Cytometry A 87:636-645. <a href="https://doi.org/10.1002/cyto.a.22625">doi:10.1002/cyto.a.22625</a></p>
 <p>Van Gassen S et al.&nbsp;2020. CytoNorm: a normalization algorithm for cytometry data. Cytometry A 97:268-278. <a href="https://doi.org/10.1002/cyto.a.23904">doi:10.1002/cyto.a.23904</a></p>
-<p>Efron B, Morris C. 1973. Stein’s estimation rule and its competitors: an empirical Bayes approach. J Am Stat Assoc 68:117-130.</p>
 </section><section id="see-also" class="level3"><h3 class="anchored" data-anchor-id="see-also">See Also</h3>
 <p><code>bn_columns</code> for the other setup step, <code>bn_check</code>, <code>bn_fit</code>, <code>bn_explore</code>.</p>
 </section><section id="examples" class="level3"><h3 class="anchored" data-anchor-id="examples">Examples</h3>
@@ -762,78 +693,6 @@ $shrink_k
 
 $shrink_target
 [1] "value"
-
-attr(,"class")
-[1] "bn_control"</code></pre>
-</div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="co"># Experimental options, off by default.</span></span>
-<span><span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_control.html">bn_control</a></span><span class="op">(</span>meta_clusters <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>$min_cells
-[1] 50
-
-$unbridged
-[1] "abstain"
-
-$train_cells
-[1] 500
-
-$rlen
-[1] 100
-
-$fallback
-[1] "global"
-
-$quantile_probs
- [1] 0.0250 0.0725 0.1200 0.1675 0.2150 0.2625 0.3100 0.3575 0.4050 0.4525
-[11] 0.5000 0.5475 0.5950 0.6425 0.6900 0.7375 0.7850 0.8325 0.8800 0.9275
-[21] 0.9750
-
-$shrink_k
-[1] 1000
-
-$shrink_target
-[1] "value"
-
-$meta_clusters
-[1] 10
-
-attr(,"class")
-[1] "bn_control"</code></pre>
-</div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_control.html">bn_control</a></span><span class="op">(</span>min_cells <span class="op">=</span> <span class="fl">15</span>, table_min_cells <span class="op">=</span> <span class="fl">50</span>, shift_shrink_k <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>$min_cells
-[1] 15
-
-$unbridged
-[1] "abstain"
-
-$train_cells
-[1] 500
-
-$rlen
-[1] 100
-
-$fallback
-[1] "global"
-
-$quantile_probs
- [1] 0.0250 0.0725 0.1200 0.1675 0.2150 0.2625 0.3100 0.3575 0.4050 0.4525
-[11] 0.5000 0.5475 0.5950 0.6425 0.6900 0.7375 0.7850 0.8325 0.8800 0.9275
-[21] 0.9750
-
-$shrink_k
-[1] 1000
-
-$shrink_target
-[1] "value"
-
-$shift_shrink_k
-[1] 100
-
-$table_min_cells
-[1] 50
 
 attr(,"class")
 [1] "bn_control"</code></pre>

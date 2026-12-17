@@ -298,16 +298,12 @@ ul.task-list li input[type="checkbox"] {
  <span class="dropdown-text">6 Frozen models and late batches</span></a>
   </li>  
         <li>
-    <a class="dropdown-item" href="./vignettes/goal-distribution.html">
- <span class="dropdown-text">7 Mapping to a goal distribution</span></a>
-  </li>  
-        <li>
     <a class="dropdown-item" href="./vignettes/compare.html">
- <span class="dropdown-text">8 Comparison with CytoNorm and cyCombine</span></a>
+ <span class="dropdown-text">7 Comparison with CytoNorm and cyCombine</span></a>
   </li>  
         <li>
     <a class="dropdown-item" href="./vignettes/session.html">
- <span class="dropdown-text">9 Session information and references</span></a>
+ <span class="dropdown-text">8 Session information and references</span></a>
   </li>  
     </ul>
   </li>
@@ -403,20 +399,14 @@ ul.task-list li input[type="checkbox"] {
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="./vignettes/goal-distribution.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">7 Mapping to a goal distribution</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
   <a href="./vignettes/compare.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">8 Comparison with CytoNorm and cyCombine</span></a>
+ <span class="menu-text">7 Comparison with CytoNorm and cyCombine</span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./vignettes/session.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">9 Session information and references</span></a>
+ <span class="menu-text">8 Session information and references</span></a>
   </div>
 </li>
       </ul>
@@ -573,6 +563,14 @@ ul.task-list li input[type="checkbox"] {
 
 
 
+<section id="bridgenorm-2.0.0" class="level1">
+<h1>bridgenorm 2.0.0</h1>
+<ul>
+<li><p><code>bn_apply()</code> now adapts the frozen bridge correction to study samples automatically in two covariate-protected steps per population and marker: (1) estimates a study sensitivity <code>lambda</code> from between-batch drift (<code>d_batch</code>, using sample-by-node means and leave-one-batch-out jackknife standard errors) and rescales the correction on study cells (<code>raw - lambda * (raw - corrected)</code>), and (2) estimates any remaining per-batch shift <code>gamma</code> in node-centered study sample means (controlling for <code>covariates</code> and repeated <code>donor</code>s), shrinks it toward 0 by Empirical Bayes using sample-level standard errors, and subtracts it from study cells only. Bridge cells keep their exact frozen bridge correction.</p></li>
+<li><p><code>bn_apply()</code> falls back to pure bridge correction (<code>lambda_used = 1</code>, <code>gamma_used = 0</code>) when fewer than <code>min_batches</code> (default 3) batches have study rows, when <code>d_batch</code> has insufficient residual variation (<code>min_d_ratio</code>, default 0.05), when the leave-one-batch-out jackknife SE exceeds <code>max_se</code> (default 0.25), or when <code>batch</code> is aliased with <code>covariates</code> or <code>donor</code>. Also works on study-only tables that omit the reference column.</p></li>
+<li><p><strong>Breaking simplifications:</strong> Removed <code>bn_transfer()</code> as a separate step (now built into <code>bn_apply()</code>), removed <code>method = "paired"</code>, <code>target = "virtual"</code>, and <code>goal_batches</code> from <code>bn_fit()</code> (<code>cluster_markers</code>, <code>grid</code>, and <code>seed</code> are now required arguments), and removed the unvalidated experimental <code>bn_control()</code> options (<code>meta_clusters</code>, <code>shift_shrink_k</code>, <code>table_min_cells</code>).</p></li>
+</ul>
+</section>
 <section id="bridgenorm-1.1.0" class="level1">
 <h1>bridgenorm 1.1.0</h1>
 <p>Corrected values are bitwise identical to 1.0.3 on the stored default-fit test.</p>

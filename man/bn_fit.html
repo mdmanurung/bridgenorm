@@ -348,16 +348,12 @@ window.Quarto = {
  <span class="dropdown-text">6 Frozen models and late batches</span></a>
   </li>  
         <li>
-    <a class="dropdown-item" href="../vignettes/goal-distribution.html">
- <span class="dropdown-text">7 Mapping to a goal distribution</span></a>
-  </li>  
-        <li>
     <a class="dropdown-item" href="../vignettes/compare.html">
- <span class="dropdown-text">8 Comparison with CytoNorm and cyCombine</span></a>
+ <span class="dropdown-text">7 Comparison with CytoNorm and cyCombine</span></a>
   </li>  
         <li>
     <a class="dropdown-item" href="../vignettes/session.html">
- <span class="dropdown-text">9 Session information and references</span></a>
+ <span class="dropdown-text">8 Session information and references</span></a>
   </li>  
     </ul>
 </li>
@@ -447,20 +443,14 @@ window.Quarto = {
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../vignettes/goal-distribution.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">7 Mapping to a goal distribution</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
   <a href="../vignettes/compare.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">8 Comparison with CytoNorm and cyCombine</span></a>
+ <span class="menu-text">7 Comparison with CytoNorm and cyCombine</span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../vignettes/session.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">9 Session information and references</span></a>
+ <span class="menu-text">8 Session information and references</span></a>
   </div>
 </li>
       </ul>
@@ -619,12 +609,9 @@ window.Quarto = {
   markers,
   anchor,
   transform,
-  method = "node_quantile",
-  cluster_markers = NULL,
-  grid = NULL,
-  seed = NULL,
-  target = "anchor",
-  goal_batches = NULL,
+  cluster_markers,
+  grid,
+  seed,
   columns = bn_columns(),
   control = bn_control(),
   ...
@@ -666,18 +653,10 @@ The batch that sets the target scale and the bridges. Its own batch effect stays
 </tr>
 <tr>
 <td style="white-space: collapse; font-family: monospace; vertical-align: top">
-<code id="method">method</code>
-</td>
-<td>
-<code>“node_quantile”</code> (default) or <code>“paired”</code>; see Details.
-</td>
-</tr>
-<tr>
-<td style="white-space: collapse; font-family: monospace; vertical-align: top">
 <code id="cluster_markers">cluster_markers</code>
 </td>
 <td>
-Markers that define cell states on the SOM. Each must be one of <code>markers</code>, so the map sees shifted values. Required for <code>“node_quantile”</code>, with no default.
+Markers that define cell states on the SOM. Each must be one of <code>markers</code>, so the map sees shifted values. Required, with no default.
 </td>
 </tr>
 <tr>
@@ -685,7 +664,7 @@ Markers that define cell states on the SOM. Each must be one of <code>markers</c
 <code id="grid">grid</code>
 </td>
 <td>
-SOM size as <code>c(xdim, ydim)</code>. Required for <code>“node_quantile”</code>, with no default.
+SOM size as <code>c(xdim, ydim)</code>. Required, with no default.
 </td>
 </tr>
 <tr>
@@ -693,23 +672,7 @@ SOM size as <code>c(xdim, ydim)</code>. Required for <code>“node_quantile”</
 <code id="seed">seed</code>
 </td>
 <td>
-Whole number that seeds the training-cell draw and the SOM. Required for <code>“node_quantile”</code>, with no default.
-</td>
-</tr>
-<tr>
-<td style="white-space: collapse; font-family: monospace; vertical-align: top">
-<code id="target">target</code>
-</td>
-<td>
-<code>“anchor”</code> (default) or <code>“virtual”</code>; see Details. The anchor still sets the bridges and the map. <code>“virtual”</code> does not combine with <code>shrink_k = “eb”</code>.
-</td>
-</tr>
-<tr>
-<td style="white-space: collapse; font-family: monospace; vertical-align: top">
-<code id="goal_batches">goal_batches</code>
-</td>
-<td>
-<code>NULL</code> (default), or with <code>target = “virtual”</code> two or more batches whose equal-weight mean is the goal. A goal batch that is unbridged or whose reference donors differ from the anchor’s is dropped.
+Whole number that seeds the training-cell draw and the SOM. Required, with no default.
 </td>
 </tr>
 <tr>
@@ -733,11 +696,11 @@ Tuning settings from <code>bn_control</code>.
 <code id="...">…</code>
 </td>
 <td>
-Not used. It catches the old <code>*_col</code> arguments and stops with a hint.
+Not used. It catches removed or old arguments (such as <code>*_col</code>, <code>method</code>, <code>target</code>, <code>goal_batches</code>) and stops with a hint.
 </td>
 </tr>
 </tbody></table></section><section id="details" class="level3"><h3 class="anchored" data-anchor-id="details">Details</h3>
-<p><strong><code>method = “node_quantile”</code></strong> (default). A batch effect can change the shape of a marker’s distribution within a cell state, not only its location. The fit uses reference cells only and works in four steps.</p>
+<p>A batch effect can change the shape of a marker’s distribution within a cell state, not only its location. The fit uses reference cells only and works in four steps:</p>
 <ol>
 <li>
 <p>Pass 1 assigns cells to the nodes of a self-organising map (SOM) trained on <code>cluster_markers</code>. It fits a paired shift per batch and node and applies it to the reference cells.</p>
@@ -753,45 +716,10 @@ Not used. It catches the old <code>*_col</code> arguments and stops with a hint.
 </li>
 </ol>
 <p>At apply time, pass 1 is applied and each cell goes to its nearest pass-2 node. If the cell’s batch and the anchor both have quantiles there, each marker value is mapped by linear interpolation from the batch’s quantiles to the anchor’s. Beyond the outer quantiles it moves by the difference of the outer quantiles. Other cells take the pass-2 node shift. A batch whose reference donors differ from the anchor’s has no quantiles, because pooled distributions of different donors differ by biology. It takes the node shift if it is bridged and stays raw if not.</p>
-<p><strong><code>method = “paired”</code></strong> is the baseline every bridgenorm model should beat. For each batch, population and marker, the effect is the mean over the references shared with the anchor of the reference’s summary in the batch minus its summary in the anchor. A reference summary is the equal-weight mean of its aliquot means, and nothing is shrunk. <code>se_donor</code> is the SD of the paired differences over references divided by the square root of their number. This method fits no map, so leave out <code>cluster_markers</code>, <code>grid</code> and <code>seed</code>, and leave the node-only settings of <code>bn_control</code> at their defaults.</p>
 <p><strong>Bridged batch.</strong> A batch is bridged when one of its reference samples with at least <code>min_cells</code> cells has a reference id that the anchor batch also measures. <code>bn_check</code> applies the same rule without <code>min_cells</code>. A bridged batch whose donors are not exactly the anchor’s gets node shifts only, and <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_fit.html">bn_fit()</a></code> warns which batch.</p>
-<p><strong>Targets.</strong> <code>target = “anchor”</code> maps every batch onto the anchor. <code>target = “virtual”</code> maps every batch, the anchor included, onto a virtual reference: per reference summary and per SOM node, the equal-weight mean over batches. <code>goal_batches</code> restricts that mean to chosen batches, as the goal distribution of CytoNorm does.</p>
-<p>Run <code>bn_check</code> before the fit. After it, <code>bn_evaluate</code> scores the correction and <code>bn_explore</code> lets you try settings on a subsample.</p>
+<p>Run <code>bn_check</code> before the fit. After it, <code>bn_apply</code> applies the bridge model and adapts it to study samples, <code>bn_evaluate</code> scores the correction and <code>bn_explore</code> lets you try settings on a subsample.</p>
 </section><section id="value" class="level3"><h3 class="anchored" data-anchor-id="value">Value</h3>
-<p>A frozen model of class <code>bn_node_quantile_model</code>, or with <code>method = “paired”</code> of class <code>bn_paired_model</code>. Both also have class <code>bn_model</code>. Parts both share:</p>
-<dl>
-<dt>
-<code>columns</code>
-</dt>
-<dd>
-The column names. <code>bn_apply</code> reuses them.
-</dd>
-<dt>
-<code>refit</code>
-</dt>
-<dd>
-The arguments of the fit. <code>bn_evaluate</code> reuses them for a holdout refit.
-</dd>
-<dt>
-<code>settings</code>, <code>markers</code>, <code>transform</code>, <code>anchor</code>
-</dt>
-<dd>
-What the fit used.
-</dd>
-<dt>
-<code>software</code>, <code>created</code>
-</dt>
-<dd>
-Package versions and time of the fit.
-</dd>
-<dt>
-<code>parent_digest</code>, <code>digest</code>
-</dt>
-<dd>
-The digest of the model this one extends (<code>NA</code> for a new fit) and its own digest.
-</dd>
-</dl>
-<p>A node-quantile model also holds <code>pass1</code>, <code>pass2</code>, <code>quantiles</code> and <code>target_curve</code>. A paired model holds <code>bridges</code>, <code>effects</code>, <code>targets</code> and <code>excluded</code>. Save a model with <code><a href="https://rdrr.io/r/base/readRDS.html">saveRDS()</a></code>.</p>
+<p>A frozen model of class <code>bn_node_quantile_model</code> and <code>bn_model</code> with <code>columns</code>, <code>refit</code>, <code>settings</code>, <code>markers</code>, <code>transform</code>, <code>anchor</code>, <code>pass1</code>, <code>pass2</code>, <code>quantiles</code>, <code>target_curve</code>, <code>software</code>, <code>created</code>, <code>parent_digest</code> and <code>digest</code>. Save a model with <code><a href="https://rdrr.io/r/base/readRDS.html">saveRDS()</a></code>.</p>
 </section><section id="references" class="level3"><h3 class="anchored" data-anchor-id="references">References</h3>
 <p>Chernozhukov V, Fernandez-Val I, Galichon A. 2010. Quantile and probability curves without crossing. Econometrica 78:1093-1125.</p>
 <p>Van Gassen S et al.&nbsp;2020. CytoNorm: a normalization algorithm for cytometry data. Cytometry A. <a href="https://doi.org/10.1002/cyto.a.23904">doi:10.1002/cyto.a.23904</a></p>
@@ -830,7 +758,7 @@ The digest of the model this one extends (<code>NA</code> for a new fit) and its
 <span><span class="op">)</span></span>
 <span><span class="va">model</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>&lt;bn_node_quantile_model&gt; | anchor: b1 | nodes per pass: 2 | quantile tables: 4 | digest: 83247e54a294c82d026a9a6d19703b7b 
+<pre><code>&lt;bn_node_quantile_model&gt; | anchor: b1 | nodes per pass: 2 | quantile tables: 4 | digest: df13b98401517081954b514bc2459a08 
 Transform of the fitted data: asinh (cofactor 5) </code></pre>
 </div>
 </div>

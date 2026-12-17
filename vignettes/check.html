@@ -323,16 +323,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
  <span class="dropdown-text">6 Frozen models and late batches</span></a>
   </li>  
         <li>
-    <a class="dropdown-item" href="../vignettes/goal-distribution.html">
- <span class="dropdown-text">7 Mapping to a goal distribution</span></a>
-  </li>  
-        <li>
     <a class="dropdown-item" href="../vignettes/compare.html">
- <span class="dropdown-text">8 Comparison with CytoNorm and cyCombine</span></a>
+ <span class="dropdown-text">7 Comparison with CytoNorm and cyCombine</span></a>
   </li>  
         <li>
     <a class="dropdown-item" href="../vignettes/session.html">
- <span class="dropdown-text">9 Session information and references</span></a>
+ <span class="dropdown-text">8 Session information and references</span></a>
   </li>  
     </ul>
 </li>
@@ -422,20 +418,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../vignettes/goal-distribution.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">7 Mapping to a goal distribution</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
   <a href="../vignettes/compare.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">8 Comparison with CytoNorm and cyCombine</span></a>
+ <span class="menu-text">7 Comparison with CytoNorm and cyCombine</span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../vignettes/session.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">9 Session information and references</span></a>
+ <span class="menu-text">8 Session information and references</span></a>
   </div>
 </li>
       </ul>
@@ -686,7 +676,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <p>In Figure 3.1, b3 has no tile in the anchor’s donor row, so it is not bridged. No setting can repair this afterwards.</p>
 </section><section id="cells" class="level3"><h3 class="anchored" data-anchor-id="cells">3.2.3 Cells</h3>
-<p><code>chk$cells</code> has one row per reference sample. The column <code>meets_min_cells</code> says whether the sample reaches <code>min_cells</code> (50 by default, set in <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_control.html">bn_control()</a></code>). <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_fit.html">bn_fit()</a></code> leaves smaller samples out, so a batch shown as <code>bridged</code> here can be unbridged in the fit. The column <code>bridged_after_min_cells</code> of <code>chk$bridges</code> shows what the fit keeps (section 3.3). Plan for at least 2,500 bridge cells per fit aliquot; this minimum comes from one simulation (section 8.9).</p>
+<p><code>chk$cells</code> has one row per reference sample. The column <code>meets_min_cells</code> says whether the sample reaches <code>min_cells</code> (50 by default, set in <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_control.html">bn_control()</a></code>). <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_fit.html">bn_fit()</a></code> leaves smaller samples out, so a batch shown as <code>bridged</code> here can be unbridged in the fit. The column <code>bridged_after_min_cells</code> of <code>chk$bridges</code> shows what the fit keeps (section 3.3). Plan for at least 2,500 bridge cells per fit aliquot; this minimum comes from one simulation (section 7.9).</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">chk</span><span class="op">$</span><span class="va">cells</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="op">!</span><span class="va">meets_min_cells</span><span class="op">)</span></span>
@@ -746,7 +736,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <li>Its scale suits your downstream gates, because every corrected value ends up on it.</li>
 <li>It comes from a typical run. Do not anchor on a batch that had an instrument fault or failed your quality control.</li>
 </ul>
-<p>The anchor’s own batch effect stays in the data: every batch is mapped onto it. In one simulation (section 8.9), an anchor with its own batch effect changed the held-out EMD little. The error in the simulated biological effect was higher on average than with a clean anchor, with wide spread between seeds. On real data the true batch effect is unknown. A small <code>loo_z</code> only says that a batch sits close to the others, and with fewer than four batches it says little. We have not tested whether choosing the anchor by <code>loo_z</code> lowers the error.</p>
+<p>The anchor’s own batch effect stays in the data: every batch is mapped onto it. In one simulation (section 7.9), an anchor with its own batch effect changed the held-out EMD little. The error in the simulated biological effect was higher on average than with a clean anchor, with wide spread between seeds. On real data the true batch effect is unknown. A small <code>loo_z</code> only says that a batch sits close to the others, and with fewer than four batches it says little. We have not tested whether choosing the anchor by <code>loo_z</code> lowers the error.</p>
 <p>Here b1 is a sensible anchor: b2 and b4 share its donor, and its two wells hold 200 cells each. No candidate helps b3, because donor2 is measured in b3 only. The choice is yours.</p>
 </section></section><section id="take-a-detour-faulty-bridges" class="level2"><h2 class="anchored" data-anchor-id="take-a-detour-faulty-bridges">3.3 Take a detour: faulty bridges</h2>
 <p>We look at two faults on small synthetic data sets with three batches and two cell states. In the first, the only bridge well of b2 has 30 cells. In the second, both wells of b3 hold another donor. Every other well has 150 cells.</p>
@@ -866,7 +856,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span><span class="co">#&gt; 5 b3        1 unbridged_at_fit     4</span></span>
 <span><span class="co">#&gt; 6 b3        2 unbridged_at_fit     4</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>b3 gets the same reason, <code>unbridged_at_fit</code>, and b2 is corrected. If you can, add a well of the anchor’s donor to such a batch. Methods that learn from study samples can correct a batch without a bridge, but may remove biology (chapter 8).</p>
+<p>b3 gets the same reason, <code>unbridged_at_fit</code>, and b2 is corrected. If you can, add a well of the anchor’s donor to such a batch. Methods that learn from study samples can correct a batch without a bridge, but may remove biology (chapter 7).</p>
 <blockquote class="blockquote">
 <p><strong>Note:</strong> By default, a fit leaves an unbridged batch raw and flags it. With <code>bn_control(unbridged = "stop")</code> it refuses to run, which suits a pipeline that must not continue silently.</p>
 </blockquote>

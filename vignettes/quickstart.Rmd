@@ -30,7 +30,7 @@ suppressPackageStartupMessages({
 | 0 | `bn_columns()` | Which columns hold the sample, batch, reference and aliquot? | 2 |
 | 1 | `bn_check()` | Can the design support a correction, and which batch is the anchor? | 3 |
 | 2 | `bn_fit()` | What is the correction? Returns a frozen model. | 4 |
-| 3 | `bn_apply()` | What are the corrected cells? | 4 |
+| 3 | `bn_apply()` | What are the corrected cells (frozen bridge maps + EB study alignment)? | 4 |
 | 4 | `bn_evaluate()` | Did it work, also on a bridge the fit never saw? | 5 |
 | 5 | `bn_extend()` | How do I add a batch that arrives later? | 6 |
 | 6 | `bn_explore()` | Which settings suit my data? A Shiny app on a subsample. | 4 |
@@ -65,7 +65,7 @@ cells |>
 Three rules decide whether a batch can be corrected:
 
 - Every batch needs a bridge sample from the same donor as the anchor, with at least 50 cells per aliquot (`min_cells`). A batch without one stays raw.
-- Study samples carry `NA` in `reference_id`. They are corrected but never enter the fit.
+- Study samples carry `NA` in `reference_id`. They never enter `bn_fit()`, and when 3 or more study batches are present, `bn_apply()` adapts study cells with covariate-protected Empirical Bayes study alignment.
 - Marker values must be on a transformed scale. `bn_fit()` warns if more than 1% of the cells of a marker lie above 100.
 
 The functions stop with a clear message when the table breaks a rule. Here are the messages that you will meet most often.
@@ -155,7 +155,7 @@ res <- bn_apply(model, cells)
 head(res$x, 3)
 ```
 
-`res$x` has the rows, order and columns of the input, with corrected marker values. `res$actions` records, for every pass, batch, node and marker, what was done and why:
+`res$x` has the rows, order and columns of the input, with corrected marker values. When your data have at least `min_batches` (default 3) study batches, pass biological columns that can vary with batch as `covariates` (and repeated study donors as `donor`) so `bn_apply()` protects them during Empirical Bayes study alignment (`res$lambda` and `res$residual`). With 2 batches here, it automatically falls back to pure bridge correction (`lambda_used = 1`, `gamma_used = 0`). `res$actions` records, for every pass, batch, node and marker, what was done and why in the bridge step:
 
 ```{r actions}
 res$actions |>
@@ -216,9 +216,10 @@ The app refits on up to 5,000 cells per sample, shows the plots and prints the `
 | a batch has few bridge cells per node | raise `shrink_k` (default 1000) or use a smaller `grid` | 4 |
 | scores look good but you tuned on the same bridges | score on a held-out donor | 5 |
 | a batch arrives after the fit | `bn_extend()`, not a refit | 6 |
-| you wonder whether to scale or centre markers first | do not; scaling gave no gain on two real data sets (section 8.12) | 4 |
+| study samples retain a batch effect across 3+ batches | pass `covariates` / `donor` to `bn_apply()` for EB study alignment | 4 |
+| you wonder whether to scale or centre markers first | do not; scaling gave no gain on two real data sets (section 7.12) | 4 |
 | you want a final model and a score | score by holding out one bridge well at a time, then fit once on all wells | 5 |
 
 # Limits
 
-bridgenorm needs bridge samples, and it was tested on spectral and conventional flow cytometry only. In simulations with a known truth, CytoNorm reaches a lower held-out bridge EMD. Chapter 8 shows the comparison and its limits.
+bridgenorm needs bridge samples, and it was tested on spectral and conventional flow cytometry only. In simulations with a known truth, CytoNorm reaches a lower held-out bridge EMD. Chapter 7 shows the comparison and its limits.

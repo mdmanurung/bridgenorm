@@ -1,12 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 425" width="980" height="425" font-family="Helvetica, Arial, sans-serif" font-size="12">
-  <title>The four scores of bn_evaluate()</title>
-  <desc>A: a bridge donor is held out, the model is refitted without it, the donor is corrected as study cells and scored with the bridge EMD summary M1. B: the EMD reduction compares the EMD of every batch pair and marker before and after correction. C: the MAD score is the median absolute change in the spread of a marker per batch, which shows information loss. D: variance shares split the variance of study-sample features into batch, covariates and the rest, before and after correction.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 515" width="980" height="515" font-family="Helvetica, Arial, sans-serif" font-size="12">
+  <title>The scores of bn_evaluate()</title>
+  <desc>A: a bridge donor is held out, the model is refitted without it, the donor is corrected as study cells and scored with the bridge EMD summary M1. B: the EMD reduction compares the EMD of every batch pair and marker before and after correction. C: the MAD score is the median absolute change in the spread of a marker per batch, which shows information loss. D: variance shares split the variance of study-sample features into batch, covariates and the rest, before and after correction. E: study-cell spread_ratio, shift and study_coverage check that study cells were neither squashed nor ignored.</desc>
   <defs>
     <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="#444"/>
     </marker>
   </defs>
-  <rect width="980" height="425" fill="#ffffff"/>
+  <rect width="980" height="515" fill="#ffffff"/>
 
   <!-- Panel A: hold out a bridge donor -->
   <rect x="10" y="10" width="234" height="352" rx="10" fill="#fafafa" stroke="#ccc"/>
@@ -108,6 +108,15 @@
   <text x="751" y="310" fill="#555" font-size="11">covariate shares. Bars are</text>
   <text x="751" y="324" fill="#555" font-size="11">illustrative.</text>
 
-  <text x="490" y="390" text-anchor="middle" fill="#444" font-size="11.5">The held-out bridge EMD (A) is the primary metric. B and C follow cyCombine and use all cells; D uses study samples only.</text>
-  <text x="490" y="409" text-anchor="middle" fill="#444" font-size="11.5">No score has a threshold, so read each against the uncorrected arm and inspect the plots.</text>
+  <!-- Panel E: study-cell spread, shift and coverage -->
+  <rect x="10" y="374" width="960" height="92" rx="10" fill="#fafafa" stroke="#ccc"/>
+  <text x="25" y="397" font-weight="bold" font-size="13.5" fill="#222">E  Study-cell spread, shift and coverage (ev$study, ev$study_coverage)</text>
+  <text x="25" y="419" fill="#333" font-size="11.5">spread_ratio: median over a batch's study samples of (corrected MAD / uncorrected MAD). Near 1 keeps spread; near 0 flags collapsed cells.</text>
+  <text x="25" y="441" fill="#333" font-size="11.5">shift: median (corrected median − uncorrected median) on study samples, per batch, population and marker.</text>
+  <text x="640" y="419" fill="#555" font-size="11">study_coverage: share of study cell-marker</text>
+  <text x="640" y="435" fill="#555" font-size="11">pairs that took a quantile map, a node shift</text>
+  <text x="640" y="451" fill="#555" font-size="11">or stayed raw (guards against ignored study cells).</text>
+
+  <text x="490" y="488" text-anchor="middle" fill="#444" font-size="11.5">The held-out bridge EMD (A) is the primary metric. B and C follow cyCombine and use all cells; D and E use study samples.</text>
+  <text x="490" y="505" text-anchor="middle" fill="#444" font-size="11.5">No score has a threshold, so read each against the uncorrected arm and inspect the plots.</text>
 </svg>

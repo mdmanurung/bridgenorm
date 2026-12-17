@@ -83,8 +83,12 @@ samples in two covariate-protected steps per population and marker:
     repeated \code{donor}s), shrinks it toward 0 by Empirical Bayes using
     sample-level standard errors, and subtracts it from study cells only.
 }
-Bridge cells keep their exact frozen bridge correction, so values corrected
-earlier stay the same when new batches arrive. \code{x} must be on the
+Bridge cells keep their exact frozen bridge correction, so frozen bridge
+effects stay unchanged when new batches arrive. When \code{x} has at least
+\code{min_batches} study batches, \code{lambda} and \code{gamma} are estimated
+across the study batches in \code{x}; to keep earlier study-cell values
+bitwise unchanged when late batches arrive, apply the model to the new
+batches alone or pass \code{min_batches = 99}. \code{x} must be on the
 model's scale (\code{model$transform}) and have the columns named in
 \code{model$columns}.
 }

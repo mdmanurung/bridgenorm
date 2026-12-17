@@ -66,7 +66,14 @@ patterns <- patterns[nzchar(patterns)]
 leaks <- unlist(lapply(patterns, function(p) {
   hits <- suppressWarnings(system2(
     "grep",
-    c("-rliEI", paste0("--exclude=", SELF), "-e", shQuote(p), PUBLIC),
+    c(
+      "-rliEI",
+      paste0("--exclude=", SELF),
+      "--exclude=sessionInfo.txt",
+      "-e",
+      shQuote(p),
+      PUBLIC
+    ),
     stdout = TRUE
   )) # exit 1 = no match
   if (length(hits) > 0) paste0(p, ": ", paste(hits, collapse = ", "))

@@ -27,9 +27,9 @@ website:
             file: vignettes/evaluate.Rmd
           - text: "6 Frozen models and late batches"
             file: vignettes/frozen-model.Rmd
-          - text: "8 Comparison with CytoNorm and cyCombine"
+          - text: "7 Comparison with CytoNorm and cyCombine"
             file: vignettes/compare.Rmd
-          - text: "9 Session information and references"
+          - text: "8 Session information and references"
             file: vignettes/session.Rmd
       # Reference opens bn_fit(), the main function; the sidebar groups the rest by lifecycle stage.
       - text: Reference
@@ -59,9 +59,9 @@ website:
             file: vignettes/evaluate.Rmd
           - text: "6 Frozen models and late batches"
             file: vignettes/frozen-model.Rmd
-          - text: "8 Comparison with CytoNorm and cyCombine"
+          - text: "7 Comparison with CytoNorm and cyCombine"
             file: vignettes/compare.Rmd
-          - text: "9 Session information and references"
+          - text: "8 Session information and references"
             file: vignettes/session.Rmd
       - section: "Reference: set up"
         contents:

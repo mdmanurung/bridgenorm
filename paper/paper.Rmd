@@ -393,15 +393,13 @@ At apply time a cell takes its batch and pass-2 node, and its value is mapped fr
 
 `bn_fit()` returns a frozen model. Its digest is the MD5 of a canonical form of every field except the digest and the creation time, so a refit on the same data gives the same digest (`R/model.R`, lines 38-74). `bn_apply()` and `bn_extend()` refuse a model whose digest does not match. `bn_extend()` builds quantile maps for batches measured later with the fit's settings. It stops if the rebuilt anchor tables differ from the frozen ones, and it records the parent digest (`R/extend.R`, lines 1-184). Batches already corrected keep their values.
 
-### 2.5 Experimental options
+### 2.5 Candidate options tested and removed in 2.0.0
 
-Three options are off by default and experimental in the package until public data validate them (`R/api.R`, section Experimental options).
+Three candidate options were evaluated in 1.x against the lockbox rule (`R/api.R` in 1.x): `meta_clusters = m` (average-linkage clustering of SOM codebook vectors), `shift_shrink_k = k_s` (shrinking node shifts toward the batch global shift), and `table_min_cells` (a separate cell gate for quantile tables). None met the lockbox accept rule (Section 4.5), so all three were removed in `bridgenorm` 2.0.0.
 
-- `meta_clusters = m` cuts the SOM nodes into $m$ groups by average-linkage clustering of the codebook vectors and fits shifts and tables per group (`R/nodes.R`, lines 301-307). This is one plain hierarchical clustering, not the consensus clustering that FlowSOM uses.
-- `shift_shrink_k = k_s` pulls each node shift $s$ toward the batch's global shift $g$ as $g + w(s - g)$ with $w = n/(n + k_s)$ (`R/nodes.R`, lines 323-336). It needs one population.
-- `table_min_cells` sets the cell gate of the quantile tables apart from `min_cells`, which keeps the gate of the shifts and of the donor rule.
+### 2.6 Empirical Bayes study alignment in `bn_apply()`
 
-We call these experimental because the evidence for them so far is from the simulation only.
+In `bridgenorm` 2.0.0, `bn_apply()` keeps bridge cells at their exact frozen bridge values and, when at least `min_batches` (default 3) study batches are present, adapts study-cell corrections in two covariate-protected steps per population and marker (`R/transfer.R`): (1) estimating a study sensitivity `lambda` from between-batch bridge drift (`d_batch`) with leave-one-batch-out jackknife standard errors and rescaling study-cell corrections (`raw - lambda * (raw - bridge corrected)`), and (2) estimating any remaining per-batch shift `gamma` in node-centered study sample means (controlling for `covariates` and repeated `donor`s), shrinking it toward 0 by Empirical Bayes, and subtracting it from study cells only. The committed v3 and lockbox benchmarks below evaluate the frozen bridge model; `tools/sim-transfer.R` benchmarks the 2.0.0 study-alignment step.
 
 ## 3 Benchmark design
 
@@ -716,7 +714,7 @@ What we can say for bridgenorm rests on its design and on narrower results: a fr
 - **Mass cytometry.** The smoke test has 3 plates, 2 volunteers and 1,000 cells per file. bridgenorm was not lower than uncorrected on all plates. We have no mass-cytometry validation.
 - **Timings and memory.** The three tools shared one allocation, so the seconds are not paired. They hold only for the sizes and core counts we ran. bridgenorm needs `r fmt(min(mem_ratio), 1)` to `r fmt(max(mem_ratio), 1)` times the memory of CytoNorm at 1 and 5 million cells.
 - **Simulation.** The bridgenorm author wrote the simulation to bridgenorm's design: one donor in every batch, an anchor without batch effect, and shifts and stretches within populations. Held-out bridge EMD suits methods that learn from bridge samples.
-- **cyCombine.** We score cyCombine on cells it was fitted on. Its bridge mode stopped in most runs, so we dropped it (`vignettes/compare.Rmd`, section 8.3).
+- **cyCombine.** We score cyCombine on cells it was fitted on. Its bridge mode stopped in most runs, so we dropped it (`vignettes/compare.Rmd`, section 7.3).
 - **Shrinkage.** The variant with `k = 0` has the lower simulated EMD, but it is not a candidate; the real-data evidence is not shown here.
 - **Lockbox.** Seed 524 of the 24-population calibrated scenario has NA scores for two CytoNorm arms (Section 4.5). The sensitivity study has one simulated design and 10 seeds.
 - **Tuning.** Each tool ran with one setting in the simulation. Replicates are simulation seeds, so ranges are not confidence intervals.
@@ -724,7 +722,7 @@ What we can say for bridgenorm rests on its design and on narrower results: a fr
 
 ## 7 Availability
 
-bridgenorm 1.0.0 is on GitHub at <https://github.com/mdmanurung/bridgenorm> under the MIT licence. The citation is in `inst/CITATION` and `CITATION.cff`. The archive DOI is `[PENDING: archive DOI after release]`. The guide is at <https://mdmanurung.github.io/bridgenorm/>.
+bridgenorm 2.0.0 is on GitHub at <https://github.com/mdmanurung/bridgenorm> under the MIT licence. The citation is in `inst/CITATION` and `CITATION.cff`. The archive DOI is `[PENDING: archive DOI after release]`. The guide is at <https://mdmanurung.github.io/bridgenorm/>.
 
 Simulation results are in `tools/sim-v3/` and `vignettes/compare-data/`, and this document reads only those files. The external data are at doi:10.5281/zenodo.15388817 (CC-BY-4.0). The mass-cytometry files are the CytoNorm package's `inst/extdata` controls (github.com/saeyslab/CytoNorm).
 

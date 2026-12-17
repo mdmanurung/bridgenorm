@@ -22,9 +22,9 @@ What you will learn in this chapter:
 - why the held-out bridge EMD is the primary score, and how to get it with `holdout`;
 - three caveats of the EMD reduction, and how to score other tools.
 
-Did the correction remove the batch effect without removing anything else? `bn_evaluate()` gives numbers, no thresholds and no flags, so we read each score against the uncorrected arm and the plots. Figure 5.1 shows the four scores.
+Did the correction remove the batch effect without removing anything else? `bn_evaluate()` gives numbers, no thresholds and no flags, so we read each score against the uncorrected arm and the plots. Figure 5.1 shows the five parts of the evaluation.
 
-```{r schematic, echo = FALSE, out.width = "100%", fig.cap = "Figure 5.1: **The four scores of bn_evaluate().** Panel A holds a bridge donor out of the fit. Panel B is the EMD reduction per batch pair and marker, and panel C the MAD score, both from cyCombine. Panel D is the share of variance that batch and covariates explain.", fig.alt = "Schematic with four panels. A: a bridge donor R3 is held out, the model is refitted without it, applied to it and scored with M1. B: EMD reduction, two distributions of two batches that overlap after correction. C: MAD score, the spread of a marker before and after, where a lost spread is shown as a narrower peak. D: stacked bars of batch, covariate and remaining variance before and after, where the batch share falls."}
+```{r schematic, echo = FALSE, out.width = "100%", fig.cap = "Figure 5.1: **The scores of bn_evaluate().** Panel A holds a bridge donor out of the fit. Panel B is the EMD reduction per batch pair and marker, and panel C the MAD score, both from cyCombine. Panel D is the share of variance that batch and covariates explain. Panel E summarises study-cell spread, shift and coverage.", fig.alt = "Schematic with five panels. A: a bridge donor R3 is held out, the model is refitted without it, applied to it and scored with M1. B: EMD reduction, two distributions of two batches that overlap after correction. C: MAD score, the spread of a marker before and after, where a lost spread is shown as a narrower peak. D: stacked bars of batch, covariate and remaining variance before and after, where the batch share falls. E: study-cell spread_ratio, shift and study_coverage."}
 knitr::include_graphics("../man/figures/schematic-evaluate.svg")
 ```
 
@@ -88,7 +88,7 @@ res <- bn_apply(model, cells)
 
 ## 5.2 The scores
 
-`bn_evaluate()` reports four kinds of scores. The main one is the earth mover's distance (EMD), a distance between two distributions of a marker, on bridge samples that the correction did not see.
+`bn_evaluate()` reports five kinds of scores. The main one is the earth mover's distance (EMD), a distance between two distributions of a marker, on bridge samples that the correction did not see.
 
 ### 5.2.1 Held-out bridge EMD
 
@@ -179,7 +179,7 @@ autoplot(ev_held, type = "holdout")
 
 The M1 of donor R3 falls from `r sprintf("%.2f", ev_held$holdout$m1_uncorrected)` (`m1_uncorrected`) to `r sprintf("%.2f", ev_held$holdout$m1_refit)` (`m1_refit`). In the fit that saw it, the M1 of R3 was `r sprintf("%.2f", ev$m1$m1[ev$m1$arm == "bridgenorm" & ev$m1$reference_id %in% "R3"])`, so holding the donor out raises the score a little. The held-out value is the honest one: a refit value well below the uncorrected one means that the correction transfers to unseen material. How low is enough depends on your assay, and one held-out donor is a single draw, so hold out each donor in turn when the design allows.
 
-**Use all bridge donors in the final fit.** Holding a donor out is for scoring only. To estimate how the correction performs on new material, rotate the held-out donor (leave-one-out), then fit once on all donors, as `model` does above. The final fit scores its own donors in-sample, and those scores are optimistic. On two real data sets, the in-sample M1 of bridgenorm defaults was lower than the held-out M1 of the same well and seed in 9 of 9 replicates in both sets (section 8.12). In a simulation, one fit aliquot instead of two raised the held-out EMD in 10 of 10 seeds (section 8.9).
+**Use all bridge donors in the final fit.** Holding a donor out is for scoring only. To estimate how the correction performs on new material, rotate the held-out donor (leave-one-out), then fit once on all donors, as `model` does above. The final fit scores its own donors in-sample, and those scores are optimistic. On two real data sets, the in-sample M1 of bridgenorm defaults was lower than the held-out M1 of the same well and seed in 9 of 9 replicates in both sets (section 7.12). In a simulation, one fit aliquot instead of two raised the held-out EMD in 10 of 10 seeds (section 7.9).
 
 ```{r leave-one-out}
 donors <- c("R1", "R2", "R3")
@@ -404,7 +404,7 @@ ev_arms <- bn_evaluate(
 ev_arms$m1
 ```
 
-One M1 score per arm and reference id. Coverage, study coverage and holdout need a `bn_result`, so they are `NULL` for a list. Chapter 8 uses the same idea at scale, on simulated data with a known truth.
+One M1 score per arm and reference id. Coverage, study coverage and holdout need a `bn_result`, so they are `NULL` for a list. Chapter 7 uses the same idea at scale, on simulated data with a known truth.
 
 ## 5.6 FAQ
 

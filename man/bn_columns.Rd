@@ -25,10 +25,11 @@ bridge well. Without it, all cells of one reference id in one batch form one
 summary.}
 
 \item{population}{\code{NULL} (default, one population), or the column with
-population labels that were fixed before correction. A paired model fits one
-effect per population. A node-quantile model fits effects per SOM node, and
-the labels set the batch-wide shift that a node without its own effect falls
-back to.}
+population labels that were fixed before correction. \code{\link{bn_fit}}
+fits effects per SOM node, and the labels set the batch-wide fallback shift
+when a node has no effect of its own. \code{\link{bn_apply}} and
+\code{\link{bn_evaluate}} group study-alignment estimates and study
+diagnostics by \code{population}.}
 }
 \value{
 A list of class \code{bn_columns} with the elements \code{sample},

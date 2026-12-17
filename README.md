@@ -3,21 +3,21 @@
 [![R-CMD-check](https://github.com/mdmanurung/bridgenorm/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/mdmanurung/bridgenorm/actions/workflows/R-CMD-check.yaml)
 [![test-coverage](https://github.com/mdmanurung/bridgenorm/actions/workflows/test-coverage.yaml/badge.svg)](https://github.com/mdmanurung/bridgenorm/actions/workflows/test-coverage.yaml)
 
-bridgenorm removes batch effects from cytometry data with bridge samples: reference material from one donor, measured in every batch. It learns each batch's effect from bridge cells only and maps every batch onto an anchor batch. Study cells are corrected but never enter the fit, and the fitted model is frozen, so late batches never change earlier results.
+bridgenorm removes batch effects from cytometry data with bridge samples: reference material from one donor, measured in every batch. `bn_fit()` learns each batch's effect from bridge cells only and maps every batch onto an anchor batch, freezing the bridge model so late batches never change earlier bridge effects. `bn_apply()` applies those frozen bridge maps to every cell and, when at least `min_batches` (default 3) study batches are present, adapts study-cell corrections via covariate-protected Empirical Bayes study alignment while keeping bridge cells at their exact frozen values.
 
-![bridgenorm workflow: the same bridge donor in every batch; bn_check() reports the bridges, bn_fit() learns a frozen model from bridge cells only, bn_apply() corrects every cell, bn_evaluate() scores the correction; bn_extend() adds late batches and bn_explore() tries settings on a subsample](man/figures/schematic-workflow.svg)
+![bridgenorm workflow: the same bridge donor in every batch; bn_check() reports the bridges, bn_fit() learns a frozen model from bridge cells only, bn_apply() applies frozen bridge maps and Empirical Bayes study alignment, bn_evaluate() scores the correction; bn_extend() adds late batches and bn_explore() tries settings on a subsample](man/figures/schematic-workflow.svg)
 
 ## When to use it
 
-Use it when every batch holds the same bridge donor. Only bridge cells set the correction, so a condition that overlaps with batch cannot shape it. Fit on the transformed values without scaling first, and fit the final model on all bridge wells; hold a well out only to score it (section 8.12 of the comparison chapter).
+Use it when every batch holds the same bridge donor. Only bridge cells enter `bn_fit()`; when `bn_apply()` runs Empirical Bayes study alignment across 3 or more study batches, pass every biological column that can vary with batch to `covariates` (or `donor`) so biology is not mistaken for technical variation. Fit on the transformed values without scaling first, and fit the final model on all bridge wells; hold a well out only to score it (section 7.12 of the comparison chapter).
 
-Choose a bridge that resembles the study samples, for example in stimulation state. On a public spectral set, bridgenorm's mean held-out EMD was 0.231 against 0.514 uncorrected when the bridge and the scored control shared a state, and 0.525 when they did not (section 8.10). Use at least 2,500 bridge cells per fit aliquot; this minimum comes from one simulation (section 8.9).
+Choose a bridge that resembles the study samples, for example in stimulation state. On a public spectral set, bridgenorm's mean held-out EMD was 0.231 against 0.514 uncorrected when the bridge and the scored control shared a state, and 0.525 when they did not (section 7.10). Use at least 2,500 bridge cells per fit aliquot; this minimum comes from one simulation (section 7.9).
 
 Do not use it when:
 
 - a batch has no bridge sample or shares no donor with the anchor. It stays raw. Methods that learn from study samples, such as cyCombine, can correct it but may remove biology.
 - the bridge material drifts over time. bridgenorm reads the drift as batch effect and subtracts it from every study sample.
-- you work with mass cytometry, which is tested only as a smoke test on three plates of 1,000 cells per file (section 8.8), where bridgenorm lowered the EMD least of the tools tested; not validated.
+- you work with mass cytometry, which is tested only as a smoke test on three plates of 1,000 cells per file (section 7.8), where bridgenorm lowered the EMD least of the tools tested; not validated.
 
 ## Install
 
@@ -45,7 +45,7 @@ res <- bn_apply(model, cells) # 3. correct every cell
 bn_evaluate(cells, res) # 4. score before and after
 ```
 
-`res$x` holds the corrected cells in the input's order. `res$actions` records what was done per batch and node.
+`res$x` holds the corrected cells in the input's order. `res$actions` records what was done per batch and node, while `res$lambda` and `res$residual` record the Empirical Bayes study-alignment estimates (with 2 batches here, the toy example falls back to `lambda_used = 1` and `gamma_used = 0`).
 
 ## Functions
 
@@ -95,8 +95,8 @@ No method paper exists yet; cite the software with `citation("bridgenorm")`. `bn
 ## Limits
 
 - The defaults were tuned on held-out wells of two real data sets, one bridge donor each. The wells were reused in six or more rounds, so their scores are optimistic.
-- On two real data sets, scaling before bridgenorm gave no gain, and `target = "virtual"` had a small effect that we treat as exploratory. We claim no paired advantage for either (section 8.12 of the comparison chapter).
-- In simulations, CytoNorm leaves a lower held-out bridge EMD in most replicates. Against CytoNorm with its default goal, the mean of the batches, bridgenorm is closer to the simulated truth in 15 to 21 of 30 replicates. With the anchor as CytoNorm's goal, which is what bridgenorm does, CytoNorm is closer in 30 of 30 replicates in each of the four scenarios of chapter 8. With 24 populations bridgenorm was closer (`paper/paper.Rmd`).
+- On two real data sets, scaling before bridgenorm gave no gain, and `target = "virtual"` (removed in 2.0.0) had a small effect that did not justify keeping it. We claim no paired advantage for either (section 7.12 of the comparison chapter).
+- In simulations, CytoNorm leaves a lower held-out bridge EMD in most replicates. Against CytoNorm with its default goal, the mean of the batches, bridgenorm is closer to the simulated truth in 15 to 21 of 30 replicates. With the anchor as CytoNorm's goal, which is what bridgenorm does, CytoNorm is closer in 30 of 30 replicates in each of the four scenarios of chapter 7. With 24 populations bridgenorm was closer (`paper/paper.Rmd`).
 - On the public spectral set, CytoNorm at its defaults had a lower held-out EMD than bridgenorm in 121 of 204 comparisons.
 - At 1 and 5 million cells bridgenorm needs 2.3 to 3.4 times the peak memory of CytoNorm.
 - On one real spectral data set, the batch share of node medians is not reduced at 5,000 reference cells.

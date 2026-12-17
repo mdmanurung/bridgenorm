@@ -1,10 +1,14 @@
 #' bridgenorm: batch correction for cytometry from bridge samples
 #'
 #' bridgenorm removes batch effects from cytometry data with bridge samples,
-#' reference material from one donor that is measured in every batch. It learns
-#' each batch's effect from bridge cells only and maps every batch onto an anchor
-#' batch. Study cells are corrected but never enter a fit. A fitted model is
-#' frozen, so late batches never change earlier corrections.
+#' reference material from one donor that is measured in every batch.
+#' \code{\link{bn_fit}} learns a frozen bridge model from bridge cells only and
+#' maps every batch onto an anchor batch; study cells never enter the fit, and
+#' frozen bridge effects never change when late batches arrive.
+#' \code{\link{bn_apply}} applies the frozen bridge maps to every cell and, when
+#' at least \code{min_batches} study batches are present, adapts study-cell
+#' corrections via covariate-protected Empirical Bayes study alignment while
+#' keeping bridge cells at their exact frozen values.
 #'
 #' @details
 #' The seven exported functions follow one lifecycle.

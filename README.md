@@ -54,7 +54,7 @@ bn_evaluate(cells, res) # 4. score before and after
 | Set up | `bn_columns()`, `bn_control()` | Name your columns; hold the tuning settings |
 | Check | `bn_check()` | Report bridges, reference cells and bridge noise |
 | Fit | `bn_fit()` | Fit a frozen model from bridge cells |
-| Apply | `bn_apply()` | Correct cells with the model |
+| Apply | `bn_apply()` | Correct cells with the frozen bridge model and adapt study cells via EB study alignment |
 | Extend | `bn_extend()` | Add quantile maps for late batches |
 | Evaluate | `bn_evaluate()` | Score the correction, also on held-out bridges |
 | Explore | `bn_explore()` | Try settings on a subsample in a Shiny app |
@@ -70,13 +70,23 @@ Short on time? [bridgenorm in one page](https://mdmanurung.github.io/bridgenorm/
 3. [Fitting and applying a correction](https://mdmanurung.github.io/bridgenorm/vignettes/fit.html): choose the settings on a held-out bridge, fit, apply, read the actions (chapter 4).
 4. [Evaluating a correction](https://mdmanurung.github.io/bridgenorm/vignettes/evaluate.html): the scores of `bn_evaluate()`, held-out bridges and EMD caveats (chapter 5).
 5. [Frozen models and late batches](https://mdmanurung.github.io/bridgenorm/vignettes/frozen-model.html): correct batches that arrive later (chapter 6).
-6. [Mapping to a goal distribution](https://mdmanurung.github.io/bridgenorm/vignettes/goal-distribution.html): correct toward chosen batches (chapter 7).
-7. [Comparison with CytoNorm and cyCombine](https://mdmanurung.github.io/bridgenorm/vignettes/compare.html): scores against a known truth, a public data set and two private ones (chapter 8).
-8. [Session information and references](https://mdmanurung.github.io/bridgenorm/vignettes/session.html) (chapter 9).
+6. [Comparison with CytoNorm and cyCombine](https://mdmanurung.github.io/bridgenorm/vignettes/compare.html): scores against a known truth, a public data set and two private ones (chapter 7).
+7. [Session information and references](https://mdmanurung.github.io/bridgenorm/vignettes/session.html) (chapter 8).
 
-## Experimental options
+## Study-sample alignment in `bn_apply()`
 
-`bn_control()` has three opt-in settings: `meta_clusters`, `shift_shrink_k` and `table_min_cells`. They are experimental and off by default (`NULL`), and no accepted evidence supports them yet. Fits without them are unchanged. See the comparison chapter (chapter 8) for the evidence so far.
+If bridges look corrected but study samples keep a batch effect (for example because study cells respond differently to the technical change than bridges, or because single-well bridges carry well-level noise), `bn_apply()` adapts the correction to study samples in two covariate-protected steps per population and marker:
+
+```r
+res <- bn_apply(model, cells, covariates = "condition") # name every biological column that can vary with batch
+res$lambda   # Step 1: study sensitivity per population and marker (1 means "as the bridges")
+res$residual # Step 2: EB-shrunk residual per-batch shift applied to study cells only
+```
+
+1. **Sensitivity rescale (`lambda`):** Fits study sample-by-node means on between-batch bridge drift (`d_batch`), controlling for `node`, `covariates` and repeated `donor`s, with leave-one-batch-out (LOBO) jackknife standard errors. Rescales the study-cell correction as `raw - lambda * (raw - corrected)`.
+2. **Empirical Bayes residual alignment (`gamma`):** Regresses node-centered study sample means on `covariates (+ donor) + batch` (samples as replicates), shrinks residual batch shifts toward 0 by Empirical Bayes (`tau^2 / (tau^2 + se^2)`), and subtracts them from study cells only (bridge cells stay aligned).
+
+Study samples enter both steps, so biology that varies with batch can pass for technical variation unless `covariates` or repeated donors (`donor`) separate the two. When fewer than `min_batches` (default 3) study batches exist, or when a covariate is aliased with batch or drift is unidentifiable, `bn_apply()` falls back to `lambda = 1` and `gamma = 0` (the pure bridge result). Simulation results are in `tools/sim-transfer-v2/transfer.png`.
 
 ## Cite
 

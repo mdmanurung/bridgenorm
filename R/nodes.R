@@ -2,9 +2,6 @@
 #
 
 .bn_node_schema_version <- "bn_node_model/4"
-# Models fitted with meta_clusters or shift_shrink_k carry extra settings and take this tag; fits without them keep
-# the tag above, so earlier models stay readable and default fits do not change.
-.bn_node_schema_version_opt <- "bn_node_model/5"
 
 #' Fit a node-level batch-correction model
 #'
@@ -78,11 +75,7 @@
   seed,
   fallback,
   sample_ids = NULL,
-  target = "anchor",
-  goal_batches = NULL,
-  keep = NULL,
-  meta_clusters = NULL,
-  shift_shrink_k = NULL
+  keep = NULL
 ) {
   .bn_stop_missing(c(
     x = missing(x),
@@ -108,9 +101,7 @@
     train_cells,
     rlen,
     seed,
-    fallback,
-    meta_clusters,
-    shift_shrink_k
+    fallback
   )
 
   # Reference rows only: every fit and the map use them.
@@ -119,15 +110,8 @@
   x_ref <- x[ref_rows, , drop = FALSE]
   ids_ref <- d$cells$sample_id[ref_rows]
   pop_ref <- population[ref_rows]
-  # A node mixes the populations, so the batch's global shift is one number per marker only with one population.
-  if (!is.null(shift_shrink_k) && length(unique(pop_ref)) > 1) {
-    stop(
-      "'shift_shrink_k' needs one population: the node shifts are pulled toward one global shift per batch and marker. Leave 'population' out of bn_columns() or set shift_shrink_k = NULL.",
-      call. = FALSE
-    )
-  }
   # Paired fit on the reference cells with the given populations.
-  fit_one <- function(pop, unbridged_rule, lacking) {
+  fit_one <- function(pop, unbridged_rule) {
     .bn_fit_paired(
       x = x_ref,
       samples = samples,
@@ -137,13 +121,10 @@
       anchor = anchor,
       min_cells = min_cells,
       unbridged = unbridged_rule,
-      target = target,
-      goal_batches = goal_batches,
-      sample_ids = ids_ref,
-      goal_lacking = lacking
+      sample_ids = ids_ref
     )
   }
-  global_paired <- fit_one(pop_ref, unbridged, "stop")
+  global_paired <- fit_one(pop_ref, unbridged)
 
   # Map: trained on reference cells after the global paired shift.
   mapping_ref <- .bn_node_mapping_data(
@@ -168,8 +149,7 @@
     grid,
     train_cells,
     rlen,
-    seed,
-    meta_clusters
+    seed
   )
   map <- trained$map
 
@@ -179,16 +159,7 @@
     keep$nodes <- node_ref
   }
   # Node fits abstain on batches without node summaries; the fallback covers them.
-  local <- fit_one(node_ref, "abstain", "drop")
-  if (!is.null(shift_shrink_k)) {
-    local <- .bn_shrink_node_shifts(
-      local,
-      global_paired,
-      d$cells$batch[ref_rows],
-      node_ref,
-      shift_shrink_k
-    )
-  }
+  local <- fit_one(node_ref, "abstain")
 
   .bn_assemble_node_model(
     markers = markers,
@@ -201,11 +172,7 @@
     train_cells = train_cells,
     rlen = rlen,
     seed = seed,
-    fallback = fallback,
-    target = target,
-    goal_batches = goal_batches,
-    meta_clusters = meta_clusters,
-    shift_shrink_k = shift_shrink_k
+    fallback = fallback
   )
 }
 
@@ -218,9 +185,7 @@
   train_cells,
   rlen,
   seed,
-  fallback,
-  meta_clusters,
-  shift_shrink_k
+  fallback
 ) {
   if (!requireNamespace("kohonen", quietly = TRUE)) {
     stop(
@@ -234,14 +199,13 @@
     c("global", "abstain"),
     what = "bn_fit"
   )
-  .bn_check_node_grid(grid, meta_clusters)
-  .bn_check_shift_shrink_k(shift_shrink_k)
+  .bn_check_node_grid(grid)
   .bn_check_node_training(train_cells, rlen, seed)
   .bn_check_cluster_markers(cluster_markers, x, markers)
 }
 
-# The grid and the metaclusters it has to hold.
-.bn_check_node_grid <- function(grid, meta_clusters) {
+# The grid must have at least two nodes.
+.bn_check_node_grid <- function(grid) {
   if (
     !is.numeric(grid) ||
       length(grid) != 2 ||
@@ -256,17 +220,6 @@
   }
   if (prod(grid) < 2) {
     stop("'grid' must have at least two nodes.", call. = FALSE)
-  }
-  .bn_check_meta_clusters(meta_clusters)
-  if (!is.null(meta_clusters) && meta_clusters > prod(grid)) {
-    stop(
-      sprintf(
-        "'meta_clusters' is %d but the grid has %d nodes; it cannot exceed the number of nodes.",
-        as.integer(meta_clusters),
-        as.integer(prod(grid))
-      ),
-      call. = FALSE
-    )
   }
 }
 
@@ -330,8 +283,7 @@
   grid,
   train_cells,
   rlen,
-  seed,
-  meta_clusters
+  seed
 ) {
   had_seed <- exists(".Random.seed", envir = globalenv(), inherits = FALSE)
   if (had_seed) {
@@ -384,45 +336,7 @@
     cluster_markers = cluster_markers
   )
 
-  # Optional metaclusters: the node labels become the labels of the clusters that average-linkage hierarchical
-  # clustering of the codebook vectors cuts into meta_clusters groups (plain hclust, not FlowSOM's consensus clustering). Cells keep their nearest
-  # node; only the label, and so the unit of every fit below, changes.
-  if (!is.null(meta_clusters)) {
-    tree <- stats::hclust(stats::dist(map$nodes), method = "average")
-    map$labels <- paste0("MC", stats::cutree(tree, k = meta_clusters))
-  }
   list(map = map, som = som)
-}
-
-# Optional shift shrinkage: each (batch, node, marker) shift moves toward the batch's global shift for the marker,
-# with weight n / (n + shift_shrink_k) on the node's own shift; n is the batch's reference cells in the node. A
-# shift without a global shift to pull toward stays as fitted; se_donor stays the unshrunk standard error.
-.bn_shrink_node_shifts <- function(
-  local,
-  global_paired,
-  batch_ref,
-  node_ref,
-  shift_shrink_k
-) {
-  n_node <- table(batch = batch_ref, node = node_ref)
-  ef <- local$effects
-  n_ef <- n_node[cbind(
-    match(ef$batch, rownames(n_node)),
-    match(ef$population, colnames(n_node))
-  )]
-  ge <- global_paired$effects
-  g_est <- ge$estimate[match(
-    paste(ef$batch, ef$marker),
-    paste(ge$batch, ge$marker)
-  )]
-  w <- ifelse(is.na(g_est) | is.na(n_ef), 1, n_ef / (n_ef + shift_shrink_k))
-  local$effects$estimate <- ifelse(
-    is.na(g_est),
-    ef$estimate,
-    g_est + w * (ef$estimate - g_est)
-  )
-  local$digest <- .bn_digest(local)
-  local
 }
 
 # Puts the fitted pieces into a bn_node_model and stamps its digest.
@@ -437,21 +351,11 @@
   train_cells,
   rlen,
   seed,
-  fallback,
-  target,
-  goal_batches,
-  meta_clusters,
-  shift_shrink_k
+  fallback
 ) {
-  opt <- !is.null(meta_clusters) || !is.null(shift_shrink_k)
-
   model <- structure(
     list(
-      schema_version = if (opt) {
-        .bn_node_schema_version_opt
-      } else {
-        .bn_node_schema_version
-      },
+      schema_version = .bn_node_schema_version,
       method = "paired",
       settings = list(
         grid = as.integer(grid),
@@ -459,7 +363,6 @@
         rlen = as.integer(rlen),
         seed = seed,
         fallback = fallback,
-        target = target,
         # kohonen settings left at their defaults, recorded so the map can be rebuilt.
         som = list(
           kohonen = as.character(utils::packageVersion("kohonen")),
@@ -482,11 +385,6 @@
     ),
     class = c("bn_node_model", "bn_model")
   )
-  # Stored only when given, so fits without a goal have no goal field.
-  model$settings$goal_batches <- goal_batches
-  # Likewise the opt-in settings.
-  model$settings$meta_clusters <- meta_clusters
-  model$settings$shift_shrink_k <- shift_shrink_k
   model$digest <- .bn_digest(model)
   model
 }
@@ -548,18 +446,12 @@
 
 # Stop unless `model` is an intact bn_node_model with intact component models.
 .bn_validate_node <- function(model) {
-  if (
-    !isTRUE(
-      model$schema_version %in%
-        c(.bn_node_schema_version, .bn_node_schema_version_opt)
-    )
-  ) {
+  if (!identical(model$schema_version, .bn_node_schema_version)) {
     stop(
       sprintf(
-        "Unsupported schema_version '%s'; this package reads '%s'. It also reads '%s', the tag of models fitted with meta_clusters or shift_shrink_k.",
+        "Unsupported schema_version '%s'; this package reads '%s'.",
         as.character(model$schema_version),
-        .bn_node_schema_version,
-        .bn_node_schema_version_opt
+        .bn_node_schema_version
       ),
       call. = FALSE
     )

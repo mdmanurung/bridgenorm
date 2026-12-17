@@ -2,8 +2,6 @@
 #
 
 .bn_node_quantile_schema_version <- "bn_node_quantile_model/4"
-# Models fitted with meta_clusters, shift_shrink_k or table_min_cells take this tag (see .bn_node_schema_version_opt).
-.bn_node_quantile_schema_version_opt <- "bn_node_quantile_model/5"
 # The node-quantile fit on the internal input form; bn_fit() documents it.
 .bn_fit_quantile <- function(
   x,
@@ -22,13 +20,8 @@
   fallback = "global",
   quantile_probs = seq(0.025, 0.975, length.out = 21),
   shrink_k = 1000,
-  target = "anchor",
-  goal_batches = NULL,
   sample_ids = NULL,
-  shrink_target = "value",
-  meta_clusters = NULL,
-  shift_shrink_k = NULL,
-  table_min_cells = NULL
+  shrink_target = "value"
 ) {
   .bn_stop_missing(c(
     x = missing(x),
@@ -46,15 +39,9 @@
     shrink_k,
     unbridged,
     fallback,
-    target,
-    shrink_target,
-    meta_clusters,
-    shift_shrink_k,
-    table_min_cells
+    shrink_target
   )
   samples <- .bn_check_samples(samples)
-  goal_batches <- .bn_check_goal_batches(goal_batches, target, samples)
-  .bn_check_virtual_target(target, shrink_k, samples)
 
   # Reference rows only, as .bn_fit_nodes() uses.
   d <- .bn_cells(x, samples, population, markers, sample_ids)
@@ -80,11 +67,7 @@
       seed = seed,
       fallback = fallback,
       sample_ids = ids_ref,
-      target = target,
-      goal_batches = goal_batches,
-      keep = keep,
-      meta_clusters = meta_clusters,
-      shift_shrink_k = shift_shrink_k
+      keep = keep
     )
   }
   integrate_pass <- function(m, xp, keep) {
@@ -120,7 +103,6 @@
     x1m,
     anchor,
     min_cells,
-    table_min_cells,
     quantile_probs
   )
   ref_batch <- d$cells$batch[ref_rows]
@@ -128,14 +110,7 @@
     split(seq_along(ref_batch), ref_batch),
     \(i) .bn_q_table(x1m[i, , drop = FALSE], quantile_probs)
   )
-  goal <- .bn_quantile_goal(
-    tabs$quantiles,
-    batch_q,
-    anchor,
-    target,
-    goal_batches,
-    tabs$same_donors
-  )
+  goal <- .bn_quantile_goal(tabs$quantiles, batch_q, anchor)
   .bn_warn_unmapped(
     ref_batch,
     nodes,
@@ -154,28 +129,19 @@
     shrink_k,
     shrink_target
   )
-  quantiles <- shrunk$quantiles
-  if (target == "virtual") {
-    quantiles <- c(quantiles, goal$target_q)
-  }
 
   .bn_assemble_quantile_model(
     markers = markers,
     anchor = anchor,
     pass1 = pass1,
     pass2 = pass2,
-    quantiles = quantiles,
+    quantiles = shrunk$quantiles,
     target_curve = goal$target_batch_q,
     k_marker = shrunk$k_marker,
     quantile_probs = quantile_probs,
     min_cells = min_cells,
     shrink_k = shrink_k,
-    shrink_target = shrink_target,
-    target = target,
-    goal_batches = goal_batches,
-    meta_clusters = meta_clusters,
-    shift_shrink_k = shift_shrink_k,
-    table_min_cells = table_min_cells
+    shrink_target = shrink_target
   )
 }
 
@@ -185,17 +151,10 @@
   shrink_k,
   unbridged,
   fallback,
-  target,
-  shrink_target,
-  meta_clusters,
-  shift_shrink_k,
-  table_min_cells
+  shrink_target
 ) {
   .bn_check_quantile_probs(quantile_probs)
   .bn_check_shrink_k(shrink_k)
-  .bn_check_meta_clusters(meta_clusters)
-  .bn_check_shift_shrink_k(shift_shrink_k)
-  .bn_check_table_min_cells(table_min_cells)
   .bn_check_choice(
     unbridged,
     "unbridged",
@@ -208,29 +167,12 @@
     c("global", "abstain"),
     what = "bn_fit"
   )
-  .bn_check_target(target)
   .bn_check_choice(
     shrink_target,
     "shrink_target",
     c("quantile", "value"),
     what = "bn_fit"
   )
-}
-
-# The checks that need the checked samples: a virtual target takes no "eb" and no batch with the reserved key.
-.bn_check_virtual_target <- function(target, shrink_k, samples) {
-  if (target == "virtual" && identical(shrink_k, "eb")) {
-    stop("target = \"virtual\" does not take shrink_k = \"eb\".", call. = FALSE)
-  }
-  if (target == "virtual" && .bn_virtual %in% samples$batch) {
-    stop(
-      sprintf(
-        "A batch is named '%s', the virtual reference's key.",
-        .bn_virtual
-      ),
-      call. = FALSE
-    )
-  }
 }
 
 # Quantile tables per (batch, pass-2 node) with enough pooled reference cells. Returns the tables, their cell
@@ -242,7 +184,6 @@
   x1m,
   anchor,
   min_cells,
-  table_min_cells,
   quantile_probs
 ) {
   groups <- split(
@@ -262,10 +203,8 @@
     logical(1),
     donors[[anchor]]
   )]
-  # The tables have their own gate when table_min_cells is set; the donors above and the shifts keep min_cells.
-  table_gate <- if (is.null(table_min_cells)) min_cells else table_min_cells
   groups <- groups[
-    n_cells >= table_gate &
+    n_cells >= min_cells &
       sub("\r.*", "", names(groups)) %in% same_donors
   ]
   no_tables <- setdiff(unique(cells$batch), c(same_donors, anchor))
@@ -292,51 +231,18 @@
   )
 }
 
-# Target curves per node and batch-wide: the anchor's, or with target = "virtual" the equal-weight mean of the
-# batches' curves in each node the anchor has a table for. Returns the curves, the key of a table's target, and
+# Target curves per node and batch-wide: the anchor's. Returns the curves, the key of a table's target, and
 # `todo`, the tables that get mapped.
-.bn_quantile_goal <- function(
-  quantiles,
-  batch_q,
-  anchor,
-  target,
-  goal_batches,
-  same_donors
-) {
+.bn_quantile_goal <- function(quantiles, batch_q, anchor) {
   node_of <- \(g) sub(".*\r", "", g)
   covered <- Filter(
     \(g) !is.null(quantiles[[paste(anchor, node_of(g), sep = "\r")]]),
     names(quantiles)
   )
-  if (target == "virtual") {
-    # The goal: all batches with the anchor's donors, or the given goal batches among them (others dropped).
-    goal_used <- if (is.null(goal_batches)) {
-      same_donors
-    } else {
-      intersect(goal_batches, same_donors)
-    }
-    if (length(goal_used) == 0) {
-      stop(
-        "No goal batch has the anchor's reference donors after min_cells, so there is no goal to map to.",
-        call. = FALSE
-      )
-    }
-    goal_tables <- covered[sub("\r.*", "", covered) %in% goal_used]
-    by_node <- split(goal_tables, node_of(goal_tables))
-    target_q <- lapply(by_node, \(gs) Reduce(`+`, quantiles[gs]) / length(gs))
-    if (length(by_node) > 0) {
-      names(target_q) <- paste(.bn_virtual, names(by_node), sep = "\r")
-    }
-    target_batch_q <- Reduce(`+`, batch_q[goal_used]) / length(goal_used)
-    target_key <- \(g) paste(.bn_virtual, node_of(g), sep = "\r")
-    # Nodes without a goal table take the pass-2 node shift.
-    todo <- covered[node_of(covered) %in% names(by_node)]
-  } else {
-    target_q <- quantiles
-    target_batch_q <- batch_q[[anchor]]
-    target_key <- \(g) paste(anchor, node_of(g), sep = "\r")
-    todo <- covered[sub("\r.*", "", covered) != anchor]
-  }
+  target_q <- quantiles
+  target_batch_q <- batch_q[[anchor]]
+  target_key <- \(g) paste(anchor, node_of(g), sep = "\r")
+  todo <- covered[sub("\r.*", "", covered) != anchor]
   list(
     target_q = target_q,
     target_batch_q = target_batch_q,
@@ -403,23 +309,11 @@
   quantile_probs,
   min_cells,
   shrink_k,
-  shrink_target,
-  target,
-  goal_batches,
-  meta_clusters,
-  shift_shrink_k,
-  table_min_cells
+  shrink_target
 ) {
-  opt <- !is.null(meta_clusters) ||
-    !is.null(shift_shrink_k) ||
-    !is.null(table_min_cells)
   model <- structure(
     list(
-      schema_version = if (opt) {
-        .bn_node_quantile_schema_version_opt
-      } else {
-        .bn_node_quantile_schema_version
-      },
+      schema_version = .bn_node_quantile_schema_version,
       settings = list(
         quantile_probs = quantile_probs,
         tail = "shift",
@@ -427,11 +321,9 @@
         quantile_type = 7L,
         shrink_k = shrink_k,
         shrink_k_marker = k_marker,
-        shrink_target = shrink_target,
-        target = target,
-        goal_batches = goal_batches
+        shrink_target = shrink_target
       ),
-      # The target's batch-wide reference curve, which every node table is shrunk toward; bn_extend() checks it.
+      # The anchor's batch-wide reference curve, which every node table is shrunk toward; bn_extend() checks it.
       target_curve = target_curve,
       markers = markers,
       transform = pass1$transform,
@@ -446,10 +338,6 @@
     ),
     class = c("bn_node_quantile_model", "bn_model")
   )
-  # Stored only when set, so default fits have no field for them.
-  model$settings$meta_clusters <- meta_clusters
-  model$settings$shift_shrink_k <- shift_shrink_k
-  model$settings$table_min_cells <- table_min_cells
   model$digest <- .bn_digest(model)
   model
 }
@@ -595,21 +483,12 @@
 
 # Stop unless `model` is an intact bn_node_quantile_model with intact passes.
 .bn_validate_node_quantile <- function(model) {
-  if (
-    !isTRUE(
-      model$schema_version %in%
-        c(
-          .bn_node_quantile_schema_version,
-          .bn_node_quantile_schema_version_opt
-        )
-    )
-  ) {
+  if (!identical(model$schema_version, .bn_node_quantile_schema_version)) {
     stop(
       sprintf(
-        "Unsupported schema_version '%s'; this package reads '%s'. It also reads '%s', the tag of models fitted with meta_clusters, shift_shrink_k or table_min_cells.",
+        "Unsupported schema_version '%s'; this package reads '%s'.",
         as.character(model$schema_version),
-        .bn_node_quantile_schema_version,
-        .bn_node_quantile_schema_version_opt
+        .bn_node_quantile_schema_version
       ),
       call. = FALSE
     )
@@ -659,13 +538,8 @@
   v <- .bn_marker_matrix(r1$x, model$markers)
   out <- .bn_marker_matrix(r2$x, model$markers)
 
-  # Quantile map where the cell's batch and the target both have quantiles in its pass-2 node. A model
-  # without settings$target maps to the anchor.
-  target <- if (identical(model$settings$target, "virtual")) {
-    .bn_virtual
-  } else {
-    model$anchor
-  }
+  # Quantile map where the cell's batch and the anchor both have quantiles in its pass-2 node.
+  target <- model$anchor
   key <- paste(d$cells$batch, r2$nodes, sep = "\r")
   mapped_keys <- character(0)
   tied <- list()
@@ -762,16 +636,8 @@ print.bn_node_quantile_model <- function(x, ...) {
     "<bn_node_quantile_model>",
     "| anchor:",
     x$anchor,
-    if (is.null(x$settings$meta_clusters)) {
-      "| nodes per pass:"
-    } else {
-      "| metaclusters per pass:"
-    },
-    if (is.null(x$settings$meta_clusters)) {
-      nrow(x$pass1$map$nodes)
-    } else {
-      x$settings$meta_clusters
-    },
+    "| nodes per pass:",
+    nrow(x$pass1$map$nodes),
     "| quantile tables:",
     length(x$quantiles),
     "| digest:",
@@ -781,9 +647,6 @@ print.bn_node_quantile_model <- function(x, ...) {
   cat("Transform of the fitted data:", .bn_transform_label(x$transform), "\n")
   invisible(x)
 }
-
-# Key of the virtual reference's quantile tables in model$quantiles ("(virtual)\rnode"); no batch may take it.
-.bn_virtual <- "(virtual)"
 
 # Empirical-Bayes shrink_k per marker (shrink_k = "eb"). The median offset
 # of a (batch, node) from its batch-wide target, d, has variance tau^2 (true node deviation) plus sampling noise

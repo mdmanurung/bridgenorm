@@ -88,7 +88,7 @@ test_that("input errors name the problem", {
   )
   expect_error(
     bn_fit(cells, markers = "M", anchor = "b1", transform = TF, seed = 1),
-    "needs cluster_markers, grid"
+    "Required argument"
   )
   expect_error(
     bn_fit(
@@ -96,10 +96,12 @@ test_that("input errors name the problem", {
       markers = "M",
       anchor = "b1",
       transform = TF,
-      method = "paired",
-      grid = c(2, 1)
+      cluster_markers = "S",
+      grid = c(2, 1),
+      seed = 1,
+      method = "paired"
     ),
-    "leave out grid"
+    "removed in 2.0.0"
   )
   expect_error(
     bn_fit(
@@ -107,28 +109,13 @@ test_that("input errors name the problem", {
       markers = "M",
       anchor = "b1",
       transform = TF,
-      method = "paired",
-      control = list(min_cells = 10)
+      cluster_markers = "S",
+      grid = c(2, 1),
+      seed = 1,
+      target = "virtual"
     ),
-    "bn_control"
+    "removed in 2.0.0"
   )
-})
-
-test_that("method = \"paired\" fits the paired baseline", {
-  cells <- toy_cells()
-  p <- bn_fit(
-    cells,
-    markers = c("S", "M"),
-    anchor = "b1",
-    transform = TF,
-    method = "paired",
-    columns = bn_columns(aliquot = "aliquot")
-  )
-  expect_s3_class(p, "bn_paired_model")
-  res <- bn_apply(p, cells)
-  eff <- p$effects$estimate[p$effects$batch == "b2" & p$effects$marker == "M"]
-  b2 <- cells$batch == "b2"
-  expect_equal(res$x$M[b2], cells$M[b2] - eff)
 })
 
 test_that("a model without column names or with a broken digest is refused", {
@@ -170,7 +157,10 @@ test_that("bn_extend() refuses anchor cells that change the batch-wide curve onl
   tampered <- e$model
   tampered$target_curve[1, 1] <- tampered$target_curve[1, 1] + 1
   tampered$digest <- .bn_digest(tampered)
-  expect_error(bn_extend(tampered, cells), "frozen anchor tables")
+  expect_error(
+    bn_extend(tampered, cells),
+    "frozen anchor tables"
+  )
 })
 
 test_that("bn_apply() takes new data without aliquot or reference columns", {
@@ -183,20 +173,5 @@ test_that("bn_apply() takes new data without aliquot or reference columns", {
   expect_error(
     bn_apply(model, dplyr::select(study, -batch)),
     "not in 'x': batch.*model\\$columns"
-  )
-})
-
-test_that("method = \"paired\" refuses node-only settings", {
-  cells <- toy_cells()
-  expect_error(
-    bn_fit(
-      cells,
-      markers = "M",
-      anchor = "b1",
-      transform = TF,
-      method = "paired",
-      control = bn_control(shrink_k = 0)
-    ),
-    "uses only min_cells and unbridged.*shrink_k"
   )
 })

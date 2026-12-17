@@ -198,17 +198,10 @@
 #' ev$cycombine
 #'
 #' # Compare tools: a named list of corrected tables with the rows of `cells`.
-#' paired <- bn_fit(
-#'   cells,
-#'   markers = c("Lin", "M"),
-#'   anchor = "b1",
-#'   transform = list(name = "asinh", cofactor = 5),
-#'   method = "paired",
-#'   columns = bn_columns(aliquot = "aliquot")
-#' )
+#' bridge_only <- bn_apply(model, cells, min_batches = 99)$x
 #' bn_evaluate(
 #'   cells,
-#'   list(bridgenorm = res$x, paired = bn_apply(paired, cells)$x),
+#'   list(bridgenorm = res$x, bridge_only = bridge_only),
 #'   columns = bn_columns(aliquot = "aliquot")
 #' )$m1
 #' @seealso \code{\link{bn_apply}} for the result to score,
@@ -734,12 +727,9 @@ bn_evaluate <- function(
     markers = model$markers,
     anchor = model$anchor,
     transform = model$transform,
-    method = fit$method,
     cluster_markers = fit$cluster_markers,
     grid = fit$grid,
     seed = fit$seed,
-    target = fit$target,
-    goal_batches = fit$goal_batches,
     columns = model$columns,
     control = fit$control
   )

@@ -38,9 +38,6 @@ A new batch gets tables only if its reference donors (aliquots with at least
 warning names it. If no new batch qualifies, \code{bn_extend()} stops. As in the
 fit, a warning names batches whose donor cell shares differ from the anchor's
 by more than 10 percentage points.
-
-It supports \code{method = "node_quantile"} with \code{target = "anchor"}. For
-other models, refit on all batches.
 }
 \examples{
 # Two batches, each with two bridge wells (aliquots) of one reference donor and one study

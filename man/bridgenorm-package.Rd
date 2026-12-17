@@ -13,14 +13,18 @@ batch. Study cells are corrected but never enter a fit. A fitted model is
 frozen, so late batches never change earlier corrections.
 }
 \details{
-The eight exports follow one lifecycle.
+The seven exported functions follow one lifecycle.
 \enumerate{
   \item \code{\link{bn_columns}} names the columns of your cell table, and
     \code{\link{bn_control}} holds the tuning settings.
   \item \code{\link{bn_check}} reports bridges, reference cells and bridge
     noise, so you can choose the anchor.
-  \item \code{\link{bn_fit}} fits a frozen model from bridge cells.
-  \item \code{\link{bn_apply}} corrects cells with the model.
+  \item \code{\link{bn_fit}} fits a frozen anchor node-quantile model from
+    bridge cells.
+  \item \code{\link{bn_apply}} applies the frozen bridge model to all cells
+    and adapts study-cell corrections via between-batch sensitivity rescaling
+    (\code{lambda}) and Empirical Bayes residual batch alignment
+    (\code{gamma}).
   \item \code{\link{bn_extend}} adds quantile maps for batches measured later.
   \item \code{\link{bn_evaluate}} scores the correction, on held-out bridge
     samples if you ask.

@@ -9,12 +9,9 @@ bn_fit(
   markers,
   anchor,
   transform,
-  method = "node_quantile",
-  cluster_markers = NULL,
-  grid = NULL,
-  seed = NULL,
-  target = "anchor",
-  goal_batches = NULL,
+  cluster_markers,
+  grid,
+  seed,
   columns = bn_columns(),
   control = bn_control(),
   ...
@@ -35,51 +32,29 @@ run.}
 \item{transform}{\code{list(name = "asinh", cofactor = <number>)}: the scale
 that \code{x} is on. It is recorded and never applied.}
 
-\item{method}{\code{"node_quantile"} (default) or \code{"paired"}; see Details.}
-
 \item{cluster_markers}{Markers that define cell states on the SOM. Each must be
-one of \code{markers}, so the map sees shifted values. Required for
-\code{"node_quantile"}, with no default.}
+one of \code{markers}, so the map sees shifted values. Required, with no
+default.}
 
-\item{grid}{SOM size as \code{c(xdim, ydim)}. Required for
-\code{"node_quantile"}, with no default.}
+\item{grid}{SOM size as \code{c(xdim, ydim)}. Required, with no default.}
 
 \item{seed}{Whole number that seeds the training-cell draw and the SOM.
-Required for \code{"node_quantile"}, with no default.}
-
-\item{target}{\code{"anchor"} (default) or \code{"virtual"}; see Details. The
-anchor still sets the bridges and the map. \code{"virtual"} does not combine
-with \code{shrink_k = "eb"}.}
-
-\item{goal_batches}{\code{NULL} (default), or with \code{target = "virtual"} two
-or more batches whose equal-weight mean is the goal. A goal batch that is
-unbridged or whose reference donors differ from the anchor's is dropped.}
+Required, with no default.}
 
 \item{columns}{Names of the columns of \code{x}, from \code{\link{bn_columns}}.}
 
 \item{control}{Tuning settings from \code{\link{bn_control}}.}
 
-\item{...}{Not used. It catches the old \code{*_col} arguments and stops with a
-hint.}
+\item{...}{Not used. It catches removed or old arguments (such as
+\code{*_col}, \code{method}, \code{target}, \code{goal_batches}) and stops
+with a hint.}
 }
 \value{
-A frozen model of class \code{bn_node_quantile_model}, or with
-  \code{method = "paired"} of class \code{bn_paired_model}. Both also have class
-  \code{bn_model}. Parts both share:
-  \describe{
-    \item{\code{columns}}{The column names. \code{\link{bn_apply}} reuses them.}
-    \item{\code{refit}}{The arguments of the fit. \code{\link{bn_evaluate}}
-      reuses them for a holdout refit.}
-    \item{\code{settings}, \code{markers}, \code{transform}, \code{anchor}}{What
-      the fit used.}
-    \item{\code{software}, \code{created}}{Package versions and time of the fit.}
-    \item{\code{parent_digest}, \code{digest}}{The digest of the model this one
-      extends (\code{NA} for a new fit) and its own digest.}
-  }
-  A node-quantile model also holds \code{pass1}, \code{pass2},
-  \code{quantiles} and \code{target_curve}. A paired model holds \code{bridges},
-  \code{effects}, \code{targets} and \code{excluded}. Save a model with
-  \code{saveRDS()}.
+A frozen model of class \code{bn_node_quantile_model} and
+  \code{bn_model} with \code{columns}, \code{refit}, \code{settings},
+  \code{markers}, \code{transform}, \code{anchor}, \code{pass1}, \code{pass2},
+  \code{quantiles}, \code{target_curve}, \code{software}, \code{created},
+  \code{parent_digest} and \code{digest}. Save a model with \code{saveRDS()}.
 }
 \description{
 \code{bn_fit()} estimates each batch's technical effect from its bridge cells
@@ -89,9 +64,9 @@ never enter the fit. The returned model is frozen: \code{\link{bn_apply}}
 corrects cells with it and checks its digest.
 }
 \details{
-\strong{\code{method = "node_quantile"}} (default). A batch effect can change
-the shape of a marker's distribution within a cell state, not only its
-location. The fit uses reference cells only and works in four steps.
+A batch effect can change the shape of a marker's distribution within a cell
+state, not only its location. The fit uses reference cells only and works in
+four steps:
 \enumerate{
   \item Pass 1 assigns cells to the nodes of a self-organising map (SOM)
     trained on \code{cluster_markers}. It fits a paired shift per batch and
@@ -119,31 +94,16 @@ from the anchor's has no quantiles, because pooled distributions of different
 donors differ by biology. It takes the node shift if it is bridged and stays
 raw if not.
 
-\strong{\code{method = "paired"}} is the baseline every bridgenorm model should
-beat. For each batch, population and marker, the effect is the mean over the
-references shared with the anchor of the reference's summary in the batch minus
-its summary in the anchor. A reference summary is the equal-weight mean of its
-aliquot means, and nothing is shrunk. \code{se_donor} is the SD of the paired
-differences over references divided by the square root of their number. This
-method fits no map, so leave out \code{cluster_markers}, \code{grid} and
-\code{seed}, and leave the node-only settings of \code{\link{bn_control}} at
-their defaults.
-
 \strong{Bridged batch.} A batch is bridged when one of its reference samples
 with at least \code{min_cells} cells has a reference id that the anchor batch
 also measures. \code{\link{bn_check}} applies the same rule without
 \code{min_cells}. A bridged batch whose donors are not exactly the anchor's
 gets node shifts only, and \code{bn_fit()} warns which batch.
 
-\strong{Targets.} \code{target = "anchor"} maps every batch onto the anchor.
-\code{target = "virtual"} maps every batch, the anchor included, onto a virtual
-reference: per reference summary and per SOM node, the equal-weight mean over
-batches. \code{goal_batches} restricts that mean to chosen batches, as the goal
-distribution of CytoNorm does.
-
-Run \code{\link{bn_check}} before the fit. After it, \code{\link{bn_evaluate}}
-scores the correction and \code{\link{bn_explore}} lets you try settings on a
-subsample.
+Run \code{\link{bn_check}} before the fit. After it, \code{\link{bn_apply}}
+applies the bridge model and adapts it to study samples,
+\code{\link{bn_evaluate}} scores the correction and \code{\link{bn_explore}}
+lets you try settings on a subsample.
 }
 \examples{
 # Two batches, each with two bridge wells (aliquots) of one reference donor and one study

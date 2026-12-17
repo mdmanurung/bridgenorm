@@ -168,40 +168,6 @@ u_donors <- function() {
   )
 }
 
-test_that(".bn_targets with target virtual average over the goal batches", {
-  dl <- u_donors()
-  # a virtual target's columns carry names (the grouping keys); only the values count
-  col <- function(tg, id, name) unname(tg[[name]][tg$reference_id == id])
-  all_b <- .bn_targets(dl, "b1", "virtual")
-  expect_equal(col(all_b, "D1", "target"), mean(c(2, 5, 8)))
-  expect_equal(col(all_b, "D2", "target"), mean(c(10, 15, 12)))
-  expect_equal(col(all_b, "D1", "n_aliquots_anchor"), 6L)
-  expect_equal(col(all_b, "D2", "n_aliquots_anchor"), 5L)
-  goal <- .bn_targets(dl, "b1", "virtual", goal = c("b2", "b3"))
-  expect_equal(col(goal, "D1", "target"), 6.5)
-  expect_equal(col(goal, "D2", "target"), 13.5)
-  expect_equal(col(goal, "D1", "n_aliquots_anchor"), 5L)
-})
-
-test_that(".bn_targets stops when the goal lacks a summary the anchor has, or drops it", {
-  dl <- u_donors()
-  dl <- dl[!(dl$reference_id == "D2" & dl$batch %in% c("b2", "b3")), ]
-  expect_error(
-    .bn_targets(dl, "b1", "virtual", goal = c("b2", "b3")),
-    "no reference summary for 1",
-    fixed = TRUE
-  )
-  kept <- .bn_targets(
-    dl,
-    "b1",
-    "virtual",
-    goal = c("b2", "b3"),
-    lacking = "drop"
-  )
-  expect_equal(kept$reference_id, "D1")
-  expect_equal(unname(kept$target), 6.5)
-})
-
 test_that(".bn_paired_effects is the mean of donor differences with se = sd / sqrt(n)", {
   dl <- u_donors()
   tg <- .bn_targets(dl, "b1")

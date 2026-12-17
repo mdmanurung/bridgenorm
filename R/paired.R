@@ -1,8 +1,4 @@
-# Paired-shift fit: the baseline every bridgenorm model must beat.
-
-# bn_fit(method = "paired") on the internal input form, with the rule for goal summaries the anchor has and the
-# goal lacks: "stop" for user fits, "drop" for the node fits inside the node-quantile fit, whose dropped nodes take
-# the global fallback.
+# Internal paired-shift fit used for pass 1 and pass 2 node shifts.
 .bn_fit_paired <- function(
   x,
   samples,
@@ -12,10 +8,7 @@
   anchor,
   min_cells = 50,
   unbridged = "abstain",
-  target = "anchor",
-  goal_batches = NULL,
-  sample_ids = NULL,
-  goal_lacking = "stop"
+  sample_ids = NULL
 ) {
   .bn_stop_missing(c(
     x = missing(x),
@@ -31,9 +24,7 @@
     c("stop", "abstain"),
     what = "bn_fit"
   )
-  .bn_check_target(target)
   samples <- .bn_check_samples(samples)
-  goal_batches <- .bn_check_goal_batches(goal_batches, target, samples)
   com <- .bn_fit_common(
     x,
     samples,
@@ -56,25 +47,16 @@
   com$bridges <- .bn_bridges_after_min_cells(com$batches, s$summ, anchor)
   unbridged_batches <- .bn_gate(com$bridges, unbridged)
   donor <- .bn_donor_level(s$summ)
-  # Unbridged batches never shape a virtual target; goal batches that are unbridged are dropped.
   targets <- .bn_targets(
     donor[!donor$batch %in% unbridged_batches, , drop = FALSE],
-    anchor,
-    target,
-    goal = goal_batches,
-    lacking = goal_lacking
+    anchor
   )
   effects <- .bn_paired_effects(donor, targets, "fit")
-  if (target == "anchor") {
-    effects$support[effects$batch == anchor] <- "anchor"
-  }
+  effects$support[effects$batch == anchor] <- "anchor"
   effects <- effects[!effects$batch %in% unbridged_batches, , drop = FALSE]
   .bn_freeze(
     "paired_shift",
-    c(
-      list(unbridged = unbridged, target = target),
-      if (!is.null(goal_batches)) list(goal_batches = goal_batches)
-    ),
+    list(unbridged = unbridged),
     com,
     anchor,
     min_cells,

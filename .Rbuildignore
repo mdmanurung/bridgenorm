@@ -11,3 +11,9 @@
 ^CITATION\.cff$
 ^codemeta\.json$
 ^paper$
+^todo$
+^labbook$
+^PROPOSAL\.md$
+^\.claude$
+^\.mycelium$
+^\.mycelium-extra$

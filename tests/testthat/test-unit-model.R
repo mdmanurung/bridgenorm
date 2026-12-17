@@ -86,7 +86,7 @@ test_that(".bn_freeze stores the fixed field list, sorted batches and population
   expect_equal(f$population_levels, c("B", "T"))
   expect_identical(f$min_cells, 4L)
   expect_equal(f$markers, "m")
-  expect_equal(f$settings, list(unbridged = "abstain", target = "anchor"))
+  expect_equal(f$settings, list(unbridged = "abstain"))
   expect_equal(f$aliquot_source, "aliquot column")
   expect_true(is.na(f$parent_digest))
   expect_named(f$software, c("R", "bridgenorm"))

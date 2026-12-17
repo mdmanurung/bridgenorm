@@ -57,21 +57,3 @@ test_that("integrating a paired model subtracts its effects", {
   shift <- m$effects$estimate[match(b, m$effects$batch)]
   expect_equal(res$x$m1, s$x$m1 - shift, tolerance = 1e-10)
 })
-
-test_that("target = \"virtual\" shifts every batch, the anchor too, to the mean over batches of donor summaries", {
-  s <- bn_sim()
-  m <- paired_sim_fit(s, target = "virtual")
-  # Hand computation: donor means per batch, each donor's mean over batches (equal weight), mean over donors.
-  am <- tapply(s$x$m1, s$x$sample_id, mean)
-  meta <- s$meta
-  meta$am <- am[meta$sample_id]
-  dm <- tapply(meta$am, list(meta$donor, meta$batch), mean)
-  want <- colMeans(dm - rowMeans(dm))
-  got <- m$effects[match(names(want), m$effects$batch), ]
-  expect_equal(got$estimate, unname(want), tolerance = 1e-12)
-  expect_true(abs(got$estimate[got$batch == "s1_r1"]) > 0.01)
-  expect_equal(unique(got$support), "paired_reference")
-  expect_identical(m$settings$target, "virtual")
-  expect_identical(paired_sim_fit(s)$settings$target, "anchor")
-  expect_error(paired_sim_fit(s, target = "mean"), "target")
-})

@@ -34,9 +34,7 @@ A list of class \code{bn_check} with three tibbles: \code{bridges},
   \code{cells} and \code{noise} (\code{NULL} without \code{markers}). In
   \code{bridges}, \code{bridged} counts every reference sample, and
   \code{bridged_after_min_cells} only those with at least \code{min_cells}
-  cells per aliquot, counted over all populations as the default
-  node-quantile fit does. \code{method = "paired"} counts each population
-  apart, so it can drop more.
+  cells per aliquot, counted over all populations as the fit does.
   Plot it
   with \code{\link[ggplot2]{autoplot}}; see \code{\link{bridgenorm-autoplot}}.
 }

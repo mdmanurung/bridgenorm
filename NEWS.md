@@ -1,3 +1,11 @@
+# bridgenorm 2.0.0
+
+* `bn_apply()` now adapts the frozen bridge correction to study samples automatically in two covariate-protected steps per population and marker: (1) estimates a study sensitivity `lambda` from between-batch drift (`d_batch`, using sample-by-node means and leave-one-batch-out jackknife standard errors) and rescales the correction on study cells (`raw - lambda * (raw - corrected)`), and (2) estimates any remaining per-batch shift `gamma` in node-centered study sample means (controlling for `covariates` and repeated `donor`s), shrinks it toward 0 by Empirical Bayes using sample-level standard errors, and subtracts it from study cells only. Bridge cells keep their exact frozen bridge correction.
+
+* `bn_apply()` falls back to pure bridge correction (`lambda_used = 1`, `gamma_used = 0`) when fewer than `min_batches` (default 3) batches have study rows, when `d_batch` has insufficient residual variation (`min_d_ratio`, default 0.05), when the leave-one-batch-out jackknife SE exceeds `max_se` (default 0.25), or when `batch` is aliased with `covariates` or `donor`. Also works on study-only tables that omit the reference column.
+
+* **Breaking simplifications:** Removed `bn_transfer()` as a separate step (now built into `bn_apply()`), removed `method = "paired"`, `target = "virtual"`, and `goal_batches` from `bn_fit()` (`cluster_markers`, `grid`, and `seed` are now required arguments), and removed the unvalidated experimental `bn_control()` options (`meta_clusters`, `shift_shrink_k`, `table_min_cells`).
+
 # bridgenorm 1.1.0
 
 Corrected values are bitwise identical to 1.0.3 on the stored default-fit test.

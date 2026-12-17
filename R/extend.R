@@ -15,23 +15,12 @@
   }
   .bn_validate_node_quantile(model)
   st <- model$settings
-  if (identical(st$target, "virtual")) {
-    stop(
-      "bn_extend() supports target = \"anchor\" only; refit on all batches.",
-      call. = FALSE
-    )
-  }
   samples <- .bn_check_samples(samples)
   markers <- model$markers
   anchor <- model$anchor
   probs <- st$quantile_probs
   min_cells <- st$min_cells
-  # The tables' own gate, when the fit set one; donors keep min_cells, as in the fit.
-  table_gate <- if (is.null(st$table_min_cells)) {
-    min_cells
-  } else {
-    st$table_min_cells
-  }
+  table_gate <- min_cells
   shrink_target <- st$shrink_target
 
   # Reference rows only, as in the fit.

@@ -13,22 +13,23 @@ batch. Study cells are corrected but never enter a fit. A fitted model is
 frozen, so late batches never change earlier corrections.
 }
 \details{
-The eight exports follow one lifecycle.
+The seven exported functions follow one lifecycle.
 \enumerate{
   \item \code{\link{bn_columns}} names the columns of your cell table, and
     \code{\link{bn_control}} holds the tuning settings.
   \item \code{\link{bn_check}} reports bridges, reference cells and bridge
     noise, so you can choose the anchor.
-  \item \code{\link{bn_fit}} fits a frozen model from bridge cells.
-  \item \code{\link{bn_apply}} corrects cells with the model.
+  \item \code{\link{bn_fit}} fits a frozen anchor node-quantile model from
+    bridge cells.
+  \item \code{\link{bn_apply}} applies the frozen bridge model to all cells
+    and adapts study-cell corrections via between-batch sensitivity rescaling
+    (\code{lambda}) and Empirical Bayes residual batch alignment
+    (\code{gamma}).
   \item \code{\link{bn_extend}} adds quantile maps for batches measured later.
   \item \code{\link{bn_evaluate}} scores the correction, on held-out bridge
     samples if you ask.
   \item \code{\link{bn_explore}} opens a Shiny app that refits on a subsample,
     to try settings.
-  \item \code{\link{bn_transfer}} (experimental) adapts an applied correction
-    to study samples via between-batch sensitivity rescaling (\code{lambda})
-    and Empirical Bayes residual batch alignment (\code{residual = "eb"}).
 }
 \code{\link[ggplot2]{autoplot}} draws the results of \code{bn_check()},
 \code{bn_apply()} and \code{bn_evaluate()}; see

@@ -143,9 +143,7 @@ test_that("every model shares the bn_model parent class and a fixed field list",
       "software",
       "created",
       "parent_digest",
-      "digest",
-      "refit",
-      "columns"
+      "digest"
     )
   )
   expect_identical(q$schema_version, "bn_node_quantile_model/4")

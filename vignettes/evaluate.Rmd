@@ -382,20 +382,23 @@ The MAD score flags the information loss of tool 2. Its MAD moves from `r round(
 
 To compare other tools, we pass a named list of corrected cell tables instead of `res`; each name is an arm. Each table needs the rows and columns of `x` in the same order, and `columns` names them. Join the output of CytoNorm or cyCombine back to the cell table first.
 
-As a second arm we use the paired-shift baseline, `method = "paired"`, which fits one shift per batch and marker (chapter 4).
+As a second arm we fit an unshrunk model (`shrink_k = 0`) on a coarser grid.
 
 ```{r list}
-paired <- bn_fit(
+unshrunk <- bn_fit(
   cells,
   markers = c("Lin", "M"),
   anchor = "b1",
   transform = list(name = "asinh", cofactor = 5),
-  method = "paired",
-  columns = cols
+  cluster_markers = "Lin",
+  grid = c(2, 1),
+  seed = 2,
+  columns = cols,
+  control = bn_control(rlen = 20, shrink_k = 0)
 )
 ev_arms <- bn_evaluate(
   cells,
-  list(bridgenorm = res$x, paired = bn_apply(paired, cells)$x),
+  list(bridgenorm = res$x, unshrunk = bn_apply(unshrunk, cells)$x),
   columns = cols
 )
 ev_arms$m1

@@ -1,162 +1,19 @@
-# EXPERIMENTAL: study-sensitivity rescale and Empirical Bayes residual batch alignment of bridgenorm's correction.
+# Internal study-sensitivity rescale (lambda) and Empirical Bayes residual batch alignment (gamma)
+# applied to study cells inside bn_apply().
 
 # Fewest cells for a (study sample, node) row to enter the transfer fit.
 .bn_transfer_min_cells <- 10L
 
-#' Rescale and align the correction of study cells (experimental)
-#'
-#' bridgenorm learns each batch's technical effect from bridge cells.
-#' \code{bn_transfer()} adapts that correction to study samples in two
-#' covariate-protected steps per population and marker:
-#' \enumerate{
-#'   \item It estimates a study sensitivity \code{lambda} from between-batch
-#'     drift and rescales the \code{\link{bn_apply}} correction:
-#'     \code{y1 = raw - lambda * (raw - bridgenorm corrected)}.
-#'     \code{lambda = 1} keeps the \code{bn_apply()} values unchanged, and
-#'     \code{lambda = 0} returns the raw values.
-#'   \item When \code{residual = "eb"} (default, with \code{lambda = "estimate"}),
-#'     it estimates any remaining per-batch shift \code{gamma} in the study
-#'     samples (controlling for \code{node}, \code{covariates} and repeated
-#'     \code{donor}s), shrinks it toward 0 by Empirical Bayes using sample-level
-#'     standard errors, and subtracts the shrunk shift from study cells only.
-#' }
-#'
-#' @section Experimental:
-#' This function is experimental and may change without notice.
-#' \itemize{
-#'   \item Study samples enter this estimate. \code{\link{bn_fit}} never uses
-#'     them.
-#'   \item Both \code{lambda} and \code{gamma} are confounded with any biology
-#'     that varies with batch, unless \code{covariates} or repeated \code{donor}s
-#'     separate the two (Nygaard et al. 2016,
-#'     doi:10.1093/biostatistics/kxv027).
-#' }
-#'
-#' @details
-#' Step 1 (\code{lambda}) applies to every cell of \code{x}, bridge cells
-#' included, so that a numeric \code{lambda = 0} returns \code{x} exactly and
-#' \code{lambda = 1} returns \code{result$x} exactly. Step 2 (\code{residual})
-#' runs only when \code{lambda = "estimate"} and applies to study cells only,
-#' leaving bridge cells aligned as in Step 1.
-#'
-#' Estimation uses study samples only (cells with a missing reference id, or all
-#' cells when \code{x} omits the reference column) and needs a node-quantile
-#' model. For each population (the population column of the model, or
-#' \code{"all"}) and marker it builds one row per study sample and node with at
-#' least 10 cells. \code{y} is the mean raw marker value of that row, and
-#' \code{d_batch} is the batch mean (within each node) of the raw value minus
-#' the \code{bn_apply()} value, so \code{lambda} is identified by between-batch
-#' drift rather than within-batch quantile stretching. It fits
-#' \code{y ~ node + covariates (+ donor) + d_batch} with
-#' \code{\link[stats]{lm}}. A donor measured in two or more batches adds donor
-#' fixed effects. Standard errors are computed by leave-one-batch-out jackknife
-#' so that batch-level correlation is accounted for.
-#'
-#' \code{lambda_used} is \code{lambda_hat}, with no clamping, unless one of
-#' these identification checks fails. Then \code{lambda_used} is 1 and
-#' \code{reason} says which check failed.
-#' \itemize{
-#'   \item Fewer than \code{min_batches} batches have study rows.
-#'   \item \code{d_batch} is nearly constant after the other terms. The residual
-#'     SD of \code{d_batch} divided by the SD of the sample-by-node means of
-#'     \code{y} is below \code{min_d_ratio}. A covariate aliased with batch, or
-#'     a marker the correction hardly moves, fails here.
-#'   \item The leave-one-batch-out jackknife standard error of \code{lambda_hat}
-#'     is non-finite (e.g., one batch solely identifies the slope) or exceeds
-#'     \code{max_se}.
-#' }
-#' A population with too few rows, or no residual degrees of freedom, also gets
-#' 1.
-#'
-#' In Step 2 (\code{residual = "eb"}), each study sample's node-centered mean of
-#' \code{y1} (weighted by cell counts over nodes with at least 10 cells) is
-#' regressed on \code{covariates (+ donor) + batch} using sum-to-zero contrasts
-#' for \code{batch}. Samples are the replicates. If \code{batch} is rank
-#' deficient (for example aliased with a covariate), fewer than
-#' \code{min_batches} batches have study samples, or no residual degrees of
-#' freedom remain, every \code{gamma_used} is 0. Otherwise, between-batch
-#' residual variance \code{tau^2} is estimated by method of moments
-#' \code{max(0, mean(gamma_hat^2) - mean(se^2))}, and each batch shift is shrunk
-#' toward 0 with weight \code{tau^2 / (tau^2 + se^2)} and recentered to mean 0.
-#'
-#' @param result A \code{bn_result} from \code{\link{bn_apply}} on \code{x}.
-#' @param x The uncorrected cell table given to \code{bn_apply()}: the same
-#'   rows in the same order, with the columns of \code{result$model$columns}.
-#' @param covariates \code{NULL} (default) or names of protected biological
-#'   columns of \code{x} that are constant within a sample. They enter the fit
-#'   as fixed effects.
-#' @param donor \code{NULL} (default) or the column of \code{x} with the study
-#'   donor. It is constant within a sample.
-#' @param lambda \code{"estimate"} (default), or one number used for every
-#'   population and marker, for sensitivity runs. When numeric, no residual
-#'   batch alignment is applied.
-#' @param residual \code{"eb"} (default) removes Empirical Bayes shrunk residual
-#'   per-batch shifts from study cells after \code{lambda} rescaling;
-#'   \code{"none"} applies \code{lambda} rescaling only.
-#' @param min_batches Fewest batches with study rows that a fit needs. Default 3.
-#' @param max_se Largest leave-one-batch-out jackknife standard error of
-#'   \code{lambda_hat} that is still used. Default 0.25.
-#' @param min_d_ratio Smallest residual SD of \code{d_batch}, as a fraction of
-#'   the SD of \code{y}, that a fit needs. Default 0.05.
-#'
-#' @return A list of class \code{bn_transfer} with these parts.
-#'   \describe{
-#'     \item{\code{x}}{The corrected cell table, in the rows and order of
-#'       \code{x}.}
-#'     \item{\code{lambda}}{A tibble with one row per population and marker:
-#'       \code{lambda_hat}, \code{se}, \code{lambda_used}, \code{n_batches},
-#'       \code{n_rows}, \code{resid_sd_d} and \code{reason}.}
-#'     \item{\code{residual}}{A tibble with one row per population, marker and
-#'       batch: \code{gamma_hat}, \code{se}, \code{weight}, \code{gamma_used}
-#'       and \code{reason}, or \code{NULL} when \code{residual = "none"} or
-#'       \code{lambda} is numeric.}
-#'     \item{\code{settings}}{The arguments of the call.}
-#'   }
-#'   One message names how many population and marker pairs fell back to 1.
-#'
-#' @seealso \code{\link{bn_apply}} for the correction that is rescaled,
-#'   \code{\link{bn_evaluate}} to score it.
-#' @examples
-#' \dontrun{
-#' res <- bn_apply(model, cells)
-#' tr <- bn_transfer(res, cells, covariates = "condition")
-#' tr$lambda
-#' tr$residual
-#' }
-#' @export
-bn_transfer <- function(
-  result,
+# Validate study-transfer arguments for bn_apply(); deduplicates donor from covariates.
+.bn_check_transfer_args <- function(
+  covariates,
+  donor,
+  min_batches,
+  max_se,
+  min_d_ratio,
   x,
-  covariates = NULL,
-  donor = NULL,
-  lambda = "estimate",
-  residual = c("eb", "none"),
-  min_batches = 3,
-  max_se = 0.25,
-  min_d_ratio = 0.05
+  cols
 ) {
-  .bn_stop_missing(c(result = missing(result), x = missing(x)))
-  if (!inherits(result, "bn_result")) {
-    stop("'result' must be a bn_result from bn_apply().", call. = FALSE)
-  }
-  model <- result$model
-  cols <- model$columns
-  if (!inherits(model, "bn_node_quantile_model") || is.null(result$nodes)) {
-    stop(
-      "bn_transfer() needs a node-quantile model; a paired model has no nodes to fit lambda within.",
-      call. = FALSE
-    )
-  }
-  if (!is.data.frame(x) || nrow(x) != nrow(result$x)) {
-    stop("'x' must have the same rows as 'result$x'.", call. = FALSE)
-  }
-  inp <- .bn_input(x, cols, model$markers, fitted = TRUE)
-  if (!identical(inp$sample_ids, as.character(result$x[[cols$sample]]))) {
-    stop(
-      "'x' must have the same rows as 'result$x', in the same order (its sample ids differ).",
-      call. = FALSE
-    )
-  }
   .bn_check_covariates(covariates, x, cols)
   if (!is.null(donor)) {
     if (!is.character(donor) || length(donor) != 1 || is.na(donor)) {
@@ -169,21 +26,33 @@ bn_transfer <- function(
       covariates <- NULL
     }
   }
-  estimate <- identical(lambda, "estimate")
-  if (
-    !estimate &&
-      !(is.numeric(lambda) && length(lambda) == 1 && is.finite(lambda))
-  ) {
-    stop("'lambda' must be \"estimate\" or one finite number.", call. = FALSE)
-  }
-  residual <- match.arg(residual)
   for (arg in c("min_batches", "max_se", "min_d_ratio")) {
     v <- get(arg)
-    if (!is.numeric(v) || length(v) != 1 || is.na(v) || v <= 0) {
+    if (!is.numeric(v) || length(v) != 1 || !is.finite(v) || v <= 0) {
       stop(sprintf("'%s' must be one positive number.", arg), call. = FALSE)
     }
   }
+  list(covariates = covariates, donor = donor)
+}
 
+# Adapt bn_apply()'s bridge correction to study samples in two covariate-protected steps
+# (between-batch sensitivity lambda + Empirical Bayes residual batch shifts gamma).
+# Study cells only are adjusted; bridge cells keep their exact bridge-corrected values.
+.bn_study_transfer <- function(
+  res,
+  x,
+  inp,
+  covariates = NULL,
+  donor = NULL,
+  min_batches = 3,
+  max_se = 0.25,
+  min_d_ratio = 0.05
+) {
+  model <- res$model
+  if (!inherits(model, "bn_node_quantile_model") || is.null(res$nodes)) {
+    return(res)
+  }
+  cols <- model$columns
   markers <- model$markers
   label <- as.character(inp$population)
   pops <- sort(unique(label[!is.na(label)]), method = "radix")
@@ -194,83 +63,65 @@ bn_transfer <- function(
   }
   batch_vec <- as.character(x[[cols$batch]])
 
-  st <- NULL
-  if (estimate) {
-    st <- .bn_transfer_study_info(
-      x,
-      result$nodes,
-      cols,
-      label,
-      is_study,
-      covariates,
-      donor
-    )
-    table <- .bn_transfer_table(
-      result,
-      x,
-      st,
-      markers,
-      pops,
-      length(covariates),
-      !is.null(donor),
-      min_batches,
-      max_se,
-      min_d_ratio
-    )
-    n_back <- sum(!is.na(table$reason))
-    message(
-      sprintf(
-        "bn_transfer(): %d of %d population x marker pairs fell back to lambda = 1 (see $lambda$reason).",
-        n_back,
-        nrow(table)
-      )
-    )
-  } else {
-    table <- .bn_transfer_grid(pops, markers)
-    table$lambda_used <- lambda
-  }
-
-  out <- .bn_transfer_apply(result$x, x, markers, label, table)
-
-  resid_table <- NULL
-  if (estimate && residual == "eb") {
-    resid_table <- .bn_transfer_residual_table(
-      out,
-      st,
-      markers,
-      pops,
-      length(covariates),
-      !is.null(donor),
-      min_batches
-    )
-    out <- .bn_transfer_apply_residual(
-      out,
-      markers,
-      label,
-      batch_vec,
-      is_study,
-      resid_table
-    )
-  }
-
-  structure(
-    list(
-      x = out,
-      lambda = table,
-      residual = resid_table,
-      settings = list(
-        covariates = covariates,
-        donor = donor,
-        lambda = lambda,
-        residual = if (estimate) residual else "none",
-        min_batches = min_batches,
-        max_se = max_se,
-        min_d_ratio = min_d_ratio,
-        min_cells = .bn_transfer_min_cells
-      )
-    ),
-    class = "bn_transfer"
+  st <- .bn_transfer_study_info(
+    x,
+    res$nodes,
+    cols,
+    label,
+    is_study,
+    covariates,
+    donor
   )
+  table <- .bn_transfer_table(
+    res,
+    x,
+    st,
+    markers,
+    pops,
+    length(covariates),
+    !is.null(donor),
+    min_batches,
+    max_se,
+    min_d_ratio
+  )
+  out <- .bn_transfer_apply(
+    res$x,
+    x,
+    markers,
+    label,
+    table,
+    is_study = is_study
+  )
+  resid_table <- .bn_transfer_residual_table(
+    out,
+    st,
+    markers,
+    pops,
+    length(covariates),
+    !is.null(donor),
+    min_batches
+  )
+  out <- .bn_transfer_apply_residual(
+    out,
+    markers,
+    label,
+    batch_vec,
+    is_study,
+    resid_table
+  )
+
+  res$x <- out
+  res$lambda <- table
+  res$residual <- resid_table
+  res$transfer <- list(
+    covariates = covariates,
+    donor = donor,
+    min_batches = min_batches,
+    max_se = max_se,
+    min_d_ratio = min_d_ratio,
+    min_cells = .bn_transfer_min_cells
+  )
+  res
 }
 
 # One row per population and marker, the estimate columns empty.
@@ -294,7 +145,17 @@ bn_transfer <- function(
 }
 
 # corrected = raw - lambda * (raw - bridgenorm corrected); lambda 1 and 0 return the stored values exactly.
-.bn_transfer_apply <- function(corrected, raw, markers, label, table) {
+.bn_transfer_apply <- function(
+  corrected,
+  raw,
+  markers,
+  label,
+  table,
+  is_study = NULL
+) {
+  if (is.null(is_study)) {
+    is_study <- rep(TRUE, length(label))
+  }
   out <- corrected
   for (m in markers) {
     lam <- rep(1, length(label))
@@ -305,9 +166,9 @@ bn_transfer <- function(
     cc <- corrected[[m]]
     # raw - 1 * (raw - cc) is not cc in floating point, so lambda 1 keeps cc itself.
     v <- cc
-    mix <- lam != 1 & lam != 0 & is.finite(r) & is.finite(cc)
+    mix <- is_study & lam != 1 & lam != 0 & is.finite(r) & is.finite(cc)
     v[mix] <- r[mix] - lam[mix] * (r[mix] - cc[mix])
-    zero <- lam == 0
+    zero <- is_study & lam == 0
     v[zero] <- r[zero]
     out[[m]] <- v
   }
@@ -793,41 +654,4 @@ bn_transfer <- function(
     gamma_used = unname(g_eb),
     reason = NA_character_
   )
-}
-
-#' @export
-print.bn_transfer <- function(x, ...) {
-  l <- x$lambda
-  cat("<bn_transfer> (experimental)\n")
-  if (nrow(l) == 0) {
-    cat("0 population x marker pairs.\n")
-  } else {
-    cat(
-      sprintf(
-        "%d population x marker pair(s); lambda_used from %.3g to %.3g.\n",
-        nrow(l),
-        min(l$lambda_used),
-        max(l$lambda_used)
-      )
-    )
-    back <- !is.na(l$reason)
-    if (any(back)) {
-      cat(sprintf("%d pair(s) fell back to lambda = 1.\n", sum(back)))
-    }
-  }
-  if (!is.null(x$residual) && nrow(x$residual) > 0) {
-    nz <- sum(is.finite(x$residual$gamma_used) & x$residual$gamma_used != 0)
-    cat(sprintf(
-      "Residual batch alignment (%s): %d of %d batch shift(s) non-zero (max |gamma| = %.3g).\n",
-      x$settings$residual,
-      nz,
-      nrow(x$residual),
-      max(abs(x$residual$gamma_used), na.rm = TRUE)
-    ))
-  }
-  print(
-    l[c("population", "marker", "lambda_hat", "se", "lambda_used", "reason")],
-    ...
-  )
-  invisible(x)
 }

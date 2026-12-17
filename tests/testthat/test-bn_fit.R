@@ -81,7 +81,11 @@ test_that("node quantile maps recover a known monotone batch transform that node
   skip_if_not_installed("kohonen")
   s <- quantile_sim()
   model <- fit_quantile_sim(s)
-  res <- integrate_sim(model, s)
+  res <- bn_apply(
+    model,
+    build_cells(s$x, s$samples, rep("T", nrow(s$x))),
+    min_batches = 99
+  )
   study <- s$x$sample_id == "S_b2"
   # Expected value: each study cell's anchor-scale value z, known from the simulation.
   err_quantile <- mean(abs(res$x$M[study] - s$x$z[study]))
@@ -97,7 +101,11 @@ test_that("a value beyond the outer batch quantile moves by the outer quantile d
   model <- fit_quantile_sim(s)
   # One study cell placed far above every b2 reference value in cluster A.
   s$x$M[which(s$x$sample_id == "S_b2")[1]] <- 4
-  res <- integrate_sim(model, s)
+  res <- bn_apply(
+    model,
+    build_cells(s$x, s$samples, rep("T", nrow(s$x))),
+    min_batches = 99
+  )
   pass1 <- integrate_sim(model$pass1, s)
   i <- which(s$x$sample_id == "S_b2")[1]
   q <- model$quantiles
@@ -336,7 +344,11 @@ test_that("only batches with exactly the anchor's reference donors get quantile 
   )
   expect_false(any(grepl("^b[34]\r", names(model$quantiles))))
   expect_true(any(grepl("^b2\r", names(model$quantiles))))
-  res <- integrate_sim(model, s)
+  res <- bn_apply(
+    model,
+    build_cells(s$x, s$samples, rep("T", nrow(s$x))),
+    min_batches = 99
+  )
   # Unbridged b3 stays raw, as the README says.
   s3 <- s$x$sample_id == "S_b3"
   expect_equal(res$x$M[s3], s$x$M[s3], tolerance = 1e-12)
@@ -405,77 +417,22 @@ test_that("shrink_k = \"eb\" estimates one pseudo-count per marker, floored at 3
   expect_true(all(steps >= 0))
 })
 
-test_that("target = \"virtual\" maps every batch, the anchor too, to the per-node mean of batch quantile curves", {
-  skip_if_not_installed("kohonen")
-  s <- quantile_sim()
-  raw <- fit_quantile_sim(s, shrink_k = 0, target = "virtual")
-  expect_identical(raw$settings$target, "virtual")
-  # Expected tables from first principles, on this model's own pass-1-corrected reference cells and pass-2 nodes.
-  probs <- seq(0.025, 0.975, length.out = 21)
-  ref <- s$x[
-    !is.na(s$samples$reference_id[match(s$x$sample_id, s$samples$sample_id)]),
-    c("sample_id", "Lin", "M")
-  ]
-  integ <- function(m, cells) {
-    apply_cells(m, cells, s$samples, rep("T", nrow(cells)))
-  }
-  x1 <- integ(raw$pass1, ref)$x
-  nodes <- integ(raw$pass2, x1)$nodes
-  batch <- s$samples$batch[match(x1$sample_id, s$samples$sample_id)]
-  q_of <- function(i) {
-    sapply(c("Lin", "M"), function(m) {
-      stats::quantile(x1[[m]][i], probs, names = FALSE, type = 7)
-    })
-  }
-  glob_v <- (q_of(batch == "b1") + q_of(batch == "b2")) / 2
-  k <- 300
-  shrunk <- fit_quantile_sim(s, shrink_k = k, target = "virtual")
-  for (node in unique(nodes)) {
-    qv <- (q_of(batch == "b1" & nodes == node) +
-      q_of(batch == "b2" & nodes == node)) /
-      2
-    expect_equal(
-      unname(raw$quantiles[[paste("(virtual)", node, sep = "\r")]]),
-      unname(qv),
-      tolerance = 1e-12
-    )
-    for (b in c("b1", "b2")) {
-      i <- batch == b & nodes == node
-      w <- sum(i) / (sum(i) + k)
-      expected <- qv +
-        w * (q_of(i) - qv) +
-        (1 - w) * (q_of(batch == b) - glob_v)
-      expect_equal(
-        unname(shrunk$quantiles[[paste(b, node, sep = "\r")]]),
-        unname(apply(expected, 2, sort)),
-        tolerance = 1e-12
-      )
-    }
-  }
-  # The anchor batch is corrected too, and its reference cells land on the same scale as b2's.
-  res <- integ(raw, ref)
-  is_b1 <- s$samples$batch[match(ref$sample_id, s$samples$sample_id)] == "b1"
-  expect_gt(max(abs(res$x$M[is_b1] - ref$M[is_b1])), 0.05)
-  med <- tapply(res$x$M, list(is_b1, res$nodes), stats::median)
-  expect_lt(max(abs(med[1, ] - med[2, ]), na.rm = TRUE), 0.03)
-})
-
-test_that("target = \"virtual\" refuses shrink_k = \"eb\" and a batch named (virtual)", {
-  skip_if_not_installed("kohonen")
-  s <- quantile_sim()
-  expect_error(fit_quantile_sim(s, target = "virtual", shrink_k = "eb"), "eb")
-  expect_error(fit_quantile_sim(s, target = "mean"), "target")
-  s$samples$batch[s$samples$batch == "b2"] <- "(virtual)"
-  expect_error(fit_quantile_sim(s, target = "virtual"), "virtual")
-})
-
 test_that("bn_fit stops on a sample without a batch, in the cells or the sample table", {
   s <- bn_sim()
   # a cell sample absent from the sample table gets no batch
   x_extra <- s$x
   x_extra$sample_id[1:5] <- "not_in_samples"
   expect_error(
-    fit_sim(s, x = x_extra),
+    bn_fit(
+      build_cells(x_extra, s$meta, rep("T", nrow(x_extra))),
+      markers = "m",
+      anchor = "b1",
+      transform = list(name = "asinh", cofactor = 5),
+      cluster_markers = "m",
+      grid = c(1L, 1L),
+      seed = 1L,
+      columns = bn_columns(population = "population")
+    ),
     "A sample has a missing batch.",
     fixed = TRUE
   )
@@ -483,7 +440,16 @@ test_that("bn_fit stops on a sample without a batch, in the cells or the sample 
   meta_na <- s$meta
   meta_na$batch[2] <- NA
   expect_error(
-    fit_sim(s, meta = meta_na),
+    bn_fit(
+      build_cells(s$x, meta_na, rep("T", nrow(s$x))),
+      markers = "m",
+      anchor = "b1",
+      transform = list(name = "asinh", cofactor = 5),
+      cluster_markers = "m",
+      grid = c(1L, 1L),
+      seed = 1L,
+      columns = bn_columns(population = "population")
+    ),
     "A sample has a missing batch.",
     fixed = TRUE
   )

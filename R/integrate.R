@@ -266,5 +266,19 @@ print.bn_result <- function(x, ...) {
     x$model$digest,
     "\n"
   )
+  if (!is.null(x$lambda) && nrow(x$lambda) > 0) {
+    max_g <- if (!is.null(x$residual) && nrow(x$residual) > 0) {
+      max(abs(x$residual$gamma_used), na.rm = TRUE)
+    } else {
+      0
+    }
+    cat(sprintf(
+      "Study alignment: %d population x marker pair(s), lambda_used %.3g..%.3g, max |gamma| %.3g\n",
+      nrow(x$lambda),
+      min(x$lambda$lambda_used),
+      max(x$lambda$lambda_used),
+      max_g
+    ))
+  }
   invisible(x)
 }

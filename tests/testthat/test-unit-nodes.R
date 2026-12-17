@@ -130,8 +130,6 @@ test_that(".bn_fit_nodes builds a map of grid[1] x grid[2] nodes in the cluster 
   expect_equal(m$settings$rlen, 20L)
   expect_equal(m$settings$seed, 1)
   expect_equal(m$settings$fallback, "global")
-  expect_equal(m$settings$target, "anchor")
-  expect_false("goal_batches" %in% names(m$settings))
   expect_equal(m$settings$som$topo, "rectangular")
   expect_equal(m$settings$som$dist_fcts, "sumofsquares")
   expect_equal(

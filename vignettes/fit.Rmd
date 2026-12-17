@@ -228,9 +228,7 @@ shrink_means <- tune_shrink |>
   summarise(m1 = mean(score_m1_refit), .by = shrink_k)
 ```
 
-From the numerical output (not shown here), the mean M1 is `r paste(round(shrink_means$m1, 3), collapse = ", ")` for 0, 300, 1000 and 3000. Without shrinkage the score is the highest, as expected if small nodes give noisy maps. From 300 on, the scores lie within `r round(diff(range(shrink_means$m1[shrink_means$shrink_k >= 300])), 3)` of each other. We keep the default of 1000. Chapter 8 reports that less shrinkage lowers the held-out EMD in simulated data, but that one variant with less shrinkage raises the error against truth in part of the replicates. The held-out bridge EMD alone does not settle this choice, so look at the plots too.
-
-> **Note:** `bn_control()` also has three experimental settings, `meta_clusters`, `shift_shrink_k` and `table_min_cells`. All are off by default, none has accepted evidence yet, and this chapter does not use them. Sections 8.10 (external data) and 8.11 (lockbox) give the evidence so far. For the bridge design, the documented minimum is 2,500 bridge cells per fit aliquot (section 8.9).
+From the numerical output (not shown here), the mean M1 is `r paste(round(shrink_means$m1, 3), collapse = ", ")` for 0, 300, 1000 and 3000. Without shrinkage the score is the highest, as expected if small nodes give noisy maps. From 300 on, the scores lie within `r round(diff(range(shrink_means$m1[shrink_means$shrink_k >= 300])), 3)` of each other. We keep the default of 1000. Chapter 8 reports that less shrinkage lowers the held-out EMD in simulated data, but that one variant with less shrinkage raises the error against truth in part of the replicates. The held-out bridge EMD alone does not settle this choice, so look at the plots too. For the bridge design, the documented minimum is 2,500 bridge cells per fit aliquot (section 8.9).
 
 > **Note:** Beyond the outer quantiles (by default 2.5% and 97.5%) every cell moves by one constant shift. If a batch rescales a marker, rare cells in that tail are then under-corrected. `bn_control(quantile_probs = )` can widen the range, but extreme quantiles are noisy in small nodes, so compare the two on a held-out bridge. In a toy example with 1% positive cells at 6 and a batch that scaled the marker by 0.8, the positives came back at 5.1 with the default and at 5.9 with 21 quantiles from 0.1% to 99.9%. We have not tested this on real data.
 
@@ -361,32 +359,7 @@ autoplot(res)
 
 From Figure 4.6, every batch has its full bar in the quantile map colour. The pass-1 fallback does not show, because a cell's final action is the one of pass 2. A large raw share means that a batch was barely corrected, and a large node-shift share means that many nodes had too few bridge cells. The anchor takes the quantile map too, which maps it onto itself; its largest change in `M` is `r format(max(abs(res$x$M - cells$M)[cells$batch == "b1"]), digits = 2)`, rounding error.
 
-## 4.6 The paired baseline
-
-`method = "paired"` fits one shift per batch, population and marker, with no SOM. It is the baseline that every bridgenorm model should beat, so fit it next to your model. The effect of a batch is the mean, over the reference donors that the batch shares with the anchor, of the donor's summary in the batch minus its summary in the anchor. It fits no map, so leave out `cluster_markers`, `grid` and `seed`, and keep the node-only settings of `bn_control()` at their defaults. We score both on the held-out donor R3.
-
-```{r paired}
-paired <- bn_fit(
-  cells,
-  markers = markers,
-  anchor = "b1",
-  transform = list(name = "asinh", cofactor = 5),
-  method = "paired",
-  columns = cols
-)
-res_paired <- bn_apply(paired, cells)
-
-scores <- map(
-  list(bridgenorm = res, paired = res_paired),
-  \(r) bn_evaluate(cells, r, holdout = "R3", markers = c("M", "N"))$holdout
-) |>
-  list_rbind(names_to = "model")
-scores
-```
-
-From the numerical output, the held-out M1 of donor R3 is `r round(scores$m1_refit[scores$model == "bridgenorm"], 2)` for bridgenorm and `r round(scores$m1_refit[scores$model == "paired"], 2)` for the paired baseline, against `r round(scores$m1_uncorrected[1], 2)` without correction. If the paired baseline scored as well on your data, the SOM would not pay for itself, and the simpler model is the one to explain. Here the baseline is much worse, because the simulated effect on `M` differs between cell states and one shift per batch and marker cannot follow it. The gap depends on how much your own effects differ between states.
-
-## 4.7 To go further: try settings in an app
+## 4.6 To go further: try settings in an app
 
 `bn_explore()` opens a Shiny app that fits, applies and evaluates a model on a subsample of up to 5,000 cells per sample, drawn with a seed. A sidebar holds the `bn_control()` settings, and tabs show the check plots, the action coverage, the bridge EMD and the batch variance. The app prints the `bn_control()` call to copy into your script. Its numbers come from a subsample, so fit on the full data afterwards. It needs shiny, bslib and ggplot2 and an interactive session, so we do not run it here.
 
@@ -402,7 +375,7 @@ shiny::runApp(bn_explore(
 ))
 ```
 
-## 4.8 FAQ
+## 4.7 FAQ
 
 **Must every marker take part in the clustering?** No. Every marker in `markers` is corrected, and `cluster_markers` names the ones that define the cell states. Each must be one of `markers`, so that the map sees shifted values.
 

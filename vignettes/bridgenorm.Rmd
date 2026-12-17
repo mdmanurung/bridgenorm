@@ -24,7 +24,6 @@ We cover:
 - `bn_fit()` learns a frozen correction from bridge cells only, and `bn_apply()` corrects every cell with it (chapter 4).
 - `bn_evaluate()` scores a correction, also on held-out bridge samples (chapter 5).
 - `bn_extend()` corrects late batches without changing earlier results (chapter 6).
-- `bn_fit(target = "virtual")` maps all batches to a goal distribution (chapter 7).
 - A comparison with CytoNorm and cyCombine on simulated data with a known truth (chapter 8).
 
 Help pages describe every argument, for example `?bn_fit`. Please report questions and errors at <https://github.com/mdmanurung/bridgenorm/issues>.
@@ -36,12 +35,11 @@ The guide has nine chapters, and each chapter is its own page.
 1. **Introduction** (this page): input data, methods, outline.
 2. **Let's get started** (this page): installation, loading the package, uploading data, quick start.
 3. [**Checking the bridges**](check.html): load the data, `bn_check()`, choose the anchor, a detour on faulty bridges.
-4. [**Fitting and applying a correction**](fit.html): load the data, parameter choice, final model, apply, read the actions, the paired baseline.
+4. [**Fitting and applying a correction**](fit.html): load the data, parameter choice, final model, apply, read the actions.
 5. [**Evaluating a correction**](evaluate.html): the metrics, held-out bridge samples, variance shares, a detour on EMD caveats, other tools.
 6. [**Frozen models and late batches**](frozen-model.html): save the model, apply it to later batches, extend it with quantile maps.
-7. [**Mapping to a goal distribution**](goal-distribution.html): the three targets, density plots, distance to the goal, quantile maps.
-8. [**Comparison with CytoNorm and cyCombine**](compare.html): metrics, tools, results per metric, the trade-off, the limits.
-9. [**Session information and references**](session.html).
+7. [**Comparison with CytoNorm and cyCombine**](compare.html): metrics, tools, results per metric, the trade-off, the limits.
+8. [**Session information and references**](session.html).
 
 # 1 Introduction
 
@@ -71,7 +69,7 @@ These terms recur in the guide.
 
 - Bridge sample: reference material from one donor, stored under a reference id, with possibly several aliquots (wells) per batch.
 - Study sample: a sample of your experiment, with no reference id. It is corrected and never enters a fit.
-- Anchor: the batch that sets the target scale, unless you choose a goal distribution (chapter 7).
+- Anchor: the batch that sets the target scale.
 - Bridged batch: a batch that shares a reference id with the anchor. Only a bridged batch can be corrected.
 - SOM node: a self-organising map (SOM) is trained on the cluster markers of the bridge cells. One node groups cells of one cell state, and the correction is estimated per batch and node, because batch effects can differ between states.
 - Node shift: the bridge-donor mean of a batch minus that of the anchor in a node. It fixes the location of a distribution.
@@ -97,7 +95,7 @@ tibble::tribble(
   "`bn_columns()`", "the names of your columns", "2",
   "`bn_control()`", "the tuning settings of the fit", "4",
   "`bn_check()`", "tables of bridges, reference cells and noise", "3",
-  "`bn_fit()`", "a frozen model", "4, 7",
+  "`bn_fit()`", "a frozen model", "4",
   "`bn_apply()`", "the corrected cells and a record of every action", "4",
   "`bn_evaluate()`", "scores before and after, also on held-out bridges", "5",
   "`bn_extend()`", "a model with quantile maps for late batches", "6",
@@ -111,8 +109,6 @@ Let us have a look at what `bn_fit()` does (Figure 1.3). It uses bridge cells on
 ```{r method, echo = FALSE, out.width = "100%", fig.cap = "Figure 1.3: **The two passes inside bn_fit().** Panels A and B show the SOM nodes of pass 1 and pass 2 with anchor (orange) and batch (blue) bridge cells. Panels C and D show a quantile map and the shrinkage of a small node.", fig.alt = "Four panels. A: pass 1 places bridge cells of the anchor and of a batch in nodes of a SOM grid. B: pass 2 refits on the shifted cells. C: a quantile map moves the quantile curve of a batch onto the curve of the anchor. D: the curve of a small node is pulled toward the batch-wide curve."}
 knitr::include_graphics("../man/figures/schematic-method.svg")
 ```
-
-The baseline `bn_fit(method = "paired")` fits one shift per batch and marker, with no SOM. Chapter 4 uses it as a reference.
 
 ### 1.2.3 Key publications
 

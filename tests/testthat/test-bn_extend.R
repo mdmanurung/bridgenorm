@@ -62,11 +62,7 @@ test_that("bn_extend refuses other anchor cells, no new batch and unsupported mo
     extend_cells(e$model, e$x_early, e$samples, rep("T", nrow(e$x_early))),
     "No new batch"
   )
-  # Virtual-target and paired models are refused.
-  expect_error(
-    extend_cells(extend_setup(target = "virtual")$model, e$x, e$samples, e$pop),
-    "target = \"anchor\""
-  )
+  # Paired models are refused.
   expect_error(
     extend_cells(
       fit_paired_cells(
@@ -82,7 +78,7 @@ test_that("bn_extend refuses other anchor cells, no new batch and unsupported mo
       e$samples,
       e$pop
     ),
-    "node_quantile"
+    "bn_fit"
   )
 })
 

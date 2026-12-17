@@ -86,9 +86,9 @@ transfer_sim <- function(
   list(cells = cells, truth = truth)
 }
 
-# Fit on the bridges (anchor b1) and apply to every cell.
-transfer_fit <- function(cells) {
-  model <- suppressWarnings(bn_fit(
+# Fit on the bridges (anchor b1) and return the frozen model.
+transfer_model <- function(cells) {
+  suppressWarnings(bn_fit(
     cells,
     markers = c("Lin", "M"),
     anchor = "b1",
@@ -99,5 +99,4 @@ transfer_fit <- function(cells) {
     columns = bn_columns(aliquot = "aliquot"),
     control = bn_control(min_cells = 50, train_cells = 300, rlen = 20)
   ))
-  suppressMessages(bn_apply(model, cells))
 }

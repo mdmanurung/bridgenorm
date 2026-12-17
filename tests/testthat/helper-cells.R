@@ -35,13 +35,8 @@ fit_cells <- function(
   fallback = "global",
   quantile_probs = seq(0.025, 0.975, length.out = 21),
   shrink_k = 1000,
-  target = "anchor",
-  goal_batches = NULL,
   sample_ids = NULL,
-  shrink_target = "value",
-  meta_clusters = NULL,
-  shift_shrink_k = NULL,
-  table_min_cells = NULL
+  shrink_target = "value"
 ) {
   bn_fit(
     build_cells(x, samples, population, sample_ids),
@@ -51,8 +46,6 @@ fit_cells <- function(
     cluster_markers = cluster_markers,
     grid = grid,
     seed = seed,
-    target = target,
-    goal_batches = goal_batches,
     columns = bn_columns(
       aliquot = aliquot_name(samples),
       population = "population"
@@ -65,10 +58,7 @@ fit_cells <- function(
       fallback = fallback,
       quantile_probs = quantile_probs,
       shrink_k = shrink_k,
-      shrink_target = shrink_target,
-      meta_clusters = meta_clusters,
-      shift_shrink_k = shift_shrink_k,
-      table_min_cells = table_min_cells
+      shrink_target = shrink_target
     )
   )
 }
@@ -82,23 +72,18 @@ fit_paired_cells <- function(
   anchor,
   min_cells = 50,
   unbridged = "abstain",
-  target = "anchor",
-  goal_batches = NULL,
   sample_ids = NULL
 ) {
-  bn_fit(
-    build_cells(x, samples, population, sample_ids),
-    markers = markers,
-    anchor = anchor,
-    transform = transform,
-    method = "paired",
-    target = target,
-    goal_batches = goal_batches,
-    columns = bn_columns(
-      aliquot = aliquot_name(samples),
-      population = "population"
-    ),
-    control = bn_control(min_cells = min_cells, unbridged = unbridged)
+  bridgenorm:::.bn_fit_paired(
+    x,
+    samples,
+    population,
+    markers,
+    transform,
+    anchor,
+    min_cells = min_cells,
+    unbridged = unbridged,
+    sample_ids = if (is.null(sample_ids)) x$sample_id else sample_ids
   )
 }
 

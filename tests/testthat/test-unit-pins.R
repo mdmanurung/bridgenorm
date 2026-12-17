@@ -137,8 +137,9 @@ test_that("pins the current output: a small fit's corrected cells", {
   )
 })
 
-test_that("pins the current output: a larger fit's corrected batch means and spreads", {
+test_that("pins the current output: a larger fit's bridge-corrected batch means and spreads", {
   b <- u_big_fit()
+  res <- bn_apply(b$model, b$d, min_batches = 99)
   mk <- paste0("m", 1:4)
   # a cell on the border of two nodes may fall in the other node on another platform; it moves a batch mean by
   # about 1e-4, so these pins are loose
@@ -146,7 +147,7 @@ test_that("pins the current output: a larger fit's corrected batch means and spr
   stat <- function(batch, f) {
     vapply(
       mk,
-      \(m) f(b$result$x[[m]][b$d$batch == batch]),
+      \(m) f(res$x[[m]][b$d$batch == batch]),
       numeric(1),
       USE.NAMES = FALSE
     )
@@ -192,7 +193,7 @@ test_that("pins the current output: a larger fit's corrected batch means and spr
     tolerance = tol
   )
   expect_equal(
-    vapply(mk, \(m) sum(b$result$x[[m]]), numeric(1), USE.NAMES = FALSE),
+    vapply(mk, \(m) sum(res$x[[m]]), numeric(1), USE.NAMES = FALSE),
     c(28348.2, 20862.89, 24569.21, 29758.41),
     tolerance = 1e-3
   )
@@ -278,29 +279,39 @@ test_that("pins the current output: a larger fit's node counts, tables and actio
   expect_equal(acts[["apply", "node_quantile"]], 144)
 })
 
-test_that("the larger fit's corrections equal a cell-by-cell reading of the model on a sample of cells", {
+test_that("the larger fit's bridge corrections equal a cell-by-cell reading of the model on a sample of cells", {
   b <- u_big_fit()
   mk <- paste0("m", 1:4)
   pick <- seq(1, nrow(b$d), by = 23)
   d <- b$d[pick, ]
   ora <- u_oracle_apply(b$model, d, markers = mk)
+  bridge_only <- bn_apply(b$model, b$d, min_batches = 99)
   expect_equal(
-    as.matrix(b$result$x[pick, mk]),
+    as.matrix(bridge_only$x[pick, mk]),
     ora$x,
     ignore_attr = TRUE,
     tolerance = 1e-9
   )
   expect_equal(b$result$nodes[pick], ora$nodes)
+  # Reference cells in b$result match the bridge-only oracle exactly.
+  ref_pick <- pick[!is.na(d$reference_id)]
+  expect_equal(
+    as.matrix(b$result$x[ref_pick, mk]),
+    ora$x[!is.na(d$reference_id), , drop = FALSE],
+    ignore_attr = TRUE,
+    tolerance = 1e-9
+  )
 })
 
-test_that("bn_apply on a subset of the larger table gives the corrections of the full table", {
+test_that("bn_apply on a subset of the larger table gives the bridge corrections of the full table", {
   b <- u_big_fit()
   mk <- paste0("m", 1:4)
   rows <- which(b$d$sample_id %in% c("b2_D2a", "b4_S1", "b3_D3b"))
   part <- bn_apply(b$model, b$d[rows, ])
+  bridge_only <- bn_apply(b$model, b$d, min_batches = 99)
   expect_equal(
     part$x[mk],
-    b$result$x[rows, mk],
+    bridge_only$x[rows, mk],
     tolerance = 1e-12,
     ignore_attr = TRUE
   )

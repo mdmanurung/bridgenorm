@@ -27,8 +27,6 @@ website:
             file: vignettes/evaluate.Rmd
           - text: "6 Frozen models and late batches"
             file: vignettes/frozen-model.Rmd
-          - text: "7 Mapping to a goal distribution"
-            file: vignettes/goal-distribution.Rmd
           - text: "8 Comparison with CytoNorm and cyCombine"
             file: vignettes/compare.Rmd
           - text: "9 Session information and references"
@@ -61,8 +59,6 @@ website:
             file: vignettes/evaluate.Rmd
           - text: "6 Frozen models and late batches"
             file: vignettes/frozen-model.Rmd
-          - text: "7 Mapping to a goal distribution"
-            file: vignettes/goal-distribution.Rmd
           - text: "8 Comparison with CytoNorm and cyCombine"
             file: vignettes/compare.Rmd
           - text: "9 Session information and references"
@@ -93,8 +89,6 @@ website:
             file: man/bn_evaluate.qmd
           - text: "bn_explore()"
             file: man/bn_explore.qmd
-          - text: "bn_transfer() (experimental)"
-            file: man/bn_transfer.qmd
       - section: "Reference: plots and printing"
         contents:
           - text: "autoplot() methods"

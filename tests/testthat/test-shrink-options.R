@@ -14,22 +14,19 @@ test_that("the defaults are shrink_target = \"value\" and shrink_k = 1000, and a
   expect_identical(same$quantiles, base$quantiles)
 })
 
-test_that("the value target gives finite, monotone tables for anchor and virtual targets", {
+test_that("the value target gives finite, monotone tables", {
   d <- guard_sim()
-  for (target in c("anchor", "virtual")) {
-    m <- guard_fit(
-      d,
-      target = target,
-      shrink_k = 1e6,
-      shrink_target = "value"
-    )
-    for (q in m$quantiles) {
-      expect_true(all(is.finite(q)))
-      expect_false(any(apply(q, 2, is.unsorted)))
-    }
-    out <- apply_cells(m, d$x, d$samples, rep("T", nrow(d$x)))$x
-    expect_true(all(is.finite(out$M)))
+  m <- guard_fit(
+    d,
+    shrink_k = 1e6,
+    shrink_target = "value"
+  )
+  for (q in m$quantiles) {
+    expect_true(all(is.finite(q)))
+    expect_false(any(apply(q, 2, is.unsorted)))
   }
+  out <- apply_cells(m, d$x, d$samples, rep("T", nrow(d$x)))$x
+  expect_true(all(is.finite(out$M)))
 })
 
 test_that("the value target of a pure scale map is that scale map", {

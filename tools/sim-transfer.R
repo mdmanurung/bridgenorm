@@ -145,8 +145,8 @@ run_task <- function(task) {
     columns = bn_columns(aliquot = "aliquot"),
     control = bn_control(min_cells = 50, train_cells = TRAIN_CELLS, rlen = 20)
   ))
-  res <- suppressMessages(bn_apply(model, cells))
-  tr <- suppressMessages(bn_transfer(res, cells, covariates = "condition"))
+  res <- suppressMessages(bn_apply(model, cells, min_batches = 99))
+  tr <- suppressMessages(bn_apply(model, cells, covariates = "condition"))
   lam <- tr$lambda[tr$lambda$marker == "M", ]
   bind_rows(
     uncorrected = score_one(cells$M, cells),

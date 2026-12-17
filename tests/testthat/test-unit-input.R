@@ -19,18 +19,6 @@ test_that(".bn_check_choice returns the value or lists the allowed ones", {
   expect_error(.bn_check_choice(1, "arg", c("a", "b")), "needs arg")
 })
 
-test_that(".bn_check_target takes anchor or virtual only", {
-  expect_equal(.bn_check_target("anchor"), "anchor")
-  expect_equal(.bn_check_target("virtual"), "virtual")
-  expect_error(
-    .bn_check_target("mean"),
-    "'target' must be \"anchor\" or \"virtual\".",
-    fixed = TRUE
-  )
-  expect_error(.bn_check_target(NULL), "'target' must be")
-  expect_error(.bn_check_target(c("anchor", "virtual")), "'target' must be")
-})
-
 test_that(".bn_check_transform keeps the name and a double cofactor", {
   expect_identical(
     .bn_check_transform(list(name = "asinh", cofactor = 5L)),
@@ -91,41 +79,6 @@ test_that(".bn_check_min_cells takes one whole number of at least 1", {
       fixed = TRUE
     )
   }
-})
-
-test_that(".bn_check_goal_batches returns the sorted goal or stops", {
-  s <- u_samples()
-  expect_null(.bn_check_goal_batches(NULL, "anchor", s))
-  expect_equal(
-    .bn_check_goal_batches(c("b2", "b1"), "virtual", s),
-    c("b1", "b2")
-  )
-  expect_error(
-    .bn_check_goal_batches(c("b1", "b2"), "anchor", s),
-    "'goal_batches' needs target = \"virtual\".",
-    fixed = TRUE
-  )
-  expect_error(
-    .bn_check_goal_batches("b1", "virtual", s),
-    "two or more distinct batch names"
-  )
-  expect_error(
-    .bn_check_goal_batches(c("b1", "b1"), "virtual", s),
-    "two or more distinct"
-  )
-  expect_error(
-    .bn_check_goal_batches(c("b1", NA), "virtual", s),
-    "two or more distinct"
-  )
-  expect_error(
-    .bn_check_goal_batches(1:2, "virtual", s),
-    "two or more distinct"
-  )
-  expect_error(
-    .bn_check_goal_batches(c("b1", "b9"), "virtual", s),
-    "not among the batches in 'x': b9.",
-    fixed = TRUE
-  )
 })
 
 test_that(".bn_warn_linear names the markers whose 99th percentile exceeds 100", {

@@ -39,11 +39,6 @@ test_that("bn_control returns a bn_control list with the eight settings, in orde
       "shrink_target"
     )
   )
-  # Opt-in settings are present only when set.
-  expect_named(
-    bn_control(meta_clusters = 4, table_min_cells = 20),
-    c(names(ctl), "meta_clusters", "table_min_cells")
-  )
   over <- bn_control(
     min_cells = 7,
     unbridged = "stop",
@@ -68,27 +63,18 @@ test_that("bn_control returns a bn_control list with the eight settings, in orde
 test_that("bn_fit names every required argument that is missing", {
   expect_error(
     bn_fit(),
-    "Required argument(s) with no default: 'x', 'markers', 'anchor', 'transform'.",
+    "Required argument(s) with no default: 'x', 'markers', 'anchor', 'transform', 'cluster_markers', 'grid', 'seed'.",
     fixed = TRUE
   )
   d <- u_fit_table()
   expect_error(
     bn_fit(d, markers = "M"),
-    "Required argument(s) with no default: 'anchor', 'transform'.",
+    "Required argument(s) with no default: 'anchor', 'transform', 'cluster_markers', 'grid', 'seed'.",
     fixed = TRUE
   )
 })
 
-test_that("bn_fit refuses a method, a control and a data type it does not know", {
-  a <- u_fit_args()
-  expect_error(
-    do.call(
-      bn_fit,
-      c(a[names(a) != "control"], list(method = "eb", control = a$control))
-    ),
-    "bn_fit needs method = 'node_quantile' or 'paired'.",
-    fixed = TRUE
-  )
+test_that("bn_fit refuses a bad control and a bad data type", {
   expect_error(
     do.call(bn_fit, u_fit_args(control = list(min_cells = 40))),
     "'control' must come from bn_control().",
@@ -97,47 +83,6 @@ test_that("bn_fit refuses a method, a control and a data type it does not know",
   expect_error(
     do.call(bn_fit, u_fit_args(x = as.matrix(u_fit_table()[c("Lin", "M")]))),
     "'x' must be a data frame with one row per cell.",
-    fixed = TRUE
-  )
-})
-
-test_that("bn_fit with node_quantile names the settings it needs", {
-  expect_error(
-    do.call(
-      bn_fit,
-      u_fit_args(cluster_markers = NULL, grid = NULL, seed = NULL)
-    ),
-    "method = \"node_quantile\" needs cluster_markers, grid, seed; there is no default.",
-    fixed = TRUE
-  )
-  expect_error(
-    do.call(bn_fit, u_fit_args(seed = NULL)),
-    "needs seed; there is no default.",
-    fixed = TRUE
-  )
-})
-
-test_that("bn_fit with paired refuses node-only arguments and control settings", {
-  a <- u_fit_args(
-    method = "paired",
-    cluster_markers = NULL,
-    grid = NULL,
-    seed = NULL,
-    control = bn_control(min_cells = 40)
-  )
-  expect_s3_class(do.call(bn_fit, a), "bn_paired_model")
-  expect_error(
-    do.call(
-      bn_fit,
-      u_fit_args(method = "paired", control = bn_control(min_cells = 40))
-    ),
-    "method = \"paired\" fits no map; leave out cluster_markers, grid, seed.",
-    fixed = TRUE
-  )
-  a$control <- bn_control(min_cells = 40, rlen = 5, shrink_k = 2)
-  expect_error(
-    do.call(bn_fit, a),
-    "uses only min_cells and unbridged from control; leave out rlen, shrink_k.",
     fixed = TRUE
   )
 })
@@ -225,7 +170,17 @@ test_that("bn_apply keeps the class, the columns, the order and the other values
   expect_false(identical(r$nodes[d$Lin < 2.5][1], r$nodes[d$Lin > 2.5][1]))
   expect_named(
     r,
-    c("x", "actions", "model", "nodes", "excluded", "aliquot_source")
+    c(
+      "x",
+      "actions",
+      "model",
+      "nodes",
+      "excluded",
+      "aliquot_source",
+      "lambda",
+      "residual",
+      "transfer"
+    )
   )
   expect_equal(
     r$aliquot_source,
@@ -378,21 +333,6 @@ test_that("bn_extend takes only a node-quantile model and says what is missing",
     "'model' must come from bn_fit().",
     fixed = TRUE
   )
-  paired <- do.call(
-    bn_fit,
-    u_fit_args(
-      method = "paired",
-      cluster_markers = NULL,
-      grid = NULL,
-      seed = NULL,
-      control = bn_control(min_cells = 40)
-    )
-  )
-  expect_error(
-    bn_extend(paired, u_fit_table()),
-    "bn_extend() takes a model from bn_fit(method = \"node_quantile\").",
-    fixed = TRUE
-  )
 })
 
 test_that("bn_apply with unsupported = 'error' names the pass, batch, node and marker of the first abstention", {
@@ -489,11 +429,9 @@ test_that("the old min_cells and *_col arguments stop with a hint", {
 
 test_that("a model keeps the arguments a refit needs", {
   m <- u_fit()$model
-  expect_equal(m$refit$method, "node_quantile")
   expect_equal(m$refit$cluster_markers, "Lin")
   expect_equal(m$refit$grid, c(2, 1))
   expect_equal(m$refit$seed, 1)
-  expect_equal(m$refit$target, "anchor")
   expect_s3_class(m$refit$control, "bn_control")
   expect_equal(m$refit$control$min_cells, 40)
   expect_identical(m$digest, .bn_digest(m))
@@ -515,18 +453,4 @@ test_that("bn_apply on a table with no rows returns it unchanged with empty acti
   expect_length(none$nodes, 0)
   expect_identical(none$model$digest, m$digest)
   expect_equal(nrow(none$excluded), 0)
-  # A paired model gives empty actions with its own columns.
-  p <- do.call(
-    bn_fit,
-    u_fit_args(
-      method = "paired",
-      cluster_markers = NULL,
-      grid = NULL,
-      seed = NULL,
-      control = bn_control(min_cells = 40)
-    )
-  )
-  pn <- bn_apply(p, d[0, ])
-  expect_identical(names(pn$actions), names(bn_apply(p, d)$actions))
-  expect_equal(nrow(pn$actions), 0)
 })

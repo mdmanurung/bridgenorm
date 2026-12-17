@@ -60,19 +60,8 @@
     paste(deparse(probs), collapse = "")
   }
   val <- function(v) paste(deparse(v), collapse = "")
-  # Opt-in settings are spelled out only when set.
-  opt <- c("meta_clusters", "shift_shrink_k", "table_min_cells")
-  opt <- opt[!vapply(control[opt], is.null, logical(1))]
-  opt_txt <- paste0(
-    vapply(
-      opt,
-      \(nm) sprintf(", %s = %s", nm, val(control[[nm]])),
-      character(1)
-    ),
-    collapse = ""
-  )
   sprintf(
-    "bn_control(min_cells = %s, unbridged = %s, train_cells = %s, rlen = %s, fallback = %s, quantile_probs = %s, shrink_k = %s, shrink_target = %s%s)",
+    "bn_control(min_cells = %s, unbridged = %s, train_cells = %s, rlen = %s, fallback = %s, quantile_probs = %s, shrink_k = %s, shrink_target = %s)",
     val(control$min_cells),
     val(control$unbridged),
     val(control$train_cells),
@@ -80,8 +69,7 @@
     val(control$fallback),
     probs_txt,
     val(control$shrink_k),
-    val(control$shrink_target),
-    opt_txt
+    val(control$shrink_target)
   )
 }
 
@@ -295,11 +283,7 @@ bn_explore <- function(
         fallback = pick("fallback"),
         quantile_probs = probs,
         shrink_k = shrink_k,
-        shrink_target = pick("shrink_target"),
-        # The sidebar has no input for the opt-in settings: they keep their starting values.
-        meta_clusters = start$meta_clusters,
-        shift_shrink_k = start$shift_shrink_k,
-        table_min_cells = start$table_min_cells
+        shrink_target = pick("shrink_target")
       )
     }
     # Refit when Refit is pressed, and once at start.
@@ -335,7 +319,11 @@ bn_explore <- function(
                 invokeRestart("muffleWarning")
               }
             )
-            res <- suppressMessages(bn_apply(model, sub))
+            res <- suppressMessages(bn_apply(
+              model,
+              sub,
+              covariates = covariates
+            ))
             ev <- suppressMessages(bn_evaluate(
               sub,
               res,

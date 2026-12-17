@@ -422,7 +422,6 @@ test_that("the fitted model has the fields, settings and class of a node-quantil
   expect_equal(m$settings$shrink_k, 1000)
   expect_equal(m$settings$shrink_k_marker, c(Lin = 1000, M = 1000))
   expect_equal(m$settings$shrink_target, "value")
-  expect_equal(m$settings$target, "anchor")
   expect_true(is.na(m$parent_digest))
   expect_match(m$digest, "^[0-9a-f]{32}$")
   expect_equal(m$columns$population, "population")

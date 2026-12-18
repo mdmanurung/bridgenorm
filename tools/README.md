@@ -48,3 +48,11 @@ Resources. A smoke test (3 batches, 20,000 cells per file, 240,000 cells, 1 core
 ## Study-alignment simulation (`sim-transfer.R`)
 
 `sim-transfer.R` benchmarks `bn_apply()` with Empirical Bayes study alignment (`covariates = "condition"`) against pure bridge correction (`min_batches = 99`), CytoNorm, and cyCombine across true study sensitivities (`lambda_true`) and residual batch shifts (`tools/sim-transfer-v2/scores.csv`, `tools/sim-transfer-v2/settings.csv`, `tools/sim-transfer-v2/transfer.png`).
+
+## Late-batch extension benchmark (`sim-extend.R`)
+
+`sim-extend.R` benchmarks `bn_extend()` on a 6-batch simulation (`b1..b4` early with anchor `b1`, `b5..b6` late), 2 bridge donors and 6 study samples (`condition` `A`/`B`, +0.5 effect on `M`) per batch, with per-batch/state shift and stretch and `lambda_true` in `c(1, 0.5)`. It compares 6 arms on late-batch study RMSE to truth, condition-effect error, and bitwise invariance of early batches: `uncorrected`, `frozen_shift`, `extend_bridge` (`align = "none"`), `extend_naive_late`, `extend_frozen_lambda` (`lambda = early_res$lambda`), and `full_refit`. Run with `Rscript tools/sim-extend.R` (`--quick` for 2 seeds `601:602`, `--out=<dir>` or `BN_EXTEND_OUT`, `BN_EXTEND_SEEDS` to override `601:620`).
+
+## 2.0.1 benchmark ports
+
+`sim-compare.R`, `sim-longitudinal.R`, and `ext-spectral-eval.R` are ported to bridgenorm 2.0.1: frozen-bridge and held-out control arms pass `align = "none"` to `bn_apply()`, `sim-compare.R` and `sim-longitudinal.R` benchmark `bridgenorm_aligned` alongside `bridgenorm` and use `.bn_fit_paired()` / `.bn_apply()` for the `paired` arm, and removed 1.x `bn_control()` options (`meta_clusters`, `table_min_cells`, `shift_shrink_k`) are retired.

@@ -10,6 +10,8 @@ bn_apply(
   covariates = NULL,
   donor = NULL,
   unsupported = "abstain",
+  align = c("auto", "full", "lambda", "none"),
+  lambda = NULL,
   min_batches = 3,
   max_se = 0.25,
   min_d_ratio = 0.05
@@ -23,7 +25,8 @@ earlier \code{bn_apply()}.}
 
 \item{covariates}{\code{NULL} (default) or names of protected biological
 columns of \code{x} that are constant within a sample. They enter the study
-alignment fits as fixed effects.}
+alignment fits as fixed effects (numeric columns as linear terms; character
+or factor columns as factors).}
 
 \item{donor}{\code{NULL} (default) or the column of \code{x} with the study
 donor (constant within a sample). Repeated donors measured across batches
@@ -33,8 +36,18 @@ add donor fixed effects.}
 corrected and reports them. \code{"error"} stops when any action is an
 abstention.}
 
+\item{align}{Study-alignment mode: \code{"auto"} (default) runs Step 1
+(\code{lambda}) and Step 2 (\code{gamma}), or reuses a supplied
+\code{lambda} with Step 2; \code{"full"} runs both steps; \code{"lambda"}
+runs Step 1 only; \code{"none"} skips study alignment and returns the bridge
+correction only.}
+
+\item{lambda}{\code{NULL} (default) or a frozen \code{lambda} (for example,
+from an earlier \code{bn_apply()$lambda} table or a named numeric vector)
+to reuse instead of re-estimating \code{lambda} from \code{x}.}
+
 \item{min_batches}{Fewest batches with study rows needed by the study
-alignment steps. Default 3.}
+alignment steps (pass \code{Inf} to disable estimation). Default 3.}
 
 \item{max_se}{Largest leave-one-batch-out jackknife standard error of
 \code{lambda_hat} that is still used. Default 0.25.}
@@ -88,9 +101,9 @@ effects stay unchanged when new batches arrive. When \code{x} has at least
 \code{min_batches} study batches, \code{lambda} and \code{gamma} are estimated
 across the study batches in \code{x}; to keep earlier study-cell values
 bitwise unchanged when late batches arrive, apply the model to the new
-batches alone or pass \code{min_batches = 99}. \code{x} must be on the
-model's scale (\code{model$transform}) and have the columns named in
-\code{model$columns}.
+batches alone, pass \code{min_batches = Inf}, or pass \code{align = "none"}.
+\code{x} must be on the model's scale (\code{model$transform}) and have the
+columns named in \code{model$columns}.
 }
 \details{
 New data may lack the aliquot column (all cells of one reference id in one
@@ -118,18 +131,26 @@ id, or all cells when \code{x} omits the reference column) are used per
 population and marker. In Step 1, rows with at least 10 study cells per
 (sample, node) give \code{y} (raw mean) and \code{d_batch} (batch-by-node
 mean of \code{raw - bridge corrected}), fitting
-\code{y ~ node + covariates (+ donor) + d_batch}. \code{lambda_used} falls
-back to 1 (pure bridge correction) when fewer than \code{min_batches} batches
-have study rows, when the residual SD of \code{d_batch} over the SD of
-\code{y} is below \code{min_d_ratio}, or when the leave-one-batch-out
-jackknife SE is non-finite or above \code{max_se}. In Step 2, node-centered
-study sample means are regressed on \code{covariates (+ donor) + batch} with
-sum-to-zero contrasts. \code{gamma_used} falls back to 0 when fewer than
-\code{min_batches} batches have study rows, no residual degrees of freedom
-remain, or \code{batch} is aliased with \code{covariates} or \code{donor}.
-Both \code{lambda} and \code{gamma} are confounded with biology that varies
-with batch unless \code{covariates} or repeated \code{donor}s separate the
-two.
+\code{y ~ node + covariates (+ donor) + d_batch}. Numeric covariates enter as
+linear terms; character or factor covariates enter as categorical factors.
+\code{lambda_used} is clamped to \code{[0, 2]} and falls back to 1 (pure
+bridge correction) when fewer than \code{min_batches} batches have study
+rows, when the residual SD of \code{d_batch} over the SD of \code{y} is below
+\code{min_d_ratio}, or when the leave-one-batch-out jackknife SE is
+non-finite or above \code{max_se}. For \code{cluster_markers},
+\code{lambda_used} is attenuated toward 1 because those markers define the SOM
+nodes. In Step 2, node-centered study sample means are regressed on
+\code{covariates (+ donor) + batch} with sum-to-zero contrasts, and the
+estimated \code{gamma} shifts are anchor-centered. \code{gamma_used} falls
+back to 0 when fewer than \code{min_batches} batches have study rows, no
+residual degrees of freedom remain, or \code{batch} is aliased with
+\code{covariates} or \code{donor}. Both \code{lambda} and \code{gamma} are
+confounded with biology that varies with batch unless \code{covariates} or
+repeated \code{donor}s separate the two.
+
+To guard against accidental double-correction, \code{bn_apply()} records
+\code{attr(res$x, "bn_corrected")} with the model digest and warns if called
+on data that already carry that attribute.
 }
 \examples{
 # Two batches, each with two bridge wells (aliquots) of one reference donor and one study

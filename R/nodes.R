@@ -111,7 +111,7 @@
   ids_ref <- d$cells$sample_id[ref_rows]
   pop_ref <- population[ref_rows]
   # Paired fit on the reference cells with the given populations.
-  fit_one <- function(pop, unbridged_rule) {
+  fit_one <- function(pop, unbridged_rule, allow_empty = FALSE) {
     .bn_fit_paired(
       x = x_ref,
       samples = samples,
@@ -121,7 +121,8 @@
       anchor = anchor,
       min_cells = min_cells,
       unbridged = unbridged_rule,
-      sample_ids = ids_ref
+      sample_ids = ids_ref,
+      allow_empty = allow_empty
     )
   }
   global_paired <- fit_one(pop_ref, unbridged)
@@ -159,7 +160,16 @@
     keep$nodes <- node_ref
   }
   # Node fits abstain on batches without node summaries; the fallback covers them.
-  local <- fit_one(node_ref, "abstain")
+  local <- fit_one(node_ref, "abstain", allow_empty = TRUE)
+  if (nrow(local$effects) == 0) {
+    warning(
+      sprintf(
+        "No (aliquot, SOM node) reached min_cells (%d); node shifts fell back to the global shift (or abstained). Try a coarser grid or more bridge cells.",
+        min_cells
+      ),
+      call. = FALSE
+    )
+  }
 
   .bn_assemble_node_model(
     markers = markers,
@@ -248,6 +258,12 @@
       seed != round(seed)
   ) {
     stop("'seed' must be one whole number.", call. = FALSE)
+  }
+  if (abs(seed) > .Machine$integer.max) {
+    stop(
+      "'seed' must be one whole number within +/- 2147483647.",
+      call. = FALSE
+    )
   }
 }
 

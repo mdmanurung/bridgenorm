@@ -70,7 +70,11 @@ four steps:
 \enumerate{
   \item Pass 1 assigns cells to the nodes of a self-organising map (SOM)
     trained on \code{cluster_markers}. It fits a paired shift per batch and
-    node and applies it to the reference cells.
+    node and applies it to the reference cells. Pass 1 first fits a global
+    paired shift across all reference cells before node assignment, which
+    assumes the cell-state composition of the bridge samples is similar
+    across batches; large differences in bridge cell-state shares across SOM
+    nodes trigger a warning.
   \item Pass 2 repeats this on the pass-1 cells. Its node shifts cover cells
     that cannot be mapped by quantiles.
   \item For each (batch, pass-2 node) with at least \code{min_cells} reference
@@ -85,6 +89,10 @@ four steps:
     sorted, which is the rearrangement of Chernozhukov, Fernandez-Val and
     Galichon (2010).
 }
+When a reference sample has more than \code{control$train_cells} cells,
+\code{bn_fit()} draws a seeded subsample of \code{train_cells} cells per
+sample, so the SOM training set depends on the within-sample row order of
+\code{x}.
 At apply time, pass 1 is applied and each cell goes to its nearest pass-2 node.
 If the cell's batch and the anchor both have quantiles there, each marker value
 is mapped by linear interpolation from the batch's quantiles to the anchor's.

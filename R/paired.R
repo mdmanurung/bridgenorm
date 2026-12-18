@@ -8,7 +8,8 @@
   anchor,
   min_cells = 50,
   unbridged = "abstain",
-  sample_ids = NULL
+  sample_ids = NULL,
+  allow_empty = FALSE
 ) {
   .bn_stop_missing(c(
     x = missing(x),
@@ -42,7 +43,28 @@
     with_var = FALSE
   )
   if (nrow(s$summ) == 0) {
-    stop("No reference summary has at least min_cells cells.", call. = FALSE)
+    if (!allow_empty) {
+      stop("No reference summary has at least min_cells cells.", call. = FALSE)
+    }
+    com$bridges <- .bn_bridges_after_min_cells(com$batches, s$summ, anchor)
+    targets <- tibble::tibble(
+      population = character(),
+      marker = character(),
+      reference_id = character(),
+      target = numeric(),
+      n_aliquots_anchor = integer()
+    )
+    effects <- .bn_empty_effects()
+    return(.bn_freeze(
+      "paired_shift",
+      list(unbridged = unbridged),
+      com,
+      anchor,
+      min_cells,
+      effects,
+      targets,
+      s$excluded
+    ))
   }
   com$bridges <- .bn_bridges_after_min_cells(com$batches, s$summ, anchor)
   unbridged_batches <- .bn_gate(com$bridges, unbridged)

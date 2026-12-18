@@ -8,11 +8,10 @@
 #          the shared markers, for each held-out control and batch against the anchor batch's same control
 #          (the anchor batch itself is not a pair). Lower is better; a win means lower in EVERY paired
 #          replicate, so counts are written as k/n.
-#          Arms (all pre-specified): uncorrected; bridgenorm (grid 8x8, SOM seed 473); bridgenorm_meta10
-#          (meta_clusters = 10); bridgenorm_grid5 (5x5); bridgenorm_c043 (min_cells = 15, table_min_cells = 50,
-#          shift_shrink_k = 100; no population labels); CytoNorm_default (15x15, nClus 10, nQ 99, goal mean);
-#          CytoNorm_8x8; cyCombine. cyCombine has no fit and apply step: it corrects all cells once, so its
-#          scores are in-sample (flag in_sample) and the same correction is scored in every fold.
+#          Arms (all pre-specified): uncorrected; bridgenorm (grid 8x8, SOM seed 473); bridgenorm_grid5 (5x5);
+#          CytoNorm_default (15x15, nClus 10, nQ 99, goal mean); CytoNorm_8x8; cyCombine. cyCombine has no fit
+#          and apply step: it corrects all cells once, so its scores are in-sample (flag in_sample) and the
+#          same correction is scored in every fold.
 #          A failed arm is recorded as NA with its message and counts as "not lower" in the paired counts; so
 #          does an arm compared with a comparator that failed on that replicate (NA is never "lower").
 #          Memory: the fit sees bridge rows only; correction and scoring run one batch at a time.
@@ -127,7 +126,7 @@ bn_arm <- function(grid, control = bn_control()) {
     function(rows) {
       held <- cells[rows, c(meta_cols, MARKERS)] |>
         mutate(reference_id = NA_character_)
-      as.matrix(bn_apply(model, held)$x[MARKERS])
+      as.matrix(bn_apply(model, held, align = "none")$x[MARKERS])
     }
   }
 }
@@ -227,12 +226,7 @@ cyc_arm <- function(fold, bridge_rows) {
 arms <- list(
   uncorrected = \(fold, bridge_rows) \(rows) as.matrix(cells[rows, MARKERS]),
   bridgenorm = bn_arm(GRID),
-  bridgenorm_meta10 = bn_arm(GRID, bn_control(meta_clusters = 10)),
   bridgenorm_grid5 = bn_arm(GRID_COARSE),
-  bridgenorm_c043 = bn_arm(
-    GRID,
-    bn_control(min_cells = 15, table_min_cells = 50, shift_shrink_k = 100)
-  ),
   CytoNorm_default = cyn_arm(GRID_CYN_DEFAULT),
   CytoNorm_8x8 = cyn_arm(GRID),
   cyCombine = cyc_arm

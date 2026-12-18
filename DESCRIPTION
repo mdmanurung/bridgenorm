@@ -1,7 +1,7 @@
 Package: bridgenorm
 Title: Cytometry Batch Correction from Bridge Samples
-Version: 2.0.0
-Date: 2026-12-17
+Version: 2.0.1
+Date: 2026-12-18
 Authors@R:
     person("M. D.", "Manurung", email = "m.d.manurung@lumc.nl", role = c("aut", "cre"))
 Description: Estimates technical batch effects in flow cytometry data from bridge
@@ -12,7 +12,8 @@ Description: Estimates technical batch effects in flow cytometry data from bridg
     toward the batch-wide curve. When applying the frozen model, study-cell
     corrections are adapted in two covariate-protected steps: between-batch
     sensitivity rescaling (lambda) and Empirical Bayes residual batch alignment
-    (gamma). Models are frozen with a digest and applied to new data without
+    (gamma), which runs when biological covariates or repeated donors are
+    supplied (or when align = "full"). Models are frozen with a digest and applied to new data without
     changing earlier bridge corrections.
 URL: https://mdmanurung.github.io/bridgenorm/,
     https://github.com/mdmanurung/bridgenorm

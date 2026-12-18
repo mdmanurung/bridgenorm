@@ -3,7 +3,7 @@
 [![R-CMD-check](https://github.com/mdmanurung/bridgenorm/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/mdmanurung/bridgenorm/actions/workflows/R-CMD-check.yaml)
 [![test-coverage](https://github.com/mdmanurung/bridgenorm/actions/workflows/test-coverage.yaml/badge.svg)](https://github.com/mdmanurung/bridgenorm/actions/workflows/test-coverage.yaml)
 
-bridgenorm removes batch effects from cytometry data with bridge samples: reference material from one donor, measured in every batch. `bn_fit()` learns each batch's effect from bridge cells only and maps every batch onto an anchor batch, freezing the bridge model so late batches never change earlier bridge effects. `bn_apply()` applies those frozen bridge maps to every cell and, when at least `min_batches` (default 3) study batches are present, adapts study-cell corrections via covariate-protected Empirical Bayes study alignment while keeping bridge cells at their exact frozen values.
+bridgenorm removes batch effects from cytometry data with bridge samples: reference material from one donor, measured in every batch. `bn_fit()` learns each batch's effect from bridge cells only and maps every batch onto an anchor batch, freezing the bridge model so late batches never change earlier bridge effects. `bn_apply()` applies those frozen bridge maps to every cell and, controlled by `align = c("auto", "full", "lambda", "none")`, adapts study-cell corrections when at least `min_batches` (default 3) bridged study batches are present while keeping bridge cells at their exact frozen values. Under `align = "auto"` (the default), sensitivity rescaling (`lambda`) runs automatically and Empirical Bayes residual alignment (`gamma`) runs only when `covariates` or repeated `donor`s protect biology (pass `align = "full"` to override).
 
 ![bridgenorm workflow: the same bridge donor in every batch; bn_check() reports the bridges, bn_fit() learns a frozen model from bridge cells only, bn_apply() applies frozen bridge maps and Empirical Bayes study alignment, bn_evaluate() scores the correction; bn_extend() adds late batches and bn_explore() tries settings on a subsample](man/figures/schematic-workflow.svg)
 
@@ -75,18 +75,18 @@ Short on time? [bridgenorm in one page](https://mdmanurung.github.io/bridgenorm/
 
 ## Study-sample alignment in `bn_apply()`
 
-If bridges look corrected but study samples keep a batch effect (for example because study cells respond differently to the technical change than bridges, or because single-well bridges carry well-level noise), `bn_apply()` adapts the correction to study samples in two covariate-protected steps per population and marker:
+If bridges look corrected but study samples keep a batch effect (for example because study cells respond differently to the technical change than bridges, or because single-well bridges carry well-level noise), `bn_apply()` adapts the correction to study samples in two steps per population and marker, controlled by `align = c("auto", "full", "lambda", "none")`:
 
 ```r
 res <- bn_apply(model, cells, covariates = "condition") # name every biological column that can vary with batch
 res$lambda   # Step 1: study sensitivity per population and marker (1 means "as the bridges")
-res$residual # Step 2: EB-shrunk residual per-batch shift applied to study cells only
+res$residual # Step 2: EB-shrunk residual per-batch shift (centred on anchor) applied to study cells only
 ```
 
 1. **Sensitivity rescale (`lambda`):** Fits study sample-by-node means on between-batch bridge drift (`d_batch`), controlling for `node`, `covariates` and repeated `donor`s, with leave-one-batch-out (LOBO) jackknife standard errors. Rescales the study-cell correction as `raw - lambda * (raw - corrected)`.
-2. **Empirical Bayes residual alignment (`gamma`):** Regresses node-centered study sample means on `covariates (+ donor) + batch` (samples as replicates), shrinks residual batch shifts toward 0 by Empirical Bayes (`tau^2 / (tau^2 + se^2)`), and subtracts them from study cells only (bridge cells stay aligned).
+2. **Empirical Bayes residual alignment (`gamma`):** Regresses node-centered study sample means on `covariates (+ donor) + batch` (samples as replicates), centres the batch effect on the anchor batch when present in `x`, shrinks residual batch shifts toward 0 by Empirical Bayes (`tau^2 / (tau^2 + se^2)`), and subtracts them from study cells only (bridge cells stay aligned).
 
-Study samples enter both steps, so biology that varies with batch can pass for technical variation unless `covariates` or repeated donors (`donor`) separate the two. When fewer than `min_batches` (default 3) study batches exist, or when a covariate is aliased with batch or drift is unidentifiable, `bn_apply()` falls back to `lambda = 1` and `gamma = 0` (the pure bridge result). Simulation results are in `tools/sim-transfer-v2/transfer.png`.
+Under the default `align = "auto"`, `lambda` runs when `>= min_batches` (default 3) bridged study batches exist, while `gamma` runs only when `covariates` or repeated `donor`s separate biology from batch; pass `align = "full"` to force `gamma` without covariates or repeated donors, `align = "lambda"` to skip `gamma`, or `align = "none"` for the pure frozen bridge result (`lambda = 1`, `gamma = 0`). `bn_apply()` also falls back to `lambda = 1` and `gamma = 0` when fewer than `min_batches` bridged study batches exist, or when a covariate is aliased with batch or drift is unidentifiable; a frozen `lambda` table from an earlier call can be passed via `lambda = interim$lambda` for late batches. On `sim-transfer-v2`, when `lambda_true = 1` (study cells match the bridge), estimating `lambda` and `gamma` carries a slight RMSE cost (`0.024–0.026` vs `0.011` for `align = "none"`). Simulation results are in `tools/sim-transfer-v2/transfer.png`.
 
 ## Cite
 
@@ -102,6 +102,7 @@ No method paper exists yet; cite the software with `citation("bridgenorm")`. `bn
 - On one real spectral data set, the batch share of node medians is not reduced at 5,000 reference cells.
 - Quantile maps need bridge donors equal to the anchor's. Other bridged batches get node shifts.
 - Within a node, the batch effect is assumed monotone per marker.
-- Keep the bridge wells alike in cell mix across batches. Small nodes borrow from a batch-wide curve, and that curve depends on the mix. When the mix differs, values can move although there is no batch effect. We saw this on toy data only, and its size on real data is unknown.
+- Keep the bridge wells alike in cell mix across batches. Two mechanisms make the bridge fit sensitive to composition: (1) pass-1 global pre-shift (`N1`), where a shifted cluster mix moves the batch-wide pre-shift even when marker intensities are unchanged, and (2) the batch-wide shrinkage target (`N4`), where small nodes borrow from a batch-wide curve that depends on the mix. When the mix differs, values can move although there is no batch effect. `bn_fit()` warns when node proportions differ sharply across batches.
+- Single-well bridges (1 reference well per batch) have no replicate wells to guard against well-level noise or quantile overfitting in small nodes.
 - Benchmarks covered spectral and conventional flow cytometry only.
 - `bn_apply()` peaks at 3.2 GB for 2 million cells, 10 markers and an 8 by 8 grid (`tools/bench-apply-memory.R`). For more cells, apply batch by batch.

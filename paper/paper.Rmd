@@ -363,35 +363,35 @@ This article has two aims. The first is to score bridge-based tools on the error
 
 ## 2 Method
 
-bridgenorm takes a cell table with a batch, a sample and a reference-donor column, a marker set, an anchor batch and an asinh cofactor. Bridge cells fit the model. Study cells are corrected with the frozen model and never enter a fit (`R/bridgenorm-package.R`, lines 1-8).
+bridgenorm takes a cell table with a batch, a sample and a reference-donor column, a marker set, an anchor batch and an asinh cofactor. Bridge cells fit the model. Study cells never enter `bn_fit()`. In `bn_apply()`, study cells are corrected with the frozen bridge model and, when study alignment is enabled, optionally adapted via `lambda` and `gamma`.
 
 ### 2.1 Paired shift
 
-For each batch and marker, the shift is the mean over reference donors of the difference between the donor's mean in that batch and in the anchor batch. A donor's mean is the equal-weight mean of its aliquot means (`R/summaries.R`, `.bn_paired_effects()`, lines 197-238). An aliquot or node with fewer than `min_cells` cells (default 50) does not contribute. A batch that shares no donor with the anchor stays raw and is flagged, or the fit stops, as `unbridged` says. The paired shift alone is the baseline arm in our benchmarks.
+For each batch and marker, the shift is the mean over reference donors of the difference between the donor's mean in that batch and in the anchor batch. A donor's mean is the equal-weight mean of its aliquot means (`R/summaries.R`, `.bn_paired_effects()`). An aliquot or node with fewer than `min_cells` cells (default 50) does not contribute. A batch that shares no donor with the anchor stays raw and is flagged, or the fit stops, as `unbridged` says. The paired shift alone is the baseline arm in our benchmarks.
 
 ### 2.2 Nodes and two passes
 
-One global paired shift per batch and marker is fitted first. It pre-shifts the cluster markers of bridge cells, so the map learns cell states and not batches. A self-organising map (`kohonen::som()`) trains on up to `train_cells` (default 500) bridge cells per sample, on the standardised and pre-shifted cluster markers, with a seed that the user gives (`R/nodes.R`, lines 231-293). Every bridge cell takes its nearest node, and the paired shift is fitted again per batch, node and marker (`R/nodes.R`, line 315).
+One global paired shift per batch and marker is fitted first. It pre-shifts the cluster markers of bridge cells, so the map learns cell states and not batches. A self-organising map (`kohonen::som()`) trains on up to `train_cells` (default 500) bridge cells per sample, on the standardised and pre-shifted cluster markers, with a seed that the user gives (`R/nodes.R`, `.bn_train_node_map()`). Every bridge cell takes its nearest node, and the paired shift is fitted again per batch, node and marker (`R/nodes.R`, `.bn_fit_nodes()`).
 
-This is pass 1. The model applies its pass-1 shifts to the bridge cells, trains a second map on the shifted cells and fits node shifts again. This is pass 2 (`R/quantile.R`, lines 109-157). A (batch, node, marker) without a shift takes the batch's global shift, or keeps its raw value when `fallback = "abstain"` (`R/nodes.R`, lines 525-560).
+This is pass 1. The model applies its pass-1 shifts to the bridge cells, trains a second map on the shifted cells and fits node shifts again. This is pass 2 (`R/quantile.R`, `.bn_fit_quantile()`). A (batch, node, marker) without a shift takes the batch's global shift, or keeps its raw value when `fallback = "abstain"` (`R/nodes.R`, `.bn_apply_nodes()`).
 
 ### 2.3 Quantile maps with shrinkage
 
-Node shifts fix location but not shape. For each batch and pass-2 node with enough pooled bridge cells, bridgenorm stores 21 quantiles per marker, from 0.025 to 0.975 (`quantile_probs`), on the pass-1-shifted cells (`R/quantile.R`, lines 159-198). Only batches whose reference donors are exactly the anchor's get tables.
+Node shifts fix location but not shape. For each batch and pass-2 node with enough pooled bridge cells, bridgenorm stores 21 quantiles per marker, from 0.025 to 0.975 (`quantile_probs`), on the pass-1-shifted cells (`R/quantile.R`, `.bn_node_tables()`). Only batches whose reference donors are exactly the anchor's get tables.
 
 A small node gives noisy quantiles. We shrink the node's table $q_{bn}$ toward the batch-wide map with weight $w = n/(n + k)$, where $n$ is the batch's bridge cells in the node and $k$ is `shrink_k` (default 1000):
 
 $$\tilde q_{bn} = w\, q_{bn} + (1 - w)\, \hat q_{bn},$$
 
-where $\hat q_{bn}$ is the batch-wide map from the anchor's scale to the batch's scale, evaluated at the node's anchor quantiles (`shrink_target = "value"`, `R/quantile.R`, lines 374-419). Larger $k$ borrows more from the batch-wide map, and $k = 0$ turns shrinkage off.
+where $\hat q_{bn}$ is the batch-wide map from the anchor's scale to the batch's scale, evaluated at the node's anchor quantiles (`shrink_target = "value"`, `R/quantile.R`, `.bn_shrink_table()` and `.bn_value_target()`). Larger $k$ borrows more from the batch-wide map, and $k = 0$ turns shrinkage off.
 
-The mix of three monotone curves can cross itself. A table that is not monotone would swap the order of two cells, so each column is sorted. This is the rearrangement of Chernozhukov, Fernandez-Val and Galichon (2010) (`R/quantile.R`, line 392).
+The mix of three monotone curves can cross itself. A table that is not monotone would swap the order of two cells, so each column is sorted. This is the rearrangement of Chernozhukov, Fernandez-Val and Galichon (2010) (`R/quantile.R`, `.bn_shrink_table()`).
 
-At apply time a cell takes its batch and pass-2 node, and its value is mapped from the batch's quantiles to the anchor's by linear interpolation. Beyond the outer knots the map moves by the outer difference. A marker whose table has one distinct value keeps the pass-2 node shift (`R/quantile.R`, lines 505-530).
+At apply time a cell takes its batch and pass-2 node, and its value is mapped from the batch's quantiles to the anchor's by linear interpolation. Beyond the outer knots the map moves by the outer difference. A marker whose table has one distinct value keeps the pass-2 node shift (`R/quantile.R`, `.bn_apply_node_quantile()`).
 
 ### 2.4 Frozen model, digest and extension
 
-`bn_fit()` returns a frozen model. Its digest is the MD5 of a canonical form of every field except the digest and the creation time, so a refit on the same data gives the same digest (`R/model.R`, lines 38-74). `bn_apply()` and `bn_extend()` refuse a model whose digest does not match. `bn_extend()` builds quantile maps for batches measured later with the fit's settings. It stops if the rebuilt anchor tables differ from the frozen ones, and it records the parent digest (`R/extend.R`, lines 1-184). Batches already corrected keep their values.
+`bn_fit()` returns a frozen model. Its digest is the MD5 of a canonical form of every field except the digest and the creation time, so a refit on the same data gives the same digest (`R/model.R`, `.bn_canonical()` and `.bn_digest()`). `bn_apply()` and `bn_extend()` refuse a model whose digest does not match. `bn_extend()` builds quantile maps for batches measured later with the fit's settings. It stops if the rebuilt anchor tables differ from the frozen ones, and it records the parent digest (`R/extend.R`, `.bn_extend()`). Batches already corrected keep their values.
 
 ### 2.5 Candidate options tested and removed in 2.0.0
 
@@ -399,13 +399,13 @@ Three candidate options were evaluated in 1.x against the lockbox rule (`R/api.R
 
 ### 2.6 Empirical Bayes study alignment in `bn_apply()`
 
-In `bridgenorm` 2.0.0, `bn_apply()` keeps bridge cells at their exact frozen bridge values and, when at least `min_batches` (default 3) study batches are present, adapts study-cell corrections in two covariate-protected steps per population and marker (`R/transfer.R`): (1) estimating a study sensitivity `lambda` from between-batch bridge drift (`d_batch`) with leave-one-batch-out jackknife standard errors and rescaling study-cell corrections (`raw - lambda * (raw - bridge corrected)`), and (2) estimating any remaining per-batch shift `gamma` in node-centered study sample means (controlling for `covariates` and repeated `donor`s), shrinking it toward 0 by Empirical Bayes, and subtracting it from study cells only. The committed v3 and lockbox benchmarks below evaluate the frozen bridge model; `tools/sim-transfer.R` benchmarks the 2.0.0 study-alignment step.
+In `bridgenorm` 2.0.1, `bn_apply()` keeps bridge cells at their exact frozen bridge values and, controlled by `align = c("auto", "full", "lambda", "none")`, adapts study-cell corrections when at least `min_batches` (default 3) bridged study batches are present (`R/transfer.R`, `.bn_study_transfer()`): (1) estimating a study sensitivity `lambda` (clamped to `[0, 2]`) from between-batch bridge drift (`d_batch`) with leave-one-batch-out jackknife standard errors and rescaling study-cell corrections (`raw - lambda * (raw - bridge corrected)`), and (2) estimating any remaining per-batch shift `gamma` in node-centered study sample means (controlling for `covariates` and repeated `donor`s, centred on the anchor batch when present in `x`), shrinking it toward 0 by Empirical Bayes, and subtracting it from study cells only. Under the default `align = "auto"`, `lambda` runs whenever `>= min_batches` bridged study batches exist, while `gamma` runs only when `covariates` or repeated `donor`s protect biology (pass `align = "full"` to override). The committed v3, external, and lockbox benchmarks below test the frozen bridge model (`align = "none"`); `tools/sim-transfer.R` benchmarks the study-alignment step (`sim-transfer-v2`, where estimating `lambda` and `gamma` when `lambda_true = 1` carries a slight RMSE cost of `0.024–0.026` vs `0.011` for `align = "none"`).
 
 ## 3 Benchmark design
 
 ### 3.1 Simulation v3
 
-We simulate 15 batches. The first is the anchor and has no batch effect. Each batch has 3 bridge aliquots (2 fit, 1 held out) and 12 study samples of 5,000 cells, with 24 markers. Cases carry an effect of +0.4 on one marker in one population. Table 1 lists the scenarios.
+We simulate 15 batches (evaluating the frozen bridge model, `align = "none"`). The first is the anchor and has no batch effect. Each batch has 3 bridge aliquots (2 fit, 1 held out) and 12 study samples of 5,000 cells, with 24 markers. Cases carry an effect of +0.4 on one marker in one population. Table 1 lists the scenarios.
 
 ```{r scenarios}
 tibble::tribble(
@@ -445,7 +445,7 @@ An earlier comparison used simulation seeds 1 to 10 times SOM seeds 473 to 475 (
 
 The public set is *CytoBatchFlagR: spectral flow cytometry dataset* (Koenig et al. 2025, doi:10.5281/zenodo.15388817; CC-BY-4.0). It has 72 unmixed FCS files from 18 batches. Each batch has four technical controls from frozen aliquots (two unstimulated, two stimulated). The record does not say in one sentence that each control is a single donor lot. `tools/ext-spectral-prep.R` builds the cell table: markers present in all files, asinh with cofactor 2400 (6000 as a declared sensitivity table, run with the same arms), and a cap per file at the largest value that keeps 75% of files at or above it.
 
-The design is a four-fold control rotation. In each fold one control is the only bridge, and the other three are held out in all 18 batches. The anchor is the first batch. The arms are uncorrected, bridgenorm defaults, the three experimental options, CytoNorm at its defaults and at 8 by 8, and cyCombine at its defaults. We fixed the arms before the run, ran each once with SOM seed 473 and did not tune any tool. The score is the 99-quantile EMD per marker, averaged over markers, of a held-out control in a batch against the same control in the anchor batch. We count paired comparisons as k of n.
+The design is a four-fold control rotation (evaluating the frozen bridge model, `align = "none"`). In each fold one control is the only bridge, and the other three are held out in all 18 batches. The anchor is the first batch. The arms are uncorrected, bridgenorm defaults, the three experimental options, CytoNorm at its defaults and at 8 by 8, and cyCombine at its defaults. We fixed the arms before the run, ran each once with SOM seed 473 and did not tune any tool. The score is the 99-quantile EMD per marker, averaged over markers, of a held-out control in a batch against the same control in the anchor batch. We count paired comparisons as k of n.
 
 ### 3.4 Mass-cytometry smoke test
 
@@ -718,11 +718,12 @@ What we can say for bridgenorm rests on its design and on narrower results: a fr
 - **Shrinkage.** The variant with `k = 0` has the lower simulated EMD, but it is not a candidate; the real-data evidence is not shown here.
 - **Lockbox.** Seed 524 of the 24-population calibrated scenario has NA scores for two CytoNorm arms (Section 4.5). The sensitivity study has one simulated design and 10 seeds.
 - **Tuning.** Each tool ran with one setting in the simulation. Replicates are simulation seeds, so ranges are not confidence intervals.
-- **Bridge drift.** A bridge that drifts is read as batch effect. We have not tested multi-donor bridges.
+- **Bridge drift and cell mix.** A bridge that drifts is read as batch effect. We have not tested multi-donor bridges. In addition to small nodes borrowing from the batch-wide shrinkage target, pass 1 computes a global pre-shift across all bridge cells in a batch (`N1`), so a shifted cell-type mix moves the pre-shift even when per-population marker intensities are unchanged.
+- **Study alignment limits.** Under `align = "auto"`, `gamma` is skipped unless `covariates` or repeated `donor`s are supplied (`H3/M2`); forcing `align = "full"` without them can absorb unmeasured biology into `gamma`. On `cluster_markers`, `lambda` is slightly attenuated toward 1 because SOM node assignment depends on the pass-1 shifted cluster markers (`M1`). Applying a frozen model to fewer than `min_batches` (default 3) late batches skips `lambda` estimation unless a frozen `lambda` table is passed via `lambda = ...` (`M4`). Finally, `pop_median` batch variance in `bn_evaluate()` rewards `gamma` by construction because `gamma` shrinks per-batch sample-mean differences toward zero (`M6`), so it must be read alongside covariate variance shares and held-out controls.
 
 ## 7 Availability
 
-bridgenorm 2.0.0 is on GitHub at <https://github.com/mdmanurung/bridgenorm> under the MIT licence. The citation is in `inst/CITATION` and `CITATION.cff`. The archive DOI is `[PENDING: archive DOI after release]`. The guide is at <https://mdmanurung.github.io/bridgenorm/>.
+bridgenorm 2.0.1 is on GitHub at <https://github.com/mdmanurung/bridgenorm> under the MIT licence. The citation is in `inst/CITATION` and `CITATION.cff`. The archive DOI is `[PENDING: archive DOI after release]`. The guide is at <https://mdmanurung.github.io/bridgenorm/>.
 
 Simulation results are in `tools/sim-v3/` and `vignettes/compare-data/`, and this document reads only those files. The external data are at doi:10.5281/zenodo.15388817 (CC-BY-4.0). The mass-cytometry files are the CytoNorm package's `inst/extdata` controls (github.com/saeyslab/CytoNorm).
 

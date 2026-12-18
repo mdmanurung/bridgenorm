@@ -125,7 +125,7 @@ The fourth is the share of variance that BatchVaria assigns to batch in populati
 
 ## 7.3 The three tools
 
-Table 7.1 lists what each tool needs and how it corrects. The committed v3 and lockbox benchmarks in sections 7.4–7.12 evaluate the frozen bridge model (`bn_fit()` node-quantile maps); `tools/sim-transfer.R` (`tools/sim-transfer-v2/transfer.png`) benchmarks the 2.0.0 Empirical Bayes study-alignment step in `bn_apply()`.
+Table 7.1 lists what each tool needs and how it corrects. The committed v3, external, and lockbox benchmarks in sections 7.4–7.12 evaluate the frozen bridge model (`bn_fit()` node-quantile maps applied with `align = "none"`); `tools/sim-transfer.R` (`tools/sim-transfer-v2/transfer.png`) benchmarks the Empirical Bayes study-alignment step in `bn_apply()`. On `sim-transfer-v2`, when `lambda_true = 1` (study cells match the bridge), estimating `lambda` and `gamma` carries a slight RMSE cost (`0.024–0.026` vs `0.011` for `align = "none"`).
 
 ```{r table-tools, echo = FALSE}
 tibble::tribble(

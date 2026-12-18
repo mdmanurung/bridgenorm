@@ -106,16 +106,24 @@
     quantile_probs
   )
   ref_batch <- d$cells$batch[ref_rows]
+  big_idx <- which(tabs$big)
   batch_q <- lapply(
-    split(seq_along(ref_batch), ref_batch),
+    split(big_idx, ref_batch[big_idx]),
     \(i) .bn_q_table(x1m[i, , drop = FALSE], quantile_probs)
   )
   goal <- .bn_quantile_goal(tabs$quantiles, batch_q, anchor)
   .bn_warn_unmapped(
-    ref_batch,
-    nodes,
+    ref_batch[big_idx],
+    nodes[big_idx],
     goal$todo,
     setdiff(tabs$same_donors, anchor)
+  )
+  .bn_warn_node_mix(
+    ref_batch,
+    nodes,
+    tabs$big,
+    setdiff(tabs$same_donors, anchor),
+    anchor
   )
 
   shrunk <- .bn_shrink_node_tables(
@@ -130,6 +138,14 @@
     shrink_target
   )
 
+  present_batches <- sort(
+    unique(as.character(
+      samples$batch[as.character(samples$sample_id) %in% d$cells$sample_id]
+    )),
+    method = "radix"
+  )
+  study_only <- setdiff(present_batches, pass1$global_paired$known_batches)
+
   .bn_assemble_quantile_model(
     markers = markers,
     anchor = anchor,
@@ -141,7 +157,8 @@
     quantile_probs = quantile_probs,
     min_cells = min_cells,
     shrink_k = shrink_k,
-    shrink_target = shrink_target
+    shrink_target = shrink_target,
+    study_only_batches = study_only
   )
 }
 
@@ -186,16 +203,17 @@
   min_cells,
   quantile_probs
 ) {
-  groups <- split(
-    seq_along(nodes),
-    paste(cells$batch[ref_rows], nodes, sep = "\r")
-  )
-  n_cells <- lengths(groups)
   # A quantile map matches pooled reference distributions, so only batches whose reference donors are exactly
   # the anchor's get tables; an unbridged or partly bridged batch keeps the pass-2 shift.
   # Donors count only through aliquots with at least min_cells cells, the gate the shift passes use.
   ref_cells <- cells[ref_rows, ]
   big <- .bn_big_aliquot(ref_cells, min_cells)
+  big_idx <- which(big)
+  groups <- split(
+    big_idx,
+    paste(ref_cells$batch[big_idx], nodes[big_idx], sep = "\r")
+  )
+  n_cells <- lengths(groups)
   donors <- .bn_batch_donors(ref_cells, big)
   same_donors <- names(donors)[vapply(
     donors,
@@ -227,7 +245,8 @@
     quantiles = quantiles,
     groups = groups,
     n_cells = n_cells,
-    same_donors = same_donors
+    same_donors = same_donors,
+    big = big
   )
 }
 
@@ -309,7 +328,8 @@
   quantile_probs,
   min_cells,
   shrink_k,
-  shrink_target
+  shrink_target,
+  study_only_batches = character(0)
 ) {
   model <- structure(
     list(
@@ -338,6 +358,9 @@
     ),
     class = c("bn_node_quantile_model", "bn_model")
   )
+  if (length(study_only_batches) > 0) {
+    model$settings$study_only_batches <- study_only_batches
+  }
   model$digest <- .bn_digest(model)
   model
 }
@@ -368,6 +391,45 @@
     warning(
       sprintf(
         "Bridge donors' cell shares differ from the anchor's by more than 10 percentage points in batch(es) %s. Quantile maps pool donors, so unequal shares bias the correction.",
+        paste(off, collapse = ", ")
+      ),
+      call. = FALSE
+    )
+  }
+  invisible(off)
+}
+
+# Warn when bridge cell-state shares across SOM nodes differ from the anchor's by > max_diff.
+.bn_warn_node_mix <- function(
+  ref_batch,
+  nodes,
+  big,
+  batches,
+  anchor,
+  max_diff = 0.25
+) {
+  big_idx <- which(big)
+  if (length(batches) == 0 || length(big_idx) == 0) {
+    return(invisible(character(0)))
+  }
+  tab <- table(
+    factor(ref_batch[big_idx], levels = c(anchor, batches)),
+    factor(nodes[big_idx])
+  )
+  if (ncol(tab) < 2 || sum(tab[anchor, ]) == 0) {
+    return(invisible(character(0)))
+  }
+  share <- prop.table(tab, 1)
+  off <- batches[vapply(
+    batches,
+    \(b) sum(tab[b, ]) > 0 && max(abs(share[b, ] - share[anchor, ])) > max_diff,
+    logical(1)
+  )]
+  if (length(off) > 0) {
+    warning(
+      sprintf(
+        "Bridge cell-state shares across SOM nodes differ from the anchor's by more than %d percentage points in batch(es) %s. Unequal bridge cell mix can bias the global pre-shift and shrinkage curve.",
+        round(100 * max_diff),
         paste(off, collapse = ", ")
       ),
       call. = FALSE
@@ -536,11 +598,19 @@
     sample_ids = ids
   )
   v <- .bn_marker_matrix(r1$x, model$markers)
+  a1 <- r1$actions
+  m1 <- r1$model
+  rm(r1)
   out <- .bn_marker_matrix(r2$x, model$markers)
+  a2 <- r2$actions
+  m2 <- r2$model
+  r2_nodes <- r2$nodes
+  r2_exc <- r2$excluded
+  rm(r2)
 
   # Quantile map where the cell's batch and the anchor both have quantiles in its pass-2 node.
   target <- model$anchor
-  key <- paste(d$cells$batch, r2$nodes, sep = "\r")
+  key <- paste(d$cells$batch, r2_nodes, sep = "\r")
   mapped_keys <- character(0)
   tied <- list()
   rows_of <- split(seq_along(key), key)
@@ -569,9 +639,7 @@
   }
 
   # Actions: pass 1 and pass 2 rows; pass-2 rows of quantile-mapped (batch, node) read node_quantile.
-  a1 <- r1$actions
   a1$pass <- 1L
-  a2 <- r2$actions
   a2$pass <- 2L
   a2_key <- paste(a2$batch, a2$node, sep = "\r")
   # Tied rows (one quantile value) keep the pass-2 node shift and its action.
@@ -594,8 +662,8 @@
 
   # Keep the pass models as bn_apply() returned them: they carry effects of new batches.
   updated <- model
-  updated$pass1 <- r1$model
-  updated$pass2 <- r2$model
+  updated$pass1 <- m1
+  updated$pass2 <- m2
   if (!identical(updated, model)) {
     updated$parent_digest <- model$digest
     updated$digest <- .bn_digest(updated)
@@ -622,8 +690,8 @@
       x = .bn_restore(x, out, model$markers),
       actions = actions,
       model = updated,
-      nodes = r2$nodes,
-      excluded = r2$excluded,
+      nodes = r2_nodes,
+      excluded = r2_exc,
       aliquot_source = d$aliquot_source
     ),
     class = "bn_result"
@@ -667,11 +735,18 @@ print.bn_node_quantile_model <- function(x, ...) {
     return(stats::setNames(rep(floor, ncol(x1m)), colnames(x1m)))
   }
   mid <- which.min(abs(quantile_probs - 0.5))
-  s2 <- t(vapply(
+  s2_vals <- vapply(
     groups,
     \(i) apply(x1m[i, , drop = FALSE], 2, stats::var),
     numeric(ncol(x1m))
-  ))
+  )
+  s2 <- matrix(
+    s2_vals,
+    nrow = length(groups),
+    ncol = ncol(x1m),
+    byrow = TRUE,
+    dimnames = list(names(groups), colnames(x1m))
+  )
   n <- lengths(groups)
   parts <- lapply(todo, \(g) {
     a <- paste(anchor, sub(".*\r", "", g), sep = "\r")
@@ -681,9 +756,9 @@ print.bn_node_quantile_model <- function(x, ...) {
     rbind(d2 = d^2, v = v)
   })
   tau2 <- pmax(
-    Reduce(`+`, lapply(parts, \(p) p["d2", ])) /
+    Reduce("+", lapply(parts, \(p) as.numeric(p["d2", ]))) /
       length(todo) -
-      Reduce(`+`, lapply(parts, \(p) p["v", ])) / length(todo),
+      Reduce("+", lapply(parts, \(p) as.numeric(p["v", ]))) / length(todo),
     1e-6
   )
   k <- (pi / 2) * apply(s2[todo, , drop = FALSE], 2, stats::median) / tau2

@@ -76,7 +76,9 @@
 #' above 0 of a component's share of TSS. \code{delta} is \code{percent} minus that
 #' of \code{"uncorrected"}. A good correction lowers the batch share and keeps the
 #' covariate shares. This reproduces the \code{"anova"} engine of BatchVaria with
-#' feature weighting.
+#' feature weighting. When \code{\link{bn_apply}} runs Empirical Bayes residual
+#' alignment (\code{gamma}), \code{pop_median} batch variance decreases by
+#' construction even if unmeasured batch-confounded biology was removed.
 #'
 #' \strong{Action coverage} (\code{coverage}; \code{bn_result} from a
 #' node-quantile model only). The pass-2 rows of \code{result$actions} decide each
@@ -114,7 +116,9 @@
 #' \code{holdout = <reference ids>}, \code{bn_evaluate()} refits the model without
 #' every sample of those reference ids (all batches), with the model's own
 #' settings (\code{model$refit}). It applies the refit to those samples as study
-#' cells and scores them with the same EMD and M1. The refit model is returned as
+#' cells with \code{align = "none"} so held-out bridge samples measure the frozen
+#' bridge model without fitting study alignment on the scored cells, and scores
+#' them with the same EMD and M1. The refit model is returned as
 #' \code{holdout_model}. The fit needs at least one other reference id, so a
 #' holdout fails with one bridge donor.
 #'
@@ -126,7 +130,9 @@
 #'   \code{x} not named in \code{columns} for a list.
 #' @param covariates \code{NULL} (default), or columns of \code{x}, constant within
 #'   a sample, that enter the variance model next to the batch. Each is treated as
-#'   a factor. Without covariates the model is \code{~ batch}.
+#'   a factor. Without covariates the model is \code{~ batch}. Note that
+#'   \code{bn_evaluate()} converts every covariate to a factor for Type II ANOVA,
+#'   whereas \code{\link{bn_apply}} treats numeric covariates as linear slopes.
 #' @param holdout \code{NULL} (default), or the reference ids to hold out; see
 #'   Details. Only with a \code{bn_result}.
 #' @param columns \code{\link{bn_columns}} for the columns of \code{x}. Required
@@ -735,7 +741,7 @@ bn_evaluate <- function(
   )
   held_cells <- x[held, , drop = FALSE]
   held_cells[[cols$reference]] <- NA_character_
-  applied <- suppressMessages(bn_apply(refit, held_cells))
+  applied <- suppressMessages(bn_apply(refit, held_cells, align = "none"))
   corrected <- applied$x
   raw <- tapply(
     applied$actions$action == "abstain",

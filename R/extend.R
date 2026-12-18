@@ -9,7 +9,7 @@
   ))
   if (!inherits(model, "bn_node_quantile_model")) {
     stop(
-      "bn_extend() takes a model from bn_fit(method = \"node_quantile\").",
+      "bn_extend() takes a node-quantile model from bn_fit().",
       call. = FALSE
     )
   }
@@ -73,7 +73,12 @@
   )
   x1m <- .bn_marker_matrix(r1$x, markers)
   nodes <- r2$nodes
-  groups <- split(seq_along(nodes), paste(ref_cells$batch, nodes, sep = "\r"))
+  big <- .bn_big_aliquot(ref_cells, min_cells)
+  big_idx <- which(big)
+  groups <- split(
+    big_idx,
+    paste(ref_cells$batch[big_idx], nodes[big_idx], sep = "\r")
+  )
   n_cells <- lengths(groups)
 
   # The anchor's tables from 'x' must equal the frozen ones: same cells, same pass 1, same nodes.
@@ -84,10 +89,11 @@
   anchor_now <- names(groups)[
     startsWith(names(groups), paste0(anchor, "\r")) & n_cells >= table_gate
   ]
-  batch_q <- lapply(split(seq_along(ref_cells$batch), ref_cells$batch), \(i) {
+  batch_q <- lapply(split(big_idx, ref_cells$batch[big_idx]), \(i) {
     .bn_q_table(x1m[i, , drop = FALSE], probs)
   })
   same_anchor <- setequal(anchor_frozen, anchor_now) &&
+    !is.null(batch_q[[anchor]]) &&
     isTRUE(all.equal(batch_q[[anchor]], model$target_curve)) &&
     all(vapply(
       anchor_frozen,
@@ -107,7 +113,6 @@
   }
 
   # Tables only for new batches whose reference donors after min_cells are the anchor's (as in the fit).
-  big <- .bn_big_aliquot(ref_cells, min_cells)
   donors <- .bn_batch_donors(ref_cells, big)
   same_donors <- names(donors)[vapply(
     donors,
@@ -134,6 +139,7 @@
     )
   }
   .bn_warn_donor_share(ref_cells, big, donors, added, anchor)
+  .bn_warn_node_mix(ref_cells$batch, nodes, big, added, anchor)
   todo <- names(groups)[
     n_cells >= table_gate &
       sub("\r.*", "", names(groups)) %in% added &

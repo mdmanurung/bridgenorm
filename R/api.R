@@ -56,7 +56,7 @@
     )
   }
   # "NA" written as text would turn study cells into one shared bridge donor.
-  if (!fitted) {
+  if (cols$reference %in% names(x)) {
     ref <- as.character(x[[cols$reference]])
     placeholder <- unique(ref[toupper(trimws(ref)) %in% c("NA", "N/A", "NONE")])
     if (length(placeholder) > 0) {
@@ -81,6 +81,9 @@
     batch = as.character(x[[cols$batch]]),
     reference_id = as.character(x[[cols$reference]])
   )
+  if (anyNA(per_cell$batch)) {
+    stop("A sample has a missing batch.", call. = FALSE)
+  }
   if (!is.null(cols$aliquot)) {
     per_cell$aliquot <- as.character(x[[cols$aliquot]])
   }
@@ -207,7 +210,11 @@ bn_control <- function(
 #' \enumerate{
 #'   \item Pass 1 assigns cells to the nodes of a self-organising map (SOM)
 #'     trained on \code{cluster_markers}. It fits a paired shift per batch and
-#'     node and applies it to the reference cells.
+#'     node and applies it to the reference cells. Pass 1 first fits a global
+#'     paired shift across all reference cells before node assignment, which
+#'     assumes the cell-state composition of the bridge samples is similar
+#'     across batches; large differences in bridge cell-state shares across SOM
+#'     nodes trigger a warning.
 #'   \item Pass 2 repeats this on the pass-1 cells. Its node shifts cover cells
 #'     that cannot be mapped by quantiles.
 #'   \item For each (batch, pass-2 node) with at least \code{min_cells} reference
@@ -222,6 +229,10 @@ bn_control <- function(
 #'     sorted, which is the rearrangement of Chernozhukov, Fernandez-Val and
 #'     Galichon (2010).
 #' }
+#' When a reference sample has more than \code{control$train_cells} cells,
+#' \code{bn_fit()} draws a seeded subsample of \code{train_cells} cells per
+#' sample, so the SOM training set depends on the within-sample row order of
+#' \code{x}.
 #' At apply time, pass 1 is applied and each cell goes to its nearest pass-2 node.
 #' If the cell's batch and the anchor both have quantiles there, each marker value
 #' is mapped by linear interpolation from the batch's quantiles to the anchor's.
@@ -373,9 +384,9 @@ bn_fit <- function(
 #' \code{min_batches} study batches, \code{lambda} and \code{gamma} are estimated
 #' across the study batches in \code{x}; to keep earlier study-cell values
 #' bitwise unchanged when late batches arrive, apply the model to the new
-#' batches alone or pass \code{min_batches = 99}. \code{x} must be on the
-#' model's scale (\code{model$transform}) and have the columns named in
-#' \code{model$columns}.
+#' batches alone, pass \code{min_batches = Inf}, or pass \code{align = "none"}.
+#' \code{x} must be on the model's scale (\code{model$transform}) and have the
+#' columns named in \code{model$columns}.
 #'
 #' @details
 #' New data may lack the aliquot column (all cells of one reference id in one
@@ -403,33 +414,50 @@ bn_fit <- function(
 #' population and marker. In Step 1, rows with at least 10 study cells per
 #' (sample, node) give \code{y} (raw mean) and \code{d_batch} (batch-by-node
 #' mean of \code{raw - bridge corrected}), fitting
-#' \code{y ~ node + covariates (+ donor) + d_batch}. \code{lambda_used} falls
-#' back to 1 (pure bridge correction) when fewer than \code{min_batches} batches
-#' have study rows, when the residual SD of \code{d_batch} over the SD of
-#' \code{y} is below \code{min_d_ratio}, or when the leave-one-batch-out
-#' jackknife SE is non-finite or above \code{max_se}. In Step 2, node-centered
-#' study sample means are regressed on \code{covariates (+ donor) + batch} with
-#' sum-to-zero contrasts. \code{gamma_used} falls back to 0 when fewer than
-#' \code{min_batches} batches have study rows, no residual degrees of freedom
-#' remain, or \code{batch} is aliased with \code{covariates} or \code{donor}.
-#' Both \code{lambda} and \code{gamma} are confounded with biology that varies
-#' with batch unless \code{covariates} or repeated \code{donor}s separate the
-#' two.
+#' \code{y ~ node + covariates (+ donor) + d_batch}. Numeric covariates enter as
+#' linear terms; character or factor covariates enter as categorical factors.
+#' \code{lambda_used} is clamped to \code{[0, 2]} and falls back to 1 (pure
+#' bridge correction) when fewer than \code{min_batches} batches have study
+#' rows, when the residual SD of \code{d_batch} over the SD of \code{y} is below
+#' \code{min_d_ratio}, or when the leave-one-batch-out jackknife SE is
+#' non-finite or above \code{max_se}. For \code{cluster_markers},
+#' \code{lambda_used} is attenuated toward 1 because those markers define the SOM
+#' nodes. In Step 2, node-centered study sample means are regressed on
+#' \code{covariates (+ donor) + batch} with sum-to-zero contrasts, and the
+#' estimated \code{gamma} shifts are anchor-centered. \code{gamma_used} falls
+#' back to 0 when fewer than \code{min_batches} batches have study rows, no
+#' residual degrees of freedom remain, or \code{batch} is aliased with
+#' \code{covariates} or \code{donor}. Both \code{lambda} and \code{gamma} are
+#' confounded with biology that varies with batch unless \code{covariates} or
+#' repeated \code{donor}s separate the two.
+#'
+#' To guard against accidental double-correction, \code{bn_apply()} records
+#' \code{attr(res$x, "bn_corrected")} with the model digest and warns if called
+#' on data that already carry that attribute.
 #'
 #' @param model A model from \code{\link{bn_fit}}, \code{\link{bn_extend}} or an
 #'   earlier \code{bn_apply()}.
 #' @param x Data frame of cells with the model's columns.
 #' @param covariates \code{NULL} (default) or names of protected biological
 #'   columns of \code{x} that are constant within a sample. They enter the study
-#'   alignment fits as fixed effects.
+#'   alignment fits as fixed effects (numeric columns as linear terms; character
+#'   or factor columns as factors).
 #' @param donor \code{NULL} (default) or the column of \code{x} with the study
 #'   donor (constant within a sample). Repeated donors measured across batches
 #'   add donor fixed effects.
 #' @param unsupported \code{"abstain"} (default) keeps values that cannot be
 #'   corrected and reports them. \code{"error"} stops when any action is an
 #'   abstention.
+#' @param align Study-alignment mode: \code{"auto"} (default) runs Step 1
+#'   (\code{lambda}) and Step 2 (\code{gamma}), or reuses a supplied
+#'   \code{lambda} with Step 2; \code{"full"} runs both steps; \code{"lambda"}
+#'   runs Step 1 only; \code{"none"} skips study alignment and returns the bridge
+#'   correction only.
+#' @param lambda \code{NULL} (default) or a frozen \code{lambda} (for example,
+#'   from an earlier \code{bn_apply()$lambda} table or a named numeric vector)
+#'   to reuse instead of re-estimating \code{lambda} from \code{x}.
 #' @param min_batches Fewest batches with study rows needed by the study
-#'   alignment steps. Default 3.
+#'   alignment steps (pass \code{Inf} to disable estimation). Default 3.
 #' @param max_se Largest leave-one-batch-out jackknife standard error of
 #'   \code{lambda_hat} that is still used. Default 0.25.
 #' @param min_d_ratio Smallest residual SD of \code{d_batch}, as a fraction of
@@ -488,6 +516,8 @@ bn_apply <- function(
   covariates = NULL,
   donor = NULL,
   unsupported = "abstain",
+  align = c("auto", "full", "lambda", "none"),
+  lambda = NULL,
   min_batches = 3,
   max_se = 0.25,
   min_d_ratio = 0.05
@@ -496,6 +526,12 @@ bn_apply <- function(
     .bn_stop_missing(c(model = missing(model), x = missing(x)))
     .bn_check_model(model)
     inp <- .bn_input(x, model$columns, model$markers, fitted = TRUE)
+    align <- .bn_check_choice(
+      if (missing(align)) "auto" else align,
+      "align",
+      c("auto", "full", "lambda", "none"),
+      what = "bn_apply"
+    )
     tr_args <- .bn_check_transfer_args(
       covariates,
       donor,
@@ -503,7 +539,9 @@ bn_apply <- function(
       max_se,
       min_d_ratio,
       x,
-      model$columns
+      model$columns,
+      align = align,
+      lambda = lambda
     )
     if (nrow(x) == 0) {
       .bn_check_choice(
@@ -519,12 +557,17 @@ bn_apply <- function(
         tr_args$donor,
         min_batches,
         max_se,
-        min_d_ratio
+        min_d_ratio,
+        align = align,
+        lambda = lambda
       ))
     }
     # A node-quantile model keeps its batches in the global paired model of pass 1.
     known <- if (inherits(model, "bn_node_quantile_model")) {
-      model$pass1$global_paired$known_batches
+      union(
+        model$pass1$global_paired$known_batches,
+        model$settings$study_only_batches
+      )
     } else {
       model$known_batches
     }
@@ -532,6 +575,16 @@ bn_apply <- function(
       sort(unique(inp$samples$batch), method = "radix"),
       known
     )
+    prev_dg <- attr(x, "bn_corrected")
+    if (!is.null(prev_dg)) {
+      warning(
+        sprintf(
+          "bn_apply(): 'x' was already corrected by bridgenorm (model digest %s); applying a model twice double-corrects bridge cells.",
+          as.character(prev_dg)[[1]]
+        ),
+        call. = FALSE
+      )
+    }
     res <- .bn_apply(
       model,
       x,
@@ -549,7 +602,9 @@ bn_apply <- function(
       tr_args$donor,
       min_batches,
       max_se,
-      min_d_ratio
+      min_d_ratio,
+      align = align,
+      lambda = lambda
     )
     .bn_warn_linear(x, model$markers)
     # A misspelt label looks like a late batch, so name every batch the model has not seen.
@@ -572,6 +627,7 @@ bn_apply <- function(
         "; their values are unchanged. See result$actions$reason."
       )
     }
+    attr(res$x, "bn_corrected") <- res$model$digest
     res
   })
 }
@@ -584,7 +640,9 @@ bn_apply <- function(
   donor = NULL,
   min_batches = 3,
   max_se = 0.25,
-  min_d_ratio = 0.05
+  min_d_ratio = 0.05,
+  align = "auto",
+  lambda = NULL
 ) {
   node_quantile <- inherits(model, "bn_node_quantile_model")
   actions <- tibble::tibble(
@@ -618,6 +676,8 @@ bn_apply <- function(
     out$transfer <- list(
       covariates = covariates,
       donor = donor,
+      align = align,
+      frozen_lambda = !is.null(lambda),
       min_batches = min_batches,
       max_se = max_se,
       min_d_ratio = min_d_ratio,

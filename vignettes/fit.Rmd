@@ -361,17 +361,17 @@ From Figure 4.6, every batch has its full bar in the quantile map colour. The pa
 
 ### 4.5.4 Empirical Bayes study alignment
 
-When at least `min_batches` (default 3) batches have study samples, `bn_apply()` adapts the bridge correction on study cells in two covariate-protected steps per population and marker, while bridge cells keep their exact frozen bridge values:
+When at least `min_batches` (default 3) bridged batches have study samples, `bn_apply()` can adapt the bridge correction on study cells in two steps per population and marker, controlled by `align = c("auto", "full", "lambda", "none")`, while bridge cells keep their exact frozen bridge values:
 
-1. **Sensitivity rescaling (`res$lambda`):** Uses study sample-by-node means (`>= 10` study cells per `(sample, node)`) to regress raw means `y` on `node + covariates (+ donor) + d_batch`, where `d_batch` is the batch-by-node mean bridge correction (`raw - bridge corrected`), with leave-one-batch-out (LOBO) jackknife standard errors. When `d_batch` has enough residual variation (`min_d_ratio = 0.05`) and the jackknife SE is at most `max_se = 0.25`, study cells are rescaled as `raw - lambda_used * (raw - bridge corrected)`.
-2. **Empirical Bayes residual alignment (`res$residual`):** Regresses node-centered study sample means on `covariates (+ donor) + batch`, shrinks remaining per-batch shifts toward 0 by Empirical Bayes (`tau^2 / (tau^2 + se^2)`), and subtracts `gamma_used` from study cells only.
+1. **Sensitivity rescaling (`res$lambda`):** Uses study sample-by-node means (`>= 10` study cells per `(sample, node)`) to regress raw means `y` on `node + covariates (+ donor) + d_batch`, where `d_batch` is the batch-by-node mean bridge correction (`raw - bridge corrected`), with leave-one-batch-out (LOBO) jackknife standard errors. When `d_batch` has enough residual variation (`min_d_ratio = 0.05`) and the jackknife SE is at most `max_se = 0.25`, study cells are rescaled as `raw - lambda_used * (raw - bridge corrected)`. Note that `lambda` on `cluster_markers` is slightly attenuated toward 1 because SOM node assignment depends on the pass-1 shifted cluster markers (`M1`).
+2. **Empirical Bayes residual alignment (`res$residual`):** Regresses node-centered study sample means on `covariates (+ donor) + batch`, centres the batch effect on the anchor batch when present in `x`, shrinks remaining per-batch shifts toward 0 by Empirical Bayes (`tau^2 / (tau^2 + se^2)`), and subtracts `gamma_used` from study cells only.
 
 ```{r study-alignment}
 res$lambda
 res$residual
 ```
 
-On real data with biological groups or repeated study donors, pass `covariates` and `donor` to `bn_apply()` so biological differences between batches are not absorbed into `lambda` or `gamma`. Passing `min_batches = 99` (larger than the number of study batches) turns off study alignment and returns the pure frozen bridge correction (`lambda_used = 1`, `gamma_used = 0`).
+Under the default `align = "auto"`, `lambda` runs when `>= min_batches` bridged study batches exist, and `gamma` runs only when `covariates` or repeated `donor`s protect biology (`gamma_used = 0` above because neither `covariates` nor `donor` was passed). Pass `align = "full"` to force `gamma` without covariates or repeated donors, `align = "lambda"` to run `lambda` without `gamma`, or `align = "none"` (or `min_batches = Inf`) to turn off study alignment and return the pure frozen bridge correction (`lambda_used = 1`, `gamma_used = 0`). On real data with biological groups or repeated study donors, pass `covariates` and `donor` to `bn_apply()` so biological differences between batches are not absorbed into `lambda` or `gamma`.
 
 ## 4.6 To go further: try settings in an app
 
@@ -393,7 +393,13 @@ shiny::runApp(bn_explore(
 
 **Must every marker take part in the clustering?** No. Every marker in `markers` is corrected, and `cluster_markers` names the ones that define the cell states. Each must be one of `markers`, so that the map sees shifted values.
 
-**Does the fit use my study samples?** No. Study cells never enter `bn_fit()`, so the frozen bridge model cannot be shaped by study samples. In `bn_apply()`, when 3 or more study batches are present, Empirical Bayes study alignment uses study samples to estimate `lambda` and `gamma`; pass biological columns that can vary with batch to `covariates` (and repeated study donors to `donor`) so biology is protected, or set `min_batches = Inf` to apply the pure bridge correction.
+**Does the fit use my study samples?** No. Study cells never enter `bn_fit()`, so the frozen bridge model cannot be shaped by study samples. In `bn_apply()`, when 3 or more bridged study batches are present, `align = "auto"` estimates `lambda` from study samples and runs `gamma` only when `covariates` or repeated `donor`s are supplied (pass `align = "full"` to override). Always pass biological columns that can vary with batch to `covariates` (and repeated study donors to `donor`) so biology is protected, or set `align = "none"` (or `min_batches = Inf`) to apply the pure bridge correction.
+
+**Why does SOM training depend on row order?** `bn_fit()` draws a seeded subsample of bridge cells per sample for SOM training; changing the row order within a sample changes which cells are drawn for the same `seed`. Keep the input row order stable if you want bitwise reproducible fits.
+
+**Why should bridge wells share the same cell mix?** In addition to small nodes borrowing from the batch-wide shrinkage target, pass-1 computes a global pre-shift per batch and marker across all bridge cells; a shifted cell-type mix moves that pre-shift even when per-population marker intensities did not change. `bn_fit()` warns when node proportions differ sharply across batches.
+
+**What happens if I apply a model twice?** `bn_apply()` records a marker attribute on its output and warns if you pass already-corrected data to `bn_apply()` again.
 
 **What does `transform` do?** It records the scale of your values, for example `list(name = "asinh", cofactor = 5)`, and it never applies it. Transform the cells before you call `bn_fit()`.
 

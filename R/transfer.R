@@ -8,6 +8,8 @@
 .bn_check_transfer_args <- function(
   covariates,
   donor,
+  align,
+  lambda,
   min_batches,
   max_se,
   min_d_ratio,
@@ -26,13 +28,56 @@
       covariates <- NULL
     }
   }
-  for (arg in c("min_batches", "max_se", "min_d_ratio")) {
+  align <- .bn_check_choice(
+    align,
+    "align",
+    c("auto", "full", "lambda", "none"),
+    what = "bn_apply"
+  )
+  if (
+    !is.numeric(min_batches) ||
+      length(min_batches) != 1 ||
+      is.na(min_batches) ||
+      min_batches < 1 ||
+      (!is.infinite(min_batches) && min_batches != round(min_batches))
+  ) {
+    stop(
+      "'min_batches' must be one positive whole number, or Inf.",
+      call. = FALSE
+    )
+  }
+  for (arg in c("max_se", "min_d_ratio")) {
     v <- get(arg)
     if (!is.numeric(v) || length(v) != 1 || !is.finite(v) || v <= 0) {
       stop(sprintf("'%s' must be one positive number.", arg), call. = FALSE)
     }
   }
-  list(covariates = covariates, donor = donor)
+  if (!is.null(lambda)) {
+    req_cols <- c("population", "marker", "lambda_used")
+    ok_lam <- is.data.frame(lambda) &&
+      all(req_cols %in% names(lambda)) &&
+      (is.character(lambda$population) || is.factor(lambda$population)) &&
+      (is.character(lambda$marker) || is.factor(lambda$marker)) &&
+      !anyNA(lambda$population) &&
+      !anyNA(lambda$marker) &&
+      is.numeric(lambda$lambda_used) &&
+      all(
+        is.finite(lambda$lambda_used) &
+          lambda$lambda_used >= 0 &
+          lambda$lambda_used <= 2
+      ) &&
+      !anyDuplicated(data.frame(
+        population = as.character(lambda$population),
+        marker = as.character(lambda$marker)
+      ))
+    if (!ok_lam) {
+      stop(
+        "'lambda' must be NULL or a data frame with unique (population, marker) rows and finite 'lambda_used' in [0, 2].",
+        call. = FALSE
+      )
+    }
+  }
+  list(covariates = covariates, donor = donor, align = align)
 }
 
 # Adapt bn_apply()'s bridge correction to study samples in two covariate-protected steps
@@ -44,6 +89,8 @@
   inp,
   covariates = NULL,
   donor = NULL,
+  align = "auto",
+  lambda = NULL,
   min_batches = 3,
   max_se = 0.25,
   min_d_ratio = 0.05
@@ -63,52 +110,172 @@
   }
   batch_vec <- as.character(x[[cols$batch]])
 
+  abstained_batches <- character(0)
+  if (nrow(res$actions) > 0) {
+    raw_b <- tapply(res$actions$action == "abstain", res$actions$batch, all)
+    abstained_batches <- names(raw_b)[!is.na(raw_b) & raw_b]
+  }
+  is_study_bridged <- is_study & !batch_vec %in% abstained_batches
+
+  if (!is.null(donor) && any(is_study_bridged & is.na(x[[donor]]))) {
+    miss_ids <- unique(
+      as.character(x[[cols$sample]])[is_study_bridged & is.na(x[[donor]])]
+    )
+    warning(
+      sprintf(
+        "bn_apply(): %d study sample(s) have missing '%s' and may be excluded from donor-adjusted study alignment.",
+        length(miss_ids),
+        donor
+      ),
+      call. = FALSE
+    )
+  }
+
   st <- .bn_transfer_study_info(
     x,
     res$nodes,
     cols,
     label,
-    is_study,
+    is_study_bridged,
     covariates,
     donor
   )
-  table <- .bn_transfer_table(
-    res,
-    x,
-    st,
-    markers,
-    pops,
-    length(covariates),
-    !is.null(donor),
-    min_batches,
-    max_se,
-    min_d_ratio
-  )
-  out <- .bn_transfer_apply(
-    res$x,
-    x,
-    markers,
-    label,
-    table,
-    is_study = is_study
-  )
-  resid_table <- .bn_transfer_residual_table(
-    out,
-    st,
-    markers,
-    pops,
-    length(covariates),
-    !is.null(donor),
-    min_batches
-  )
-  out <- .bn_transfer_apply_residual(
-    out,
-    markers,
-    label,
-    batch_vec,
-    is_study,
-    resid_table
-  )
+
+  if (align == "none") {
+    table <- .bn_transfer_grid(pops, markers)
+    if (nrow(table) > 0) {
+      table$lambda_used <- 1
+      table$reason <- "study alignment switched off (align = \"none\")"
+    }
+    out <- res$x
+    all_study_batches <- sort(
+      unique(batch_vec[is_study & !is.na(label)]),
+      method = "radix"
+    )
+    resid_table <- .bn_transfer_zero_residual(
+      pops,
+      markers,
+      all_study_batches,
+      "study alignment switched off (align = \"none\")"
+    )
+  } else {
+    if (!is.null(lambda)) {
+      table <- .bn_transfer_grid(pops, markers)
+      if (nrow(table) > 0) {
+        grid_key <- paste(table$population, table$marker, sep = "\r")
+        lam_key <- paste(
+          as.character(lambda$population),
+          as.character(lambda$marker),
+          sep = "\r"
+        )
+        idx <- match(grid_key, lam_key)
+        matched <- !is.na(idx)
+        table$lambda_used <- ifelse(matched, lambda$lambda_used[idx], 1)
+        table$reason <- ifelse(
+          matched,
+          "frozen lambda supplied",
+          "population or marker not in supplied lambda"
+        )
+      }
+      out <- .bn_transfer_apply(
+        res$x,
+        x,
+        markers,
+        label,
+        table,
+        is_study = is_study_bridged
+      )
+    } else {
+      table <- .bn_transfer_table(
+        res,
+        x,
+        st,
+        markers,
+        pops,
+        length(covariates),
+        !is.null(donor),
+        min_batches,
+        max_se,
+        min_d_ratio
+      )
+      out <- .bn_transfer_apply(
+        res$x,
+        x,
+        markers,
+        label,
+        table,
+        is_study = is_study_bridged
+      )
+    }
+
+    has_cov <- length(covariates) > 0
+    has_rep_donor <- FALSE
+    if (!is.null(donor)) {
+      d_meta <- st$meta[!is.na(st$meta$donor), , drop = FALSE]
+      if (nrow(d_meta) > 0) {
+        n_b <- tapply(d_meta$batch, d_meta$donor, function(b) length(unique(b)))
+        has_rep_donor <- any(n_b >= 2)
+      }
+    }
+    run_resid <- align == "full" ||
+      (align == "auto" && is.null(lambda) && (has_cov || has_rep_donor))
+
+    if (run_resid) {
+      resid_table <- .bn_transfer_residual_table(
+        out,
+        st,
+        markers,
+        pops,
+        length(covariates),
+        !is.null(donor),
+        min_batches,
+        anchor = model$anchor
+      )
+    } else {
+      bridged_study_batches <- sort(
+        unique(batch_vec[is_study_bridged & !is.na(label)]),
+        method = "radix"
+      )
+      skip_reason <- if (align == "lambda") {
+        "residual alignment switched off (align = \"lambda\")"
+      } else if (!is.null(lambda)) {
+        "frozen lambda supplied (pass align = \"full\" to also fit residual shifts)"
+      } else {
+        "no covariates or repeated donor supplied (pass covariates, donor, or align = \"full\")"
+      }
+      resid_table <- .bn_transfer_zero_residual(
+        pops,
+        markers,
+        bridged_study_batches,
+        skip_reason
+      )
+    }
+
+    ab_study_batches <- sort(
+      unique(batch_vec[
+        is_study & !is.na(label) & batch_vec %in% abstained_batches
+      ]),
+      method = "radix"
+    )
+    if (length(ab_study_batches) > 0) {
+      ab_rows <- .bn_transfer_zero_residual(
+        pops,
+        markers,
+        ab_study_batches,
+        "batch abstained in the bridge step"
+      )
+      resid_table <- dplyr::bind_rows(resid_table, ab_rows)
+    }
+
+    out <- .bn_transfer_apply_residual(
+      out,
+      markers,
+      label,
+      batch_vec,
+      is_study_bridged,
+      resid_table
+    )
+  }
 
   res$x <- out
   res$lambda <- table
@@ -116,6 +283,8 @@
   res$transfer <- list(
     covariates = covariates,
     donor = donor,
+    align = align,
+    frozen_lambda = !is.null(lambda),
     min_batches = min_batches,
     max_se = max_se,
     min_d_ratio = min_d_ratio,
@@ -338,11 +507,27 @@
     return(.bn_transfer_grid(character(), character()))
   }
   rows <- st$rows
+  row_bn <- paste(
+    as.character(x[[result$model$columns$batch]])[rows],
+    as.character(result$nodes)[rows],
+    sep = "\r"
+  )
+  act <- result$actions
   out <- list()
   for (m in markers) {
     r <- x[[m]][rows]
     cc <- result$x[[m]][rows]
-    sn <- .bn_transfer_group_means(st, r, r - cc)
+    d <- r - cc
+    act_m <- act[act$marker == m, , drop = FALSE]
+    if (nrow(act_m) > 0) {
+      bn_act <- paste(act_m$batch, act_m$node, sep = "\r")
+      ab_bn <- tapply(act_m$action == "abstain", bn_act, all)
+      ab_keys <- names(ab_bn)[!is.na(ab_bn) & ab_bn]
+      if (length(ab_keys) > 0) {
+        r[row_bn %in% ab_keys] <- NA_real_
+      }
+    }
+    sn <- .bn_transfer_group_means(st, r, d)
     for (p in pops) {
       out[[length(out) + 1]] <- .bn_transfer_one(
         sn[sn$pop == p, , drop = FALSE],
@@ -385,9 +570,14 @@
   sn <- sn[stats::complete.cases(sn[c("y", "d", cv)]), , drop = FALSE]
   repeated <- FALSE
   if (use_donor) {
-    sn <- sn[!is.na(sn$donor), , drop = FALSE]
-    n_b <- tapply(sn$batch, sn$donor, function(b) length(unique(b)))
-    repeated <- any(n_b >= 2)
+    sn_d <- sn[!is.na(sn$donor), , drop = FALSE]
+    if (nrow(sn_d) > 0) {
+      n_b <- tapply(sn_d$batch, sn_d$donor, function(b) length(unique(b)))
+      repeated <- any(n_b >= 2)
+    }
+    if (repeated) {
+      sn <- sn_d
+    }
   }
   blank$n_rows <- nrow(sn)
   batches <- unique(sn$batch)
@@ -471,11 +661,19 @@
   }
   blank$lambda_hat <- est
   blank$se <- se
-  if (!is.finite(se) || se > max_se) {
+  if (!is.finite(se)) {
+    blank$reason <- "leave-one-batch-out standard error is not estimable"
+    return(blank)
+  }
+  if (se > max_se) {
     blank$reason <- sprintf("standard error above max_se (%g)", max_se)
     return(blank)
   }
-  blank$lambda_used <- est
+  clamped <- min(max(est, 0), 2)
+  blank$lambda_used <- clamped
+  if (clamped != est) {
+    blank$reason <- "lambda_hat clamped to [0, 2]"
+  }
   blank
 }
 
@@ -493,6 +691,29 @@
   )
 }
 
+# Zero-gamma residual rows across (population, marker, batch) with a shared reason.
+.bn_transfer_zero_residual <- function(pops, markers, batches, reason) {
+  if (length(pops) == 0 || length(markers) == 0 || length(batches) == 0) {
+    return(.bn_transfer_empty_residual())
+  }
+  grid <- expand.grid(
+    batch = batches,
+    marker = markers,
+    population = pops,
+    stringsAsFactors = FALSE
+  )
+  tibble::tibble(
+    population = grid$population,
+    marker = grid$marker,
+    batch = grid$batch,
+    gamma_hat = NA_real_,
+    se = NA_real_,
+    weight = 0,
+    gamma_used = 0,
+    reason = reason
+  )
+}
+
 # Fit EB-shrunk residual batch shifts on study samples after lambda rescaling.
 .bn_transfer_residual_table <- function(
   y1_df,
@@ -501,7 +722,8 @@
   pops,
   n_cov,
   use_donor,
-  min_batches
+  min_batches,
+  anchor = NULL
 ) {
   if (length(pops) == 0 || length(markers) == 0) {
     return(.bn_transfer_empty_residual())
@@ -518,7 +740,8 @@
         m,
         n_cov,
         use_donor,
-        min_batches
+        min_batches,
+        anchor = anchor
       )
     }
   }
@@ -535,12 +758,21 @@
   marker,
   n_cov,
   use_donor,
-  min_batches
+  min_batches,
+  anchor = NULL
 ) {
   cv <- if (n_cov > 0) paste0("cv", seq_len(n_cov)) else character(0)
   sn <- sn[stats::complete.cases(sn[c("y1", cv)]), , drop = FALSE]
+  repeated <- FALSE
   if (use_donor) {
-    sn <- sn[!is.na(sn$donor), , drop = FALSE]
+    sn_d <- sn[!is.na(sn$donor), , drop = FALSE]
+    if (nrow(sn_d) > 0) {
+      n_b <- tapply(sn_d$batch, sn_d$donor, function(b) length(unique(b)))
+      repeated <- any(n_b >= 2)
+    }
+    if (repeated) {
+      sn <- sn_d
+    }
   }
   batches <- sort(unique(sn$batch), method = "radix")
   make_zero <- function(reason) {
@@ -578,17 +810,12 @@
   # This removes cell-composition differences while keeping samples as the independent replicates.
   node_means <- tapply(sn$y1, sn$node, mean)
   sn$y_adj <- sn$y1 - unname(as.numeric(node_means[sn$node]))
+  grp_cols <- c("sample", "batch", cv, if (repeated) "donor")
   s_df <- sn |>
     dplyr::summarise(
       y = stats::weighted.mean(.data$y_adj, .data$n),
-      .by = c("sample", "batch", dplyr::all_of(cv), "donor")
+      .by = dplyr::all_of(grp_cols)
     )
-
-  repeated <- FALSE
-  if (use_donor) {
-    n_b <- tapply(s_df$batch, s_df$donor, function(b) length(unique(b)))
-    repeated <- any(n_b >= 2)
-  }
   terms <- c(cv, if (repeated) "donor")
   terms <- terms[vapply(
     terms,
@@ -639,9 +866,13 @@
   tau2 <- max(0, mean(g_hat^2) - mean(se2))
   w <- if (tau2 > 0) tau2 / (tau2 + se2) else rep(0, length(batches))
   g_eb <- w * g_hat
-  # Recenter shrunk shifts to mean 0 so they introduce no global offset.
+  # Recenter shrunk shifts to the anchor batch (or mean 0 if absent) so they introduce no global offset.
   if (any(g_eb != 0)) {
-    g_eb <- g_eb - mean(g_eb)
+    g_eb <- if (!is.null(anchor) && anchor %in% batches) {
+      g_eb - g_eb[[anchor]]
+    } else {
+      g_eb - mean(g_eb)
+    }
   }
 
   tibble::tibble(

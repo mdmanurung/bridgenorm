@@ -103,3 +103,87 @@ test_that("the methods register when ggplot2 loads, without importing it", {
     envir = asNamespace("ggplot2")
   )))
 })
+
+test_that("autoplot mad handles more than 6 batches without shape warnings", {
+  tt <- eval_toy()
+  ev10 <- tt$ev
+  ev10$mad <- tibble::tibble(
+    arm = ev10$arms[1],
+    batch = sprintf("b%02d", 1:10),
+    marker = "M",
+    uncorrected = seq(0.5, 1.4, length.out = 10),
+    corrected = seq(0.5, 1.4, length.out = 10)
+  )
+  p <- ggplot2::autoplot(ev10, type = "mad")
+  built <- expect_no_warning(expect_builds(p))
+  expect_equal(nrow(built$data[[2]]), 10)
+  expect_false(anyNA(built$data[[2]]$shape))
+})
+
+test_that("autoplot.bn_result draws density with and without raw", {
+  tt <- eval_toy()
+  expect_builds(ggplot2::autoplot(tt$res, type = "density"))
+  expect_builds(ggplot2::autoplot(tt$res, type = "density", raw = tt$cells))
+  expect_builds(ggplot2::autoplot(tt$res, type = "density", markers = "M"))
+  expect_error(
+    ggplot2::autoplot(tt$res, type = "density", markers = "NOPE"),
+    "not found",
+    fixed = TRUE
+  )
+  expect_error(
+    ggplot2::autoplot(tt$res, type = "density", raw = tt$cells[1:5, ]),
+    "same number of rows",
+    fixed = TRUE
+  )
+})
+
+test_that("autoplot.bn_result draws alignment for lambda and residual gamma", {
+  tt <- eval_toy()
+  res_lam <- tt$res
+  res_lam$lambda <- tibble::tibble(
+    population = "all",
+    marker = c("Lin", "M"),
+    lambda_hat = c(1.0, 0.8),
+    se = c(0.05, 0.1),
+    lambda_used = c(1.0, 0.8),
+    n_batches = 2L,
+    n_rows = 8L,
+    resid_sd_d = 0.1,
+    reason = NA_character_
+  )
+  res_lam$residual <- tibble::tibble(
+    population = "all",
+    marker = "M",
+    batch = c("b1", "b2"),
+    gamma_hat = c(0, 0),
+    se = c(0.1, 0.1),
+    weight = c(1, 1),
+    gamma_used = c(0, 0),
+    reason = NA_character_
+  )
+  expect_builds(ggplot2::autoplot(res_lam, type = "alignment"))
+
+  res_gam <- res_lam
+  res_gam$residual$gamma_used <- c(-0.05, 0.05)
+  expect_builds(ggplot2::autoplot(res_gam, type = "alignment"))
+
+  res_none <- tt$res
+  res_none$lambda <- NULL
+  expect_error(
+    ggplot2::autoplot(res_none, type = "alignment"),
+    "study-alignment tables",
+    fixed = TRUE
+  )
+})
+
+test_that("autoplot.bn_evaluation draws study and errors when missing", {
+  tt <- eval_toy()
+  expect_builds(ggplot2::autoplot(tt$ev, type = "study"))
+  ev_no_study <- tt$ev
+  ev_no_study$study <- NULL
+  expect_error(
+    ggplot2::autoplot(ev_no_study, type = "study"),
+    "no study report",
+    fixed = TRUE
+  )
+})

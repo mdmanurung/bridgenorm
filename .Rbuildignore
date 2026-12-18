@@ -17,3 +17,5 @@
 ^\.claude$
 ^\.mycelium$
 ^\.mycelium-extra$
+^REVIEW-2\.0\.0\.md$
+^\.lucid-lab$

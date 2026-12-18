@@ -51,13 +51,17 @@
 #'     \code{"noise"}: \code{loo_z} per batch and marker. \code{"cells"}: cells per
 #'     reference sample, with the \code{min_cells} line.}
 #'   \item{\code{bn_result}}{\code{"coverage"} (default): the share of each batch's
-#'     cells by final action; see \code{\link{bn_evaluate}}.}
+#'     cells by final action; see \code{\link{bn_evaluate}}. \code{"density"}:
+#'     per-batch marker density, optionally comparing against \code{raw} and
+#'     subsetting \code{markers}. \code{"alignment"}: study-alignment
+#'     \code{lambda_used} scale factors or residual \code{gamma_used} shifts.}
 #'   \item{\code{bn_evaluation}}{\code{"emd"} (default): bridge EMD per marker,
 #'     batch pair and arm, one panel per reference id. \code{"variance"}: percent
 #'     of variance per component, arm and feature set. \code{"coverage"}: as for a
 #'     \code{bn_result}. \code{"holdout"}: M1 of the held-out reference ids,
 #'     uncorrected and refit. \code{"mad"}: the MAD of each label, batch and marker
-#'     before and after the correction, with the identity line.}
+#'     before and after the correction, with the identity line. \code{"study"}:
+#'     spread ratio of study cells per arm, batch, population and marker.}
 #' }
 #'
 #' @name bridgenorm-autoplot
@@ -65,13 +69,29 @@
 #' @usage
 #' \method{autoplot}{bn_check}(object, type = c("bridges", "noise", "cells"), ...)
 #'
-#' \method{autoplot}{bn_result}(object, type = "coverage", ...)
+#' \method{autoplot}{bn_result}(
+#'   object,
+#'   type = c("coverage", "density", "alignment"),
+#'   raw = NULL,
+#'   markers = NULL,
+#'   ...
+#' )
 #'
-#' \method{autoplot}{bn_evaluation}(object, type = c("emd", "variance", "coverage", "holdout", "mad"), ...)
+#' \method{autoplot}{bn_evaluation}(
+#'   object,
+#'   type = c("emd", "variance", "coverage", "holdout", "mad", "study"),
+#'   ...
+#' )
 #' @param object A \code{bn_check} from \code{\link{bn_check}}, a \code{bn_result}
 #'   from \code{\link{bn_apply}} or a \code{bn_evaluation} from
 #'   \code{\link{bn_evaluate}}.
 #' @param type The plot to draw; see Details. The first value is the default.
+#' @param raw Optional data frame of uncorrected cells for
+#'   \code{autoplot.bn_result(..., type = "density")}, with the same number of
+#'   rows as \code{object$x}.
+#' @param markers Optional character vector of marker names to plot in
+#'   \code{autoplot.bn_result(..., type = "density")}; defaults to the first 6
+#'   model markers.
 #' @param ... Not used.
 #' @return A ggplot object.
 #' @example inst/examples/bn-toy.R
@@ -248,10 +268,203 @@ autoplot.bn_check <- function(
     )
 }
 
-autoplot.bn_result <- function(object, type = "coverage", ...) {
+autoplot.bn_result <- function(
+  object,
+  type = c("coverage", "density", "alignment"),
+  raw = NULL,
+  markers = NULL,
+  ...
+) {
   .bn_need_ggplot2()
   type <- match.arg(type)
-  .bn_plot_coverage(.bn_coverage(object)) + ggplot2::theme_bw()
+  p <- switch(
+    type,
+    coverage = .bn_plot_coverage(.bn_coverage(object)),
+    density = .bn_plot_density(object, raw = raw, markers = markers),
+    alignment = .bn_plot_alignment(object)
+  )
+  p + ggplot2::theme_bw()
+}
+
+.bn_plot_density <- function(object, raw = NULL, markers = NULL) {
+  if (is.null(markers)) {
+    markers <- utils::head(object$model$markers, 6)
+  }
+  if (
+    !is.character(markers) ||
+      length(markers) == 0 ||
+      anyNA(markers) ||
+      !all(nzchar(markers))
+  ) {
+    stop(
+      "`markers` must be a non-empty character vector of marker names.",
+      call. = FALSE
+    )
+  }
+  missing_x <- setdiff(markers, names(object$x))
+  if (length(missing_x) > 0) {
+    stop(
+      sprintf(
+        "Marker(s) not found in result: %s",
+        paste(missing_x, collapse = ", ")
+      ),
+      call. = FALSE
+    )
+  }
+  batch_col <- object$model$columns$batch
+  if (is.null(batch_col) || !batch_col %in% names(object$x)) {
+    stop("Batch column not found in result.", call. = FALSE)
+  }
+  if (!is.null(raw)) {
+    if (!is.data.frame(raw) || nrow(raw) != nrow(object$x)) {
+      stop(
+        "`raw` must be a data frame with the same number of rows as `object$x`.",
+        call. = FALSE
+      )
+    }
+    if (!batch_col %in% names(raw) || !all(markers %in% names(raw))) {
+      stop(
+        "`raw` must contain the batch column and all requested `markers`.",
+        call. = FALSE
+      )
+    }
+  }
+
+  ref_col <- object$model$columns$reference
+  has_role <- !is.null(ref_col) && ref_col %in% names(object$x)
+  role <- if (has_role) {
+    ifelse(is.na(object$x[[ref_col]]), "study", "bridge")
+  } else {
+    NULL
+  }
+  has_both_roles <- has_role && length(unique(role)) > 1
+
+  make_long <- function(df, stage_label = NULL) {
+    parts <- lapply(markers, function(m) {
+      out <- data.frame(
+        batch = as.character(df[[batch_col]]),
+        marker = m,
+        value = as.numeric(df[[m]]),
+        stringsAsFactors = FALSE
+      )
+      if (!is.null(stage_label)) {
+        out$stage <- stage_label
+      }
+      if (has_role) {
+        out$role <- role
+      }
+      out
+    })
+    do.call(rbind, parts)
+  }
+
+  if (is.null(raw)) {
+    long <- make_long(object$x)
+  } else {
+    long <- rbind(
+      make_long(raw, "uncorrected"),
+      make_long(object$x, "corrected")
+    )
+    long$stage <- factor(long$stage, levels = c("uncorrected", "corrected"))
+  }
+  long$marker <- factor(long$marker, levels = markers)
+
+  mapping <- if (has_both_roles) {
+    ggplot2::aes(.data$value, colour = .data$batch, linetype = .data$role)
+  } else {
+    ggplot2::aes(.data$value, colour = .data$batch)
+  }
+
+  p <- ggplot2::ggplot(long, mapping) +
+    ggplot2::geom_density(linewidth = 0.6, na.rm = TRUE) +
+    ggplot2::labs(
+      x = "Intensity",
+      y = "Density",
+      colour = "Batch",
+      linetype = if (has_both_roles) "Role",
+      title = "Marker density by batch"
+    )
+  if (!is.null(raw)) {
+    p +
+      ggplot2::facet_grid(
+        rows = ggplot2::vars(.data$stage),
+        cols = ggplot2::vars(.data$marker),
+        scales = "free"
+      )
+  } else {
+    p + ggplot2::facet_wrap(ggplot2::vars(.data$marker), scales = "free")
+  }
+}
+
+.bn_plot_alignment <- function(object) {
+  if (is.null(object$lambda) || nrow(object$lambda) == 0) {
+    stop("This bn_result has no study-alignment tables.", call. = FALSE)
+  }
+  has_gamma <- !is.null(object$residual) &&
+    nrow(object$residual) > 0 &&
+    any(object$residual$gamma_used != 0, na.rm = TRUE)
+
+  if (has_gamma) {
+    res <- object$residual
+    lam_range <- range(object$lambda$lambda_used, na.rm = TRUE)
+    sub_txt <- if (all(is.finite(lam_range))) {
+      sprintf("lambda_used range: %.3g to %.3g", lam_range[1], lam_range[2])
+    } else {
+      NULL
+    }
+    p <- ggplot2::ggplot(
+      res,
+      ggplot2::aes(.data$batch, .data$gamma_used, colour = .data$marker)
+    ) +
+      ggplot2::geom_hline(yintercept = 0, linetype = "dashed") +
+      ggplot2::geom_point(size = 2, na.rm = TRUE) +
+      ggplot2::labs(
+        x = "Batch",
+        y = "Residual shift (gamma_used)",
+        colour = "Marker",
+        title = "Study-alignment residual shifts",
+        subtitle = sub_txt
+      )
+    if (length(unique(res$population)) > 1) {
+      p <- p + ggplot2::facet_wrap(ggplot2::vars(.data$population))
+    }
+    return(p)
+  }
+
+  lam <- object$lambda
+  err_df <- lam[
+    is.finite(lam$lambda_hat) & is.finite(lam$se),
+    ,
+    drop = FALSE
+  ]
+  p <- ggplot2::ggplot(
+    lam,
+    ggplot2::aes(.data$marker, .data$lambda_used)
+  ) +
+    ggplot2::geom_hline(yintercept = 1, linetype = "dashed")
+  if (nrow(err_df) > 0) {
+    p <- p +
+      ggplot2::geom_errorbar(
+        data = err_df,
+        ggplot2::aes(
+          ymin = .data$lambda_hat - .data$se,
+          ymax = .data$lambda_hat + .data$se
+        ),
+        width = 0.2
+      )
+  }
+  p <- p +
+    ggplot2::geom_point(size = 2, na.rm = TRUE) +
+    ggplot2::labs(
+      x = "Marker",
+      y = "Scale factor (lambda_used)",
+      title = "Study-alignment scale factors",
+      subtitle = "Dashed line: lambda = 1; error bars: lambda_hat +/- SE"
+    )
+  if (length(unique(lam$population)) > 1) {
+    p <- p + ggplot2::facet_wrap(ggplot2::vars(.data$population))
+  }
+  p
 }
 
 .bn_plot_coverage <- function(cov) {
@@ -287,7 +500,7 @@ autoplot.bn_result <- function(object, type = "coverage", ...) {
 
 autoplot.bn_evaluation <- function(
   object,
-  type = c("emd", "variance", "coverage", "holdout", "mad"),
+  type = c("emd", "variance", "coverage", "holdout", "mad", "study"),
   ...
 ) {
   .bn_need_ggplot2()
@@ -298,7 +511,8 @@ autoplot.bn_evaluation <- function(
     variance = .bn_plot_variance(object),
     coverage = .bn_plot_coverage(object$coverage),
     holdout = .bn_plot_holdout(object),
-    mad = .bn_plot_mad(object)
+    mad = .bn_plot_mad(object),
+    study = .bn_plot_study(object)
   )
   p + ggplot2::theme_bw()
 }
@@ -389,7 +603,7 @@ autoplot.bn_evaluation <- function(
 }
 
 .bn_plot_mad <- function(object) {
-  ggplot2::ggplot(
+  p <- ggplot2::ggplot(
     object$mad,
     ggplot2::aes(.data$uncorrected, .data$corrected, colour = .data$marker)
   ) +
@@ -404,4 +618,54 @@ autoplot.bn_evaluation <- function(
       title = "Spread per label, batch and marker",
       subtitle = "Dashed line: no change"
     )
+  n_b <- length(unique(object$mad$batch))
+  if (n_b > 6) {
+    p <- p +
+      ggplot2::scale_shape_manual(
+        values = rep(
+          c(16L, 17L, 15L, 18L, 3L, 4L, 8L, 1L, 2L, 0L),
+          length.out = n_b
+        )
+      )
+  }
+  p
+}
+
+.bn_plot_study <- function(object) {
+  st <- object[["study"]]
+  if (is.null(st)) {
+    stop(
+      "This evaluation has no study report (no study cells with a population label).",
+      call. = FALSE
+    )
+  }
+  st$arm <- factor(st$arm, levels = object$arms)
+  p <- ggplot2::ggplot(
+    st,
+    ggplot2::aes(.data$marker, .data$spread_ratio, colour = .data$batch)
+  ) +
+    ggplot2::geom_hline(yintercept = 1, linetype = "dashed") +
+    ggplot2::geom_point(
+      position = ggplot2::position_dodge(width = 0.4),
+      na.rm = TRUE
+    ) +
+    ggplot2::labs(
+      x = "Marker",
+      y = "Spread ratio (corrected / uncorrected MAD)",
+      colour = "Batch",
+      title = "Study-cell spread ratio",
+      subtitle = "Dashed line: no change (ratio = 1)"
+    ) +
+    ggplot2::theme(
+      axis.text.x = ggplot2::element_text(angle = 45, hjust = 1)
+    )
+  if (length(unique(st$population)) > 1) {
+    p +
+      ggplot2::facet_grid(
+        rows = ggplot2::vars(.data$population),
+        cols = ggplot2::vars(.data$arm)
+      )
+  } else {
+    p + ggplot2::facet_wrap(ggplot2::vars(.data$arm))
+  }
 }

@@ -101,12 +101,12 @@ identical(readRDS(path), model)
 
 ### 6.2.2 Apply the model to later batches
 
-We apply the saved model to the late batches b4 and b5. It has no effect for b4 and b5, so `bn_apply()` estimates their node shifts from the bridge wells against the anchor summaries, without shrinkage. Passing only the new batches (`cells[!early, ]`)—or passing a `min_batches` above the number of batches (such as `min_batches = 99`) if applying to all batches together without re-pooling Empirical Bayes study alignment across old and new study batches—keeps every earlier number bitwise identical.
+We apply the saved model to the late batches b4 and b5. It has no effect for b4 and b5, so `bn_apply()` estimates their node shifts from the bridge wells against the anchor summaries, without shrinkage. Passing only the new batches (`cells[!early, ]`)—or passing `align = "none"` (note `min_batches = Inf` also works) if applying to all batches together without re-pooling Empirical Bayes study alignment across old and new study batches—keeps every earlier number bitwise identical. When applying to fewer than `min_batches` (default 3) late batches, you can also pass `lambda = interim$lambda` to reuse the frozen sensitivity table from the interim run.
 
 ```{r later}
 model <- readRDS(path)
-later_new <- bn_apply(model, cells[!early, ])
-later_frozen <- bn_apply(model, cells, min_batches = 99)
+later_new <- bn_apply(model, cells[!early, ], lambda = interim$lambda)
+later_frozen <- bn_apply(model, cells, align = "none")
 
 later_frozen$actions |>
   filter(batch %in% c("b4", "b5")) |>
@@ -114,7 +114,7 @@ later_frozen$actions |>
 identical(later_frozen$x$M[early], interim$x$M)
 ```
 
-b4 and b5 get the reason `estimated_new_batch`, and `TRUE` shows that the early batches keep their interim values when applied with `min_batches = 99` (and `later_new` leaves the early batches untouched). `later_frozen$model` holds the new effects under a new digest and records the old one as `parent_digest`.
+b4 and b5 get the reason `estimated_new_batch`, and `TRUE` shows that the early batches keep their interim values when applied with `align = "none"` (and `later_new` leaves the early batches untouched while reusing `interim$lambda`). `later_frozen$model` holds the new effects under a new digest and records the old one as `parent_digest`.
 
 ### 6.2.3 Add quantile maps with bn_extend()
 
@@ -124,23 +124,23 @@ Node shifts fix location but not shape. `bn_extend()` builds quantile maps for t
 extended <- bn_extend(model, cells)
 extended$settings$extended_batches
 
-ext_frozen <- bn_apply(extended, cells, min_batches = 99)
+ext_frozen <- bn_apply(extended, cells, align = "none")
 ext_frozen$actions |>
   filter(batch %in% c("b4", "b5"), pass == 2) |>
   distinct(batch, reason_code)
 identical(ext_frozen$x$M[early], interim$x$M)
 ```
 
-b4 and b5 are extended batches, with the pass-2 reason `node_quantile`, and the early batches keep their values. If you instead run `bn_apply(extended, cells)` with the default `min_batches = 3`, bridge cells still keep their exact frozen values while study cells re-run Empirical Bayes study alignment (`lambda` and `gamma`) across all five batches together.
+b4 and b5 are extended batches, with the pass-2 reason `node_quantile`, and the early batches keep their values. If you instead run `bn_apply(extended, cells, align = "full")` (since this toy table has no covariates or repeated donors, `"full"` enables `gamma` as well as `lambda`), bridge cells still keep their exact frozen values while study cells re-run Empirical Bayes study alignment (`lambda` and `gamma`) across all five batches together.
 
 > **Note:** A new batch gets maps only if its bridge donors (with at least `min_cells` cells per aliquot) equal the anchor's. Otherwise it keeps node shifts and a warning names it. If no new batch qualifies, `bn_extend()` stops.
 
 ### 6.2.4 Comparing with pooled EB alignment and a refit
 
-Table 6.1 compares the error of the frozen routes (`later_frozen` with node shifts, `ext_frozen` with quantile maps and `min_batches = 99`), pooled 5-batch `bn_apply(extended, cells)` (which adds Empirical Bayes study alignment across all 5 batches), and a full refit on all five batches.
+Table 6.1 compares the error of the frozen routes (`later_frozen` with node shifts, `ext_frozen` with quantile maps and `align = "none"`), pooled 5-batch `bn_apply(extended, cells, align = "full")` (which adds Empirical Bayes study alignment across all 5 batches), and a full refit on all five batches.
 
 ```{r compare}
-pooled <- bn_apply(extended, cells)
+pooled <- bn_apply(extended, cells, align = "full")
 refit <- bn_apply(fit_model(cells), cells)
 refit_keeps_early <- identical(refit$x$M[early], interim$x$M)
 refit_keeps_early
@@ -157,14 +157,14 @@ errors <- sim |>
   summarise(across(c(uncorrected, frozen, extended, pooled, refit), \(v) mean(abs(v - truth))), .by = batch) |>
   mutate(across(-batch, \(v) round(v, 3)))
 errors |>
-  knitr::kable(caption = "Table 6.1: **Error of study cells against the truth.** Mean absolute error per batch for no correction, the frozen model (node shifts), the extended model (quantile maps, `min_batches = 99`), pooled 5-batch `bn_apply(extended, cells)` and a refit. Lower is better.")
+  knitr::kable(caption = "Table 6.1: **Error of study cells against the truth.** Mean absolute error per batch for no correction, the frozen model (node shifts), the extended model (quantile maps, `align = \"none\"`), pooled 5-batch `bn_apply(extended, cells, align = \"full\")` and a refit. Lower is better.")
 ```
 
 ```{r compare-values, include = FALSE}
 err <- \(b, col) errors[[col]][errors$batch == b]
 ```
 
-In Table 6.1, the error of b4 and b5 falls from `r err("b4", "uncorrected")` and `r err("b5", "uncorrected")` without correction to `r err("b4", "frozen")` and `r err("b5", "frozen")` with node shifts, and to `r err("b4", "extended")` and `r err("b5", "extended")` with quantile maps, which is `r if (all(errors$extended[4:5] == errors$refit[4:5])) "the same as" else "close to"` the refit. Batches b2 and b3 stay at `r err("b2", "extended")` and `r err("b3", "extended")` under `ext_frozen`. In this simulation the refit `r if (refit_keeps_early) "also gives" else "does not give"` the early batches their interim values. A frozen model with `min_batches = 99` (or applied to new batches only) guarantees this, and a refit does not. These numbers come from one simulation, and the gap between the routes depends on how much the distribution shapes differ.
+In Table 6.1, the error of b4 and b5 falls from `r err("b4", "uncorrected")` and `r err("b5", "uncorrected")` without correction to `r err("b4", "frozen")` and `r err("b5", "frozen")` with node shifts, and to `r err("b4", "extended")` and `r err("b5", "extended")` with quantile maps, which is `r if (all(errors$extended[4:5] == errors$refit[4:5])) "the same as" else "close to"` the refit. Batches b2 and b3 stay at `r err("b2", "extended")` and `r err("b3", "extended")` under `ext_frozen`. In this simulation the refit `r if (refit_keeps_early) "also gives" else "does not give"` the early batches their interim values. A frozen model with `align = "none"` (or applied to new batches only) guarantees this, and a refit does not. These numbers come from one simulation, and the gap between the routes depends on how much the distribution shapes differ.
 
 ## 6.3 Take a detour: caveats for longitudinal studies
 

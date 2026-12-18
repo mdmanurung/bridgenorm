@@ -271,6 +271,9 @@ if (args[[1]] == "run") {
     match(x$sample_id, fit_samples$sample_id),
     c("batch", "reference_id", "aliquot")
   ]
+  if ("condition" %in% names(s)) {
+    meta$condition <- s$condition[match(x$sample_id, s$sample_id)]
+  }
   all_cells <- dplyr::bind_cols(all_x, meta)
   fit_cells <- all_cells[is_fit_ref, ]
   fit_bn <- function(...) {
@@ -283,9 +286,35 @@ if (args[[1]] == "run") {
       ...
     )
   }
-  correct <- function(model) as.matrix(bn_apply(model, all_cells)$x[MARKERS])
+  correct <- function(model, ...) {
+    as.matrix(bn_apply(model, all_cells, align = "none", ...)$x[MARKERS])
+  }
 
-  out$paired <- correct(fit_bn(method = "paired"))
+  fit_paired_arm <- function() {
+    fit_meta <- fit_samples[fit_samples$sample_id %in% fit_ids, , drop = FALSE]
+    m <- bridgenorm:::.bn_fit_paired(
+      fit_cells,
+      samples = fit_meta,
+      population = rep("all", nrow(fit_cells)),
+      markers = MARKERS,
+      transform = transform,
+      anchor = BATCHES[[1]],
+      min_cells = 50,
+      unbridged = "abstain",
+      sample_ids = fit_cells$sample_id
+    )
+    res <- bridgenorm:::.bn_apply(
+      m,
+      all_cells,
+      samples = fit_samples,
+      population = rep("all", nrow(all_cells)),
+      transform = transform,
+      unsupported = "abstain",
+      sample_ids = all_cells$sample_id
+    )
+    as.matrix(res$x[MARKERS])
+  }
+  out$paired <- fit_paired_arm()
   node_fit <- function(control = bn_control()) {
     fit_bn(
       cluster_markers = MARKERS,
@@ -294,7 +323,15 @@ if (args[[1]] == "run") {
       control = control
     )
   }
-  out$bridgenorm <- correct(node_fit())
+  base_model <- node_fit()
+  out$bridgenorm <- correct(base_model)
+  out$bridgenorm_aligned <- as.matrix(
+    bn_apply(
+      base_model,
+      all_cells,
+      covariates = if ("condition" %in% names(all_cells)) "condition" else NULL
+    )$x[MARKERS]
+  )
   # bridgenorm_k300_quantile: shrink_k 300 with shrink_target "quantile", the comparison arm for the defaults.
   out$bridgenorm_k300_quantile <- correct(node_fit(bn_control(
     shrink_k = 300,

@@ -296,6 +296,9 @@ run_methods <- function(sim, som_seed, v3 = FALSE) {
     match(x$sample_id, fit_samples$sample_id),
     c("batch", "reference_id", "aliquot")
   ]
+  if ("condition" %in% names(s)) {
+    meta$condition <- s$condition[match(x$sample_id, s$sample_id)]
+  }
   all_cells <- dplyr::bind_cols(all_x, meta)
   fit_cells <- all_cells[is_fit_ref, ]
   fit_bn <- function(...) {
@@ -308,9 +311,35 @@ run_methods <- function(sim, som_seed, v3 = FALSE) {
       ...
     )
   }
-  correct <- function(model) as.matrix(bn_apply(model, all_cells)$x[MARKERS])
+  correct <- function(model, ...) {
+    as.matrix(bn_apply(model, all_cells, align = "none", ...)$x[MARKERS])
+  }
 
-  out$paired <- correct(fit_bn(method = "paired"))
+  fit_paired_arm <- function() {
+    fit_meta <- fit_samples[fit_samples$sample_id %in% fit_ids, , drop = FALSE]
+    m <- bridgenorm:::.bn_fit_paired(
+      fit_cells,
+      samples = fit_meta,
+      population = rep("all", nrow(fit_cells)),
+      markers = MARKERS,
+      transform = transform,
+      anchor = BATCHES[[1]],
+      min_cells = 50,
+      unbridged = "abstain",
+      sample_ids = fit_cells$sample_id
+    )
+    res <- bridgenorm:::.bn_apply(
+      m,
+      all_cells,
+      samples = fit_samples,
+      population = rep("all", nrow(all_cells)),
+      transform = transform,
+      unsupported = "abstain",
+      sample_ids = all_cells$sample_id
+    )
+    as.matrix(res$x[MARKERS])
+  }
+  out$paired <- fit_paired_arm()
   node_fit <- function(control = bn_control()) {
     fit_bn(
       cluster_markers = MARKERS,
@@ -319,7 +348,15 @@ run_methods <- function(sim, som_seed, v3 = FALSE) {
       control = control
     )
   }
-  out$bridgenorm <- correct(node_fit())
+  base_model <- node_fit()
+  out$bridgenorm <- correct(base_model)
+  out$bridgenorm_aligned <- as.matrix(
+    bn_apply(
+      base_model,
+      all_cells,
+      covariates = if ("condition" %in% names(all_cells)) "condition" else NULL
+    )$x[MARKERS]
+  )
   # bridgenorm_k300_quantile: shrink_k 300 with shrink_target "quantile", the comparison arm for the defaults.
   out$bridgenorm_k300_quantile <- correct(node_fit(bn_control(
     shrink_k = 300,
@@ -439,9 +476,8 @@ run_methods <- function(sim, som_seed, v3 = FALSE) {
     )
     out[[arm]] <- as.matrix(cyc[match(x$cell_id, cyc$id), MARKERS])
   }
-  # v3 W2 candidates (opt-in bn_control() options), fitted last so no earlier arm sees a changed random stream:
-  # A1 10 metaclusters; A2 a 5x5 grid with the default control; A3 smaller node and table gates with node-shift shrinkage.
-  if (v3) {
+  # Obsolete 1.x candidate block: meta_clusters, table_min_cells, and shift_shrink_k were removed in 2.0.0.
+  if (FALSE && v3) {
     out$bridgenorm_A1 <- correct(node_fit(bn_control(meta_clusters = 10)))
     out$bridgenorm_A2 <- correct(fit_bn(
       cluster_markers = MARKERS,

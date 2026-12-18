@@ -169,7 +169,7 @@ Figure 5.2 shows the distances before and after the correction. They use the cel
 
 ### 5.3.3 Held-out bridge samples
 
-With `holdout = "R3"`, the model is refitted without donor R3 and the donor is scored as a study sample. The refit model is stored as `ev_held$holdout_model`.
+With `holdout = "R3"`, the model is refitted without donor R3 and the donor is scored as a study sample, applying the refit with `align = "none"` so held-out bridge scores are isolated from in-sample study alignment (`lambda` and `gamma`). The refit model is stored as `ev_held$holdout_model`.
 
 ```{r holdout, fig.cap = "Figure 5.3: **Held-out bridge sample.** The M1 score of donor R3 before the correction and after the refit that never saw it.", fig.alt = "Plot of the M1 score of held-out donor R3 before correction and after the refit. The refit value is lower."}
 ev_held <- bn_evaluate(cells, res, holdout = "R3")
@@ -218,7 +218,12 @@ v <- ev$variance |>
   pivot_wider(names_from = c(arm, component), values_from = percent)
 ```
 
-The batch share falls from about `r round(v$uncorrected_batch, 1)` to about `r round(v$bridgenorm_batch, 1)` percent, and the timepoint share rises from about `r round(v$uncorrected_timepoint, 1)` to about `r round(v$bridgenorm_timepoint, 1)` percent. A lower covariate share would suggest that biology was removed too. The batch share does not reach 0 because samples differ by chance, and four study samples per batch give noisy shares. The feature sets are rough summaries, and a covariate confounded with the batch can also give a high share.
+The batch share falls from about `r round(v$uncorrected_batch, 1)` to about `r round(v$bridgenorm_batch, 1)` percent, and the timepoint share rises from about `r round(v$uncorrected_timepoint, 1)` to about `r round(v$bridgenorm_timepoint, 1)` percent. A lower covariate share would suggest that biology was removed too. Note two caveats when reading `ev$variance` alongside study alignment:
+
+- `pop_median` batch variance rewards `gamma` by construction, because `gamma` shrinks per-batch sample-mean differences toward zero; a lower `pop_median` batch share after `gamma` does not by itself prove that biology was preserved, so check that covariate shares did not drop and verify against held-out controls or known biology.
+- `bn_evaluate()` treats all `covariates` as categorical factors in a two-way ANOVA, whereas `bn_apply()` models numeric covariates linearly (and character/factor covariates as categorical); when a numeric covariate has a non-linear effect across batches, the two models can disagree on how much variance is biological.
+
+The batch share does not reach 0 because samples differ by chance, and four study samples per batch give noisy shares. The feature sets are rough summaries, and a covariate confounded with the batch can also give a high share.
 
 ### 5.3.6 Action coverage
 

@@ -9,9 +9,19 @@
 \usage{
 \method{autoplot}{bn_check}(object, type = c("bridges", "noise", "cells"), ...)
 
-\method{autoplot}{bn_result}(object, type = "coverage", ...)
+\method{autoplot}{bn_result}(
+  object,
+  type = c("coverage", "density", "alignment"),
+  raw = NULL,
+  markers = NULL,
+  ...
+)
 
-\method{autoplot}{bn_evaluation}(object, type = c("emd", "variance", "coverage", "holdout", "mad"), ...)
+\method{autoplot}{bn_evaluation}(
+  object,
+  type = c("emd", "variance", "coverage", "holdout", "mad", "study"),
+  ...
+)
 }
 \arguments{
 \item{object}{A \code{bn_check} from \code{\link{bn_check}}, a \code{bn_result}
@@ -19,6 +29,14 @@ from \code{\link{bn_apply}} or a \code{bn_evaluation} from
 \code{\link{bn_evaluate}}.}
 
 \item{type}{The plot to draw; see Details. The first value is the default.}
+
+\item{raw}{Optional data frame of uncorrected cells for
+\code{autoplot.bn_result(..., type = "density")}, with the same number of
+rows as \code{object$x}.}
+
+\item{markers}{Optional character vector of marker names to plot in
+\code{autoplot.bn_result(..., type = "density")}; defaults to the first 6
+model markers.}
 
 \item{...}{Not used.}
 }
@@ -39,13 +57,17 @@ Plot types by object:
     \code{"noise"}: \code{loo_z} per batch and marker. \code{"cells"}: cells per
     reference sample, with the \code{min_cells} line.}
   \item{\code{bn_result}}{\code{"coverage"} (default): the share of each batch's
-    cells by final action; see \code{\link{bn_evaluate}}.}
+    cells by final action; see \code{\link{bn_evaluate}}. \code{"density"}:
+    per-batch marker density, optionally comparing against \code{raw} and
+    subsetting \code{markers}. \code{"alignment"}: study-alignment
+    \code{lambda_used} scale factors or residual \code{gamma_used} shifts.}
   \item{\code{bn_evaluation}}{\code{"emd"} (default): bridge EMD per marker,
     batch pair and arm, one panel per reference id. \code{"variance"}: percent
     of variance per component, arm and feature set. \code{"coverage"}: as for a
     \code{bn_result}. \code{"holdout"}: M1 of the held-out reference ids,
     uncorrected and refit. \code{"mad"}: the MAD of each label, batch and marker
-    before and after the correction, with the identity line.}
+    before and after the correction, with the identity line. \code{"study"}:
+    spread ratio of study cells per arm, batch, population and marker.}
 }
 }
 \examples{

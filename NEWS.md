@@ -1,3 +1,27 @@
+# bridgenorm 2.0.1
+
+## Bug fixes
+
+* Abstained batches and abstained `(batch, node)` pairs in the bridge step are now excluded from study alignment (`lambda`, `gamma`, and subtraction) so raw batches stay bitwise unchanged and do not shift bridged batches (`H1`).
+* `bn_evaluate(..., holdout = ...)` now applies the refit with `align = "none"`, isolating held-out bridge scores from in-sample study alignment (`H2`).
+* Sub-`min_cells` aliquots and non-anchor donors no longer enter quantile tables or batch-wide shrinkage curves in `bn_fit()` or `bn_extend()` (`C2`).
+* Text `"NA"`, `"N/A"`, and `"NONE"` in the reference column now stop in `bn_apply()` and `bn_extend()` as well (`C4`).
+* `bn_apply(..., donor = ...)` warns when study samples have `NA` donor and retains samples when no donor is repeated across batches (`F5`).
+* `shrink_k = "eb"` now works with a single marker (`F7`).
+* Fixed `min_batches = Inf` (now accepted; non-integers like `2.5` rejected), `seed` range check (`<= .Machine$integer.max`), `bn_extend()` error message (`C6`), study-only fit batches not reported as unknown in `bn_apply()` (`F9`), `NA` batch error message (`F12`), non-estimable jackknife SE reason (`N11`), and fallback to global shift when all SOM node aliquots fall below `min_cells` (`N13`).
+
+## Study-alignment & safety updates
+
+* Added `align = c("auto", "full", "lambda", "none")` to `bn_apply()`. Default `"auto"` runs `lambda` when `>= min_batches` bridged study batches exist, and runs `gamma` only when `covariates` or repeated `donor`s protect biology (pass `align = "full"` to override) (`H3`).
+* Added `lambda = NULL` to `bn_apply()` so a frozen `lambda` table from an earlier call can be reused on late batches (`M4`).
+* `gamma` now centres on the anchor batch when present in `x` (`N6`), and `lambda_used` is clamped to `[0, 2]` (`N9`).
+* Added a SOM node-mix warning for both 1-donor and multi-donor bridges (`N1/N3`) and a double-application warning on `bn_apply()` (`N8`).
+
+## Diagnostics, performance & benchmarks
+
+* `autoplot()` adds `type = "density"` and `"alignment"` for `bn_result`, `type = "study"` for `bn_evaluation`, and supports `> 6` batches in `type = "mad"`.
+* Reduced peak copies inside `bn_apply()`; ported `tools/sim-compare.R`, `tools/sim-longitudinal.R`, and `tools/ext-spectral-eval.R` to 2.0.1 and added `tools/sim-extend.R`.
+
 # bridgenorm 2.0.0
 
 * `bn_apply()` now adapts the frozen bridge correction to study samples automatically in two covariate-protected steps per population and marker: (1) estimates a study sensitivity `lambda` from between-batch drift (`d_batch`, using sample-by-node means and leave-one-batch-out jackknife standard errors) and rescales the correction on study cells (`raw - lambda * (raw - corrected)`), and (2) estimates any remaining per-batch shift `gamma` in node-centered study sample means (controlling for `covariates` and repeated `donor`s), shrinks it toward 0 by Empirical Bayes using sample-level standard errors, and subtracts it from study cells only. Bridge cells keep their exact frozen bridge correction.

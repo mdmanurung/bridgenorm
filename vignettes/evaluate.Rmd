@@ -187,6 +187,8 @@ held <- map(donors, \(d) bn_evaluate(cells, res, holdout = d)$holdout)
 list_rbind(held)
 ```
 
+**Reference wells alone cannot judge study alignment.** `bn_evaluate(holdout = ...)` tests the frozen bridge correction (`align = "none"`). In our Aurora benchmarks, turning on `align = "auto"` raised held-out reference-well error in every tested dataset, yet brought repeat-donor study wells (EG2 repeats) closer in 3D and EXV with 2.0.1. The cause is not established. Judge study-level alignment on study samples (such as repeat donors or independent controls) in addition to held-out bridges.
+
 ### 5.3.4 cyCombine scores
 
 `ev$cycombine` gives the EMD reduction and the MAD score.

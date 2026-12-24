@@ -240,4 +240,6 @@ b3 gets the same reason, `unbridged_at_fit`, and b2 is corrected. If you can, ad
 
 **What if every batch has a different donor?** Then no batch is bridged and every batch stays raw. You need at least one donor that the anchor and the batch share.
 
+**What if a batch lacks one of several anchor reference IDs?** When a batch does not share every `reference_id` present in the anchor, 2.0.1 gives that batch node shifts only (no quantile maps). In one Aurora dataset (24H study3), this made 2.0.1 worse than a 3.0.0 prototype in 5 of 5 such batches; pooling the reference IDs made it better in 7 of 7 batches (post hoc, alignment off). Pool `reference_id` by assigning the same ID to equivalent bridge wells across batches when batches do not share every anchor reference ID.
+
 **Next:** chapter 4 fits the model on the batches that pass the check.

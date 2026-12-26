@@ -107,11 +107,17 @@
   )
   ref_batch <- d$cells$batch[ref_rows]
   big_idx <- which(tabs$big)
+  ref_donor <- d$cells$reference_id[ref_rows]
   batch_q <- lapply(
     split(big_idx, ref_batch[big_idx]),
-    \(i) .bn_q_table(x1m[i, , drop = FALSE], quantile_probs)
+    \(i) .bn_q_table(x1m[i, , drop = FALSE], quantile_probs, ref_donor[i])
   )
-  goal <- .bn_quantile_goal(tabs$quantiles, batch_q, anchor)
+  goal <- .bn_quantile_goal(
+    tabs$quantiles,
+    batch_q,
+    anchor,
+    tabs$target_quantiles
+  )
   .bn_warn_unmapped(
     ref_batch[big_idx],
     nodes[big_idx],
@@ -152,6 +158,7 @@
     pass1 = pass1,
     pass2 = pass2,
     quantiles = shrunk$quantiles,
+    target_quantiles = tabs$target_quantiles,
     target_curve = goal$target_batch_q,
     k_marker = shrunk$k_marker,
     quantile_probs = quantile_probs,
@@ -203,67 +210,119 @@
   min_cells,
   quantile_probs
 ) {
-  # A quantile map matches pooled reference distributions, so only batches whose reference donors are exactly
-  # the anchor's get tables; an unbridged or partly bridged batch keeps the pass-2 shift.
-  # Donors count only through aliquots with at least min_cells cells, the gate the shift passes use.
+  # Build equal-weighted multi-donor quantile maps on each batch's shared donor intersection with the anchor.
+  # Only batches sharing zero donors with the anchor (passing min_cells) fall back to pass-2 node shifts.
   ref_cells <- cells[ref_rows, ]
   big <- .bn_big_aliquot(ref_cells, min_cells)
   big_idx <- which(big)
-  groups <- split(
-    big_idx,
-    paste(ref_cells$batch[big_idx], nodes[big_idx], sep = "\r")
-  )
-  n_cells <- lengths(groups)
   donors <- .bn_batch_donors(ref_cells, big)
-  same_donors <- names(donors)[vapply(
-    donors,
-    identical,
-    logical(1),
-    donors[[anchor]]
-  )]
-  groups <- groups[
-    n_cells >= min_cells &
-      sub("\r.*", "", names(groups)) %in% same_donors
-  ]
-  no_tables <- setdiff(unique(cells$batch), c(same_donors, anchor))
+  anchor_donors <- donors[[anchor]]
+  shared_by_batch <- lapply(donors, \(d) intersect(d, anchor_donors))
+  has_shared <- names(shared_by_batch)[lengths(shared_by_batch) > 0]
+  no_tables <- setdiff(unique(cells$batch), c(has_shared, anchor))
   if (length(no_tables) > 0) {
     warning(
       sprintf(
-        "No quantile maps for batch(es) %s: their reference donors passing min_cells differ from the anchor's (%s). They get node shifts only, or stay raw if unbridged; see the fit's actions.",
+        "No quantile maps for batch(es) %s: they share no reference donor passing min_cells with the anchor (%s). They get node shifts only, or stay raw if unbridged; see the fit's actions.",
         paste(no_tables, collapse = ", "),
-        paste(donors[[anchor]], collapse = ", ")
+        paste(anchor_donors, collapse = ", ")
       ),
       call. = FALSE
     )
   }
-  .bn_warn_donor_share(ref_cells, big, donors, same_donors, anchor)
-  quantiles <- lapply(
-    groups,
-    \(i) .bn_q_table(x1m[i, , drop = FALSE], quantile_probs)
-  )
+
+  quantiles <- list()
+  target_quantiles <- list()
+  groups <- list()
+  n_cells <- integer(0)
+  batch_q_override <- list()
+  anchor_batch_q_override <- list()
+
+  anchor_big <- big_idx[ref_cells$batch[big_idx] == anchor]
+  for (b in has_shared) {
+    sh <- shared_by_batch[[b]]
+    b_idx <- big_idx[
+      ref_cells$batch[big_idx] == b & ref_cells$reference_id[big_idx] %in% sh
+    ]
+    b_groups <- split(b_idx, nodes[b_idx])
+    is_partial <- !setequal(sh, anchor_donors)
+    a_sh_idx <- if (is_partial) {
+      anchor_big[ref_cells$reference_id[anchor_big] %in% sh]
+    } else {
+      integer(0)
+    }
+    a_sh_groups <- if (is_partial) split(a_sh_idx, nodes[a_sh_idx]) else list()
+    if (is_partial && length(b_idx) > 0 && length(a_sh_idx) > 0) {
+      batch_q_override[[b]] <- .bn_q_table(
+        x1m[b_idx, , drop = FALSE],
+        quantile_probs,
+        ref_cells$reference_id[b_idx]
+      )
+      anchor_batch_q_override[[b]] <- .bn_q_table(
+        x1m[a_sh_idx, , drop = FALSE],
+        quantile_probs,
+        ref_cells$reference_id[a_sh_idx]
+      )
+    }
+    for (nd in names(b_groups)) {
+      idx <- b_groups[[nd]]
+      g <- paste(b, nd, sep = "\r")
+      n_cells[[g]] <- length(idx)
+      if (length(idx) < min_cells) {
+        next
+      }
+      if (is_partial) {
+        a_idx <- a_sh_groups[[nd]]
+        if (is.null(a_idx) || length(a_idx) < min_cells) {
+          next
+        }
+        target_quantiles[[g]] <- .bn_q_table(
+          x1m[a_idx, , drop = FALSE],
+          quantile_probs,
+          ref_cells$reference_id[a_idx]
+        )
+      }
+      groups[[g]] <- idx
+      quantiles[[g]] <- .bn_q_table(
+        x1m[idx, , drop = FALSE],
+        quantile_probs,
+        ref_cells$reference_id[idx]
+      )
+    }
+  }
+
   list(
     quantiles = quantiles,
+    target_quantiles = target_quantiles,
+    batch_q_override = batch_q_override,
+    anchor_batch_q_override = anchor_batch_q_override,
     groups = groups,
     n_cells = n_cells,
-    same_donors = same_donors,
+    same_donors = has_shared,
     big = big
   )
 }
 
-# Target curves per node and batch-wide: the anchor's. Returns the curves, the key of a table's target, and
-# `todo`, the tables that get mapped.
-.bn_quantile_goal <- function(quantiles, batch_q, anchor) {
+# Target curves per node and batch-wide: the anchor's (or shared-donor anchor subset for partial batches).
+.bn_quantile_goal <- function(
+  quantiles,
+  batch_q,
+  anchor,
+  target_quantiles = list()
+) {
   node_of <- \(g) sub(".*\r", "", g)
-  covered <- Filter(
-    \(g) !is.null(quantiles[[paste(anchor, node_of(g), sep = "\r")]]),
-    names(quantiles)
-  )
+  has_target <- \(g) {
+    !is.null(target_quantiles[[g]]) ||
+      !is.null(quantiles[[paste(anchor, node_of(g), sep = "\r")]])
+  }
+  covered <- Filter(has_target, names(quantiles))
   target_q <- quantiles
   target_batch_q <- batch_q[[anchor]]
   target_key <- \(g) paste(anchor, node_of(g), sep = "\r")
   todo <- covered[sub("\r.*", "", covered) != anchor]
   list(
     target_q = target_q,
+    target_quantiles = target_quantiles,
     target_batch_q = target_batch_q,
     target_key = target_key,
     todo = todo
@@ -301,14 +360,29 @@
     shrunk <- quantiles
     for (g in goal$todo) {
       b <- sub("\r.*", "", g)
+      tq <- if (!is.null(goal$target_quantiles[[g]])) {
+        goal$target_quantiles[[g]]
+      } else {
+        goal$target_q[[goal$target_key(g)]]
+      }
+      tbq <- if (!is.null(tabs$anchor_batch_q_override[[b]])) {
+        tabs$anchor_batch_q_override[[b]]
+      } else {
+        goal$target_batch_q
+      }
+      bq <- if (!is.null(tabs$batch_q_override[[b]])) {
+        tabs$batch_q_override[[b]]
+      } else {
+        batch_q[[b]]
+      }
       shrunk[[g]] <- .bn_shrink_table(
         quantiles[[g]],
         tabs$n_cells[[g]],
         k_marker,
-        goal$target_q[[goal$target_key(g)]],
+        tq,
         shrink_target,
-        goal$target_batch_q,
-        batch_q[[b]]
+        tbq,
+        bq
       )
     }
     quantiles <- shrunk
@@ -329,7 +403,8 @@
   min_cells,
   shrink_k,
   shrink_target,
-  study_only_batches = character(0)
+  study_only_batches = character(0),
+  target_quantiles = list()
 ) {
   model <- structure(
     list(
@@ -358,6 +433,9 @@
     ),
     class = c("bn_node_quantile_model", "bn_model")
   )
+  if (length(target_quantiles) > 0) {
+    model$target_quantiles <- target_quantiles
+  }
   if (length(study_only_batches) > 0) {
     model$settings$study_only_batches <- study_only_batches
   }
@@ -365,8 +443,26 @@
   model
 }
 
-# Quantile table (probs x markers) of the rows of xm; type 7, as every bridgenorm table.
-.bn_q_table <- function(xm, probs) {
+# Quantile table (probs x markers) of the rows of xm; type 7, equal-weighted across donors when multiple donors exist.
+.bn_q_table <- function(xm, probs, donor_ids = NULL) {
+  if (!is.null(donor_ids)) {
+    u <- unique(donor_ids)
+    if (length(u) >= 2L) {
+      per_d <- lapply(u, \(d) {
+        sub <- xm[donor_ids == d, , drop = FALSE]
+        q <- apply(
+          sub,
+          2,
+          stats::quantile,
+          probs = probs,
+          names = FALSE,
+          type = 7
+        )
+        matrix(q, nrow = length(probs), dimnames = list(NULL, colnames(xm)))
+      })
+      return(Reduce("+", per_d) / length(per_d))
+    }
+  }
   q <- apply(xm, 2, stats::quantile, probs = probs, names = FALSE, type = 7)
   matrix(q, nrow = length(probs), dimnames = list(NULL, colnames(xm)))
 }
@@ -613,27 +709,34 @@
   key <- paste(d$cells$batch, r2_nodes, sep = "\r")
   mapped_keys <- character(0)
   tied <- list()
+  tail_rows <- list()
   rows_of <- split(seq_along(key), key)
   for (g in intersect(unique(key), names(model$quantiles))) {
-    qa <- model$quantiles[[paste(target, sub(".*\r", "", g), sep = "\r")]]
+    qa <- if (!is.null(model$target_quantiles[[g]])) {
+      model$target_quantiles[[g]]
+    } else {
+      model$quantiles[[paste(target, sub(".*\r", "", g), sep = "\r")]]
+    }
     if (is.null(qa)) {
       next
     }
     qb <- model$quantiles[[g]]
     i <- rows_of[[g]]
+    b_g <- sub("\r.*", "", g)
     for (m in model$markers) {
       # A marker with one value in the batch's quantile table has no map; it keeps the pass-2 node shift.
       if (length(unique(qb[, m])) < 2) {
         tied[[g]] <- c(tied[[g]], m)
         next
       }
-      vi <- v[i, m]
-      res <- stats::approx(qb[, m], qa[, m], xout = vi, ties = mean, rule = 2)$y
-      low <- vi < qb[1, m]
-      high <- vi > qb[nrow(qb), m]
-      res[low] <- vi[low] + qa[1, m] - qb[1, m]
-      res[high] <- vi[high] + qa[nrow(qa), m] - qb[nrow(qb), m]
-      out[i, m] <- res
+      interp <- bn_quantile_interp(v[i, m], qb[, m], qa[, m])
+      out[i, m] <- interp$y
+      tail_rows[[length(tail_rows) + 1L]] <- list(
+        batch = b_g,
+        marker = m,
+        n_tail = interp$n_tail,
+        n_valid = interp$n_valid
+      )
     }
     mapped_keys <- c(mapped_keys, g)
   }
@@ -685,6 +788,29 @@
     )
   }
 
+  tail_extrapolation <- if (length(tail_rows) > 0L) {
+    td <- dplyr::bind_rows(tail_rows)
+    dplyr::summarise(
+      td,
+      n_tail = sum(.data$n_tail),
+      n_valid = sum(.data$n_valid),
+      share = ifelse(
+        sum(.data$n_valid) > 0,
+        sum(.data$n_tail) / sum(.data$n_valid),
+        NA_real_
+      ),
+      .by = c("batch", "marker")
+    )
+  } else {
+    tibble::tibble(
+      batch = character(),
+      marker = character(),
+      n_tail = numeric(),
+      n_valid = numeric(),
+      share = numeric()
+    )
+  }
+
   structure(
     list(
       x = .bn_restore(x, out, model$markers),
@@ -692,7 +818,8 @@
       model = updated,
       nodes = r2_nodes,
       excluded = r2_exc,
-      aliquot_source = d$aliquot_source
+      aliquot_source = d$aliquot_source,
+      tail_extrapolation = tail_extrapolation
     ),
     class = "bn_result"
   )

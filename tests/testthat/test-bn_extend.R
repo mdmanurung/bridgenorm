@@ -150,16 +150,21 @@ test_that("an anchor name with regex characters is matched literally", {
   expect_identical(ext$settings$extended_batches, "b3")
 })
 
-# b4: a copy of b3 with bridge donor D1 only, so its donors differ from the anchor's.
+# b4: a copy of b3 with unshared bridge donor D9, so it shares no donor with the anchor.
 add_b4 <- function(e) {
   b3 <- e$samples[e$samples$batch == "b3" & e$samples$reference_id %in% "D1", ]
-  b4 <- transform(b3, sample_id = sub("b3", "b4", sample_id), batch = "b4")
+  b4 <- transform(
+    b3,
+    sample_id = sub("b3", "b4", sample_id),
+    batch = "b4",
+    reference_id = "D9"
+  )
   x4 <- e$x[e$x$sample_id %in% b3$sample_id, ]
   x4$sample_id <- sub("b3", "b4", x4$sample_id)
   list(x = rbind(e$x, x4), samples = rbind(e$samples, b4))
 }
 
-test_that("a new batch without tables is not recorded as extended", {
+test_that("a new batch without shared donors is not recorded as extended", {
   skip_if_not_installed("kohonen")
   e <- extend_setup()
   d <- add_b4(e)
@@ -182,14 +187,12 @@ test_that("a new batch without tables is not recorded as extended", {
   )
 })
 
-test_that("bn_extend warns on unequal donor shares, as the fit does", {
+test_that("bn_extend equal-weights multi-donor quantile maps under unequal donor shares", {
   skip_if_not_installed("kohonen")
   e <- extend_setup()
-  # Keep 100 of D2_b3's 300 cells: D2's share in b3 drops from 0.5 to 0.25.
+  # Keep 100 of D2_b3's 300 cells: equal donor weighting avoids cell-share bias without warning.
   d2 <- which(e$x$sample_id == "D2_b3")
   x <- e$x[-d2[-seq(1, length(d2), by = 3)], ]
-  expect_warning(
-    extend_cells(e$model, x, e$samples, rep("T", nrow(x))),
-    "cell shares differ.*b3"
-  )
+  ext <- extend_cells(e$model, x, e$samples, rep("T", nrow(x)))
+  expect_identical(ext$settings$extended_batches, "b3")
 })

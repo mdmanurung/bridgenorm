@@ -142,6 +142,10 @@
 #' @param emd_limit Batch pairs with an EMD below this limit, both before and after
 #'   the correction, are left out of \code{emd_reduction}. Default 2, the
 #'   \code{filter_limit} of \code{cyCombine::evaluate_emd()}.
+#' @param donor \code{NULL} (default), or the name of a study-donor column in
+#'   \code{x}. When supplied, \code{donor_concordance} reports the median
+#'   absolute difference of study-sample marker medians across between-batch
+#'   pairs of repeated study donors.
 #'
 #' @return A \code{bn_evaluation}, a list of tibbles.
 #'   \describe{
@@ -222,7 +226,8 @@ bn_evaluate <- function(
   holdout = NULL,
   columns = NULL,
   seed = 473,
-  emd_limit = 2
+  emd_limit = 2,
+  donor = NULL
 ) {
   .bn_stop_missing(c(x = missing(x), result = missing(result)))
   from_result <- inherits(result, "bn_result")
@@ -353,6 +358,31 @@ bn_evaluate <- function(
   out["study"] <- list(.bn_study_diagnostics(arms, x, cols, markers, study))
   out["study_coverage"] <- list(
     if (from_result && any(study)) .bn_coverage(result, cells = study) else NULL
+  )
+  out["donor_concordance"] <- list(
+    if (!is.null(donor) && any(study)) {
+      .bn_donor_concordance(arms, x, cols, markers, study, donor)
+    } else {
+      NULL
+    }
+  )
+  out["ood"] <- list(
+    if (
+      from_result &&
+        inherits(result$model, "bn_node_quantile_model") &&
+        any(study)
+    ) {
+      .bn_study_ood(result$model, x, cols, study)
+    } else {
+      NULL
+    }
+  )
+  out["tail_extrapolation"] <- list(
+    if (from_result && !is.null(result$tail_extrapolation)) {
+      result$tail_extrapolation
+    } else {
+      NULL
+    }
   )
   if (!is.null(holdout)) {
     refit <- .bn_holdout(x, result$model, holdout, cols, markers)
@@ -899,4 +929,118 @@ print.bn_evaluation <- function(x, ...) {
       dimnames = list(NULL, cols)
     ))
   )
+}
+
+# Repeat-donor study concordance: median absolute difference across between-batch pairs of the same study donor.
+.bn_donor_concordance <- function(arms, x, cols, markers, study, donor) {
+  if (!is.character(donor) || length(donor) != 1 || !(donor %in% names(x))) {
+    stop("'donor' must be the name of a column in 'x'.", call. = FALSE)
+  }
+  idx <- which(study & !is.na(x[[donor]]))
+  if (length(idx) == 0) {
+    return(NULL)
+  }
+  samp <- as.character(x[[cols$sample]][idx])
+  batch <- as.character(x[[cols$batch]][idx])
+  don <- as.character(x[[donor]][idx])
+  meta <- unique(data.frame(
+    sample = samp,
+    batch = batch,
+    donor = don,
+    stringsAsFactors = FALSE
+  ))
+  n_b <- tapply(meta$batch, meta$donor, function(b) length(unique(b)))
+  rep_donors <- names(n_b)[n_b >= 2]
+  if (length(rep_donors) == 0) {
+    return(NULL)
+  }
+  rows_out <- list()
+  for (nm in names(arms)) {
+    mat <- .bn_marker_matrix(arms[[nm]], markers)[idx, , drop = FALSE]
+    by_s <- split(seq_along(idx), samp)
+    meds <- vapply(
+      by_s,
+      function(ii) {
+        apply(mat[ii, , drop = FALSE], 2, stats::median, na.rm = TRUE)
+      },
+      numeric(length(markers))
+    )
+    meds <- if (length(markers) == 1) {
+      matrix(meds, nrow = 1, dimnames = list(markers, names(by_s)))
+    } else {
+      meds
+    }
+    for (mk in markers) {
+      diffs <- numeric(0)
+      for (d_id in rep_donors) {
+        dm <- meta[meta$donor == d_id, , drop = FALSE]
+        ub <- unique(dm$batch)
+        vals <- vapply(
+          ub,
+          function(b) mean(meds[mk, dm$sample[dm$batch == b]], na.rm = TRUE),
+          numeric(1)
+        )
+        if (length(vals) >= 2 && all(is.finite(vals))) {
+          cb <- utils::combn(vals, 2)
+          diffs <- c(diffs, abs(cb[1, ] - cb[2, ]))
+        }
+      }
+      rows_out[[length(rows_out) + 1L]] <- tibble::tibble(
+        arm = nm,
+        marker = mk,
+        n_donors = length(rep_donors),
+        n_pairs = length(diffs),
+        median_abs_diff = if (length(diffs) > 0) {
+          stats::median(diffs)
+        } else {
+          NA_real_
+        }
+      )
+    }
+  }
+  dplyr::bind_rows(rows_out)
+}
+
+# Standardized Euclidean distance of study cells to their nearest pass-2 SOM node (per batch quantiles).
+.bn_study_ood <- function(model, x, cols, study, chunk = 50000L) {
+  idx <- which(study)
+  if (length(idx) == 0) {
+    return(NULL)
+  }
+  map <- model$pass2$map
+  cm <- colnames(map$nodes)
+  if (is.null(cm) || !all(cm %in% names(x))) {
+    return(NULL)
+  }
+  mat <- .bn_marker_matrix(x, cm)[idx, , drop = FALSE]
+  batch <- as.character(x[[cols$batch]][idx])
+  node_sq <- rowSums(map$nodes^2)
+  dists <- numeric(length(idx))
+  for (start in seq(1L, length(idx), by = chunk)) {
+    ii <- start:min(start + chunk - 1L, length(idx))
+    z <- sweep(
+      sweep(mat[ii, , drop = FALSE], 2, map$centre, "-"),
+      2,
+      map$scale,
+      "/"
+    )
+    d2 <- outer(rowSums(z^2), node_sq, "+") - 2 * tcrossprod(z, map$nodes)
+    d2[d2 < 0] <- 0
+    dists[ii] <- sqrt(apply(d2, 1, min))
+  }
+  batches <- sort(unique(batch), method = "radix")
+  dplyr::bind_rows(lapply(batches, function(b) {
+    db <- dists[batch == b]
+    tibble::tibble(
+      batch = b,
+      n_cells = length(db),
+      median_dist = stats::median(db, na.rm = TRUE),
+      p95_dist = unname(stats::quantile(
+        db,
+        probs = 0.95,
+        names = FALSE,
+        na.rm = TRUE
+      ))
+    )
+  }))
 }

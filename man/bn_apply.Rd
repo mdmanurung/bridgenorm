@@ -10,7 +10,7 @@ bn_apply(
   covariates = NULL,
   donor = NULL,
   unsupported = "abstain",
-  align = c("auto", "full", "lambda", "none"),
+  align = c("none", "auto", "full", "lambda"),
   lambda = NULL,
   min_batches = 3,
   max_se = 0.25,

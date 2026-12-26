@@ -412,19 +412,45 @@ autoplot.bn_result <- function(
     } else {
       NULL
     }
-    p <- ggplot2::ggplot(
-      res,
-      ggplot2::aes(.data$batch, .data$gamma_used, colour = .data$marker)
-    ) +
-      ggplot2::geom_hline(yintercept = 0, linetype = "dashed") +
-      ggplot2::geom_point(size = 2, na.rm = TRUE) +
-      ggplot2::labs(
-        x = "Batch",
-        y = "Residual shift (gamma_used)",
-        colour = "Marker",
-        title = "Study-alignment residual shifts",
-        subtitle = sub_txt
-      )
+    if (length(unique(res$marker)) > 12L) {
+      lim <- max(abs(res$gamma_used), na.rm = TRUE)
+      if (!is.finite(lim) || lim == 0) {
+        lim <- 1
+      }
+      p <- ggplot2::ggplot(
+        res,
+        ggplot2::aes(.data$batch, .data$marker, fill = .data$gamma_used)
+      ) +
+        ggplot2::geom_tile() +
+        ggplot2::scale_fill_gradient2(
+          low = "#2166AC",
+          mid = "#F7F7F7",
+          high = "#B2182B",
+          midpoint = 0,
+          limits = c(-lim, lim)
+        ) +
+        ggplot2::labs(
+          x = "Batch",
+          y = "Marker",
+          fill = "gamma_used",
+          title = "Study-alignment residual shifts",
+          subtitle = sub_txt
+        )
+    } else {
+      p <- ggplot2::ggplot(
+        res,
+        ggplot2::aes(.data$batch, .data$gamma_used, colour = .data$marker)
+      ) +
+        ggplot2::geom_hline(yintercept = 0, linetype = "dashed") +
+        ggplot2::geom_point(size = 2, na.rm = TRUE) +
+        ggplot2::labs(
+          x = "Batch",
+          y = "Residual shift (gamma_used)",
+          colour = "Marker",
+          title = "Study-alignment residual shifts",
+          subtitle = sub_txt
+        )
+    }
     if (length(unique(res$population)) > 1) {
       p <- p + ggplot2::facet_wrap(ggplot2::vars(.data$population))
     }

@@ -177,6 +177,7 @@ test_that("bn_apply keeps the class, the columns, the order and the other values
       "nodes",
       "excluded",
       "aliquot_source",
+      "tail_extrapolation",
       "lambda",
       "residual",
       "transfer"

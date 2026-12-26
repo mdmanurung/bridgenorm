@@ -516,7 +516,7 @@ bn_apply <- function(
   covariates = NULL,
   donor = NULL,
   unsupported = "abstain",
-  align = c("auto", "full", "lambda", "none"),
+  align = c("none", "auto", "full", "lambda"),
   lambda = NULL,
   min_batches = 3,
   max_se = 0.25,
@@ -865,6 +865,8 @@ bn_check <- function(
     anchor,
     control$min_cells
   )
+  bridges$quantile_eligible <- bridges$bridged_after_min_cells |
+    bridges$batch == anchor
   structure(
     list(
       bridges = bridges,

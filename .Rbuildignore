@@ -19,3 +19,6 @@
 ^\.mycelium-extra$
 ^REVIEW-2\.0\.0\.md$
 ^\.lucid-lab$
+^HANDOFF\.md$
+^RELEASE-PLAN\.md$
+^CONTRIBUTING\.md$

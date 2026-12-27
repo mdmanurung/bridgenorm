@@ -196,7 +196,8 @@
         !is.null(donor),
         min_batches,
         max_se,
-        min_d_ratio
+        min_d_ratio,
+        cluster_markers = colnames(model$pass1$map$nodes)
       )
       out <- .bn_transfer_apply(
         res$x,
@@ -221,6 +222,7 @@
       (align == "auto" && is.null(lambda) && (has_cov || has_rep_donor))
 
     if (run_resid) {
+      .bn_warn_batch_collinearity(st$meta, length(covariates))
       resid_table <- .bn_transfer_residual_table(
         out,
         st,
@@ -501,7 +503,8 @@
   use_donor,
   min_batches,
   max_se,
-  min_d_ratio
+  min_d_ratio,
+  cluster_markers = character(0)
 ) {
   if (length(pops) == 0 || length(markers) == 0) {
     return(.bn_transfer_grid(character(), character()))
@@ -515,6 +518,22 @@
   act <- result$actions
   out <- list()
   for (m in markers) {
+    if (m %in% cluster_markers) {
+      for (p in pops) {
+        out[[length(out) + 1]] <- tibble::tibble(
+          population = p,
+          marker = m,
+          lambda_hat = NA_real_,
+          se = NA_real_,
+          lambda_used = 1,
+          n_batches = NA_integer_,
+          n_rows = NA_integer_,
+          resid_sd_d = NA_real_,
+          reason = "cluster marker (lambda locked to 1 to avoid SOM attenuation)"
+        )
+      }
+      next
+    }
     r <- x[[m]][rows]
     cc <- result$x[[m]][rows]
     d <- r - cc
@@ -669,10 +688,20 @@
     blank$reason <- sprintf("standard error above max_se (%g)", max_se)
     return(blank)
   }
-  clamped <- min(max(est, 0), 2)
+  # Positive-part EB shrinkage toward 1: smoothly damps noisy lambda_hat while preserving strong signals.
+  delta <- est - 1
+  w_lam <- if (delta == 0) {
+    0
+  } else {
+    max(0, 1 - (se^2) / (delta^2))
+  }
+  est_eb <- 1 + w_lam * delta
+  clamped <- min(max(est_eb, 0), 2)
   blank$lambda_used <- clamped
-  if (clamped != est) {
-    blank$reason <- "lambda_hat clamped to [0, 2]"
+  if (clamped != est_eb) {
+    blank$reason <- "lambda_used clamped to [0, 2]"
+  } else if (w_lam == 0 && est != 1) {
+    blank$reason <- "EB shrinkage toward 1 (|lambda_hat - 1| <= se)"
   }
   blank
 }
@@ -863,8 +892,10 @@
     return(make_zero("non-finite standard error in residual batch fit"))
   }
 
-  tau2 <- max(0, mean(g_hat^2) - mean(se2))
-  w <- if (tau2 > 0) tau2 / (tau2 + se2) else rep(0, length(batches))
+  nb <- length(batches)
+  # Correct sum-to-zero (B - 1)/B downward bias on tau2 when B is small.
+  tau2 <- max(0, (mean(g_hat^2) - mean(se2)) * nb / max(1, nb - 1))
+  w <- if (tau2 > 0) tau2 / (tau2 + se2) else rep(0, nb)
   g_eb <- w * g_hat
   # Recenter shrunk shifts to the anchor batch (or mean 0 if absent) so they introduce no global offset.
   if (any(g_eb != 0)) {
@@ -885,4 +916,55 @@
     gamma_used = unname(g_eb),
     reason = NA_character_
   )
+}
+
+# Warn when batch is strongly (partially) confounded with supplied covariates (max R^2 > 0.7).
+.bn_warn_batch_collinearity <- function(meta, n_cov, threshold = 0.7) {
+  if (n_cov < 1 || nrow(meta) < 4) {
+    return(invisible(NULL))
+  }
+  cv <- paste0("cv", seq_len(n_cov))
+  df <- meta[stats::complete.cases(meta[c("batch", cv)]), , drop = FALSE]
+  batches <- unique(df$batch)
+  if (length(batches) < 2 || nrow(df) < 4) {
+    return(invisible(NULL))
+  }
+  terms <- cv[vapply(cv, \(t) length(unique(df[[t]])) > 1, logical(1))]
+  if (length(terms) == 0) {
+    return(invisible(NULL))
+  }
+  for (t in terms) {
+    if (is.character(df[[t]])) {
+      df[[t]] <- factor(df[[t]])
+    }
+  }
+  rhs <- paste(terms, collapse = " + ")
+  r2s <- vapply(
+    batches,
+    \(b) {
+      y <- as.numeric(df$batch == b)
+      if (stats::var(y) == 0) {
+        return(0)
+      }
+      fit <- suppressWarnings(stats::lm(
+        stats::as.formula(paste("y ~", rhs)),
+        data = cbind(df, y = y)
+      ))
+      r2 <- suppressWarnings(summary(fit)$r.squared)
+      if (is.finite(r2)) r2 else 0
+    },
+    numeric(1)
+  )
+  max_r2 <- max(r2s, 0)
+  if (max_r2 > threshold && max_r2 < 0.999999) {
+    warning(
+      sprintf(
+        "Batch is partially confounded with supplied covariates (max batch R^2 = %.2f > %.2f). Residual gamma shifts may absorb biological signal; inspect res$residual and consider align = \"none\" or \"lambda\".",
+        max_r2,
+        threshold
+      ),
+      call. = FALSE
+    )
+  }
+  invisible(max_r2)
 }

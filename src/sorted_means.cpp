@@ -73,7 +73,11 @@ Rcpp::NumericMatrix bn_sorted_means(const Rcpp::NumericMatrix& x, const Rcpp::Li
       const double* col = &x[0] + static_cast<R_xlen_t>(j) * n_row;
       v.clear();
       for (R_xlen_t k = 0; k < rows.size(); ++k) {
-        const double a = col[rows[k] - 1];
+        const int idx = rows[k];
+        if (idx == NA_INTEGER || idx < 1 || idx > n_row) {
+          Rcpp::stop("bn_sorted_means(): row index out of bounds or NA.");
+        }
+        const double a = col[idx - 1];
         if (!std::isnan(a)) v.push_back(a);
       }
       const R_xlen_t n = v.size();

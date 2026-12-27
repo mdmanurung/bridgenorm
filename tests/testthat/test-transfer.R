@@ -16,7 +16,8 @@ test_that("lambda_true = 1 gives lambda near 1 and low study RMSE", {
   res <- suppressMessages(bn_apply(
     run$model,
     run$sim$cells,
-    covariates = "condition"
+    covariates = "condition",
+    align = "auto"
   ))
   m <- res$lambda[res$lambda$marker == "M", ]
   expect_equal(m$lambda_hat, 1, tolerance = 0.1)
@@ -36,11 +37,17 @@ test_that("lambda_true = 0.5 is recovered and beats bridge-only on study cells w
   res <- suppressMessages(bn_apply(
     run$model,
     run$sim$cells,
-    covariates = "condition"
+    covariates = "condition",
+    align = "auto"
   ))
   m <- res$lambda[res$lambda$marker == "M", ]
   expect_lt(abs(m$lambda_hat - 0.5), 0.15)
-  expect_equal(m$lambda_used, m$lambda_hat)
+  want_w <- max(0, 1 - (m$se^2) / ((m$lambda_hat - 1)^2))
+  expect_equal(
+    m$lambda_used,
+    1 + want_w * (m$lambda_hat - 1),
+    tolerance = 1e-12
+  )
   expect_lt(study_rmse(res$x$M, run), study_rmse(bridge_only$x$M, run))
   # Bridge cells keep their exact frozen bridge correction.
   bridge <- !is.na(run$sim$cells$reference_id)
@@ -59,7 +66,8 @@ test_that("a condition aliased with batch falls back to lambda = 1 and gamma = 0
   res <- suppressMessages(bn_apply(
     run$model,
     run$sim$cells,
-    covariates = "condition"
+    covariates = "condition",
+    align = "auto"
   ))
   m <- res$lambda[res$lambda$marker == "M", ]
   expect_equal(m$lambda_used, 1)
@@ -75,10 +83,15 @@ test_that("fewer than min_batches batches falls back to lambda = 1 and gamma = 0
     run$model,
     run$sim$cells,
     covariates = "condition",
-    min_batches = 7
+    min_batches = 7,
+    align = "auto"
   ))
   expect_true(all(res$lambda$lambda_used == 1))
-  expect_match(res$lambda$reason, "min_batches", fixed = TRUE)
+  expect_match(
+    res$lambda$reason[res$lambda$marker == "M"],
+    "min_batches",
+    fixed = TRUE
+  )
   expect_true(all(res$residual$gamma_used == 0))
   expect_match(res$residual$reason, "min_batches", fixed = TRUE)
 })
@@ -89,7 +102,8 @@ test_that("repeated donors use donor fixed effects and recover lambda", {
     run$model,
     run$sim$cells,
     covariates = "condition",
-    donor = "donor"
+    donor = "donor",
+    align = "auto"
   ))
   m <- res$lambda[res$lambda$marker == "M", ]
   expect_lt(abs(m$lambda_hat - 0.5), 0.15)
@@ -118,7 +132,7 @@ test_that("bad transfer arguments stop clearly", {
 
 test_that("covariates = NULL and donor only run and return a lambda", {
   run <- transfer_run(lambda_true = 0.5)
-  res <- suppressMessages(bn_apply(run$model, run$sim$cells))
+  res <- suppressMessages(bn_apply(run$model, run$sim$cells, align = "auto"))
   m <- res$lambda[res$lambda$marker == "M", ]
   expect_true(is.finite(m$lambda_hat))
   expect_true(m$se < 0.25)
@@ -126,7 +140,8 @@ test_that("covariates = NULL and donor only run and return a lambda", {
   res_d <- suppressMessages(bn_apply(
     run_d$model,
     run_d$sim$cells,
-    donor = "donor"
+    donor = "donor",
+    align = "auto"
   ))
   expect_true(is.finite(res_d$lambda$lambda_hat[res_d$lambda$marker == "M"]))
 })
@@ -136,11 +151,12 @@ test_that("a marker with no study drift falls back even when its se is small", {
   res <- suppressMessages(bn_apply(
     run$model,
     run$sim$cells,
-    covariates = "condition"
+    covariates = "condition",
+    align = "auto"
   ))
   lin <- res$lambda[res$lambda$marker == "Lin", ]
   expect_equal(lin$lambda_used, 1)
-  expect_match(lin$reason, "nearly constant", fixed = TRUE)
+  expect_match(lin$reason, "cluster marker", fixed = TRUE)
 })
 
 test_that("a fit with no residual degrees of freedom gets its own reason", {
@@ -184,11 +200,17 @@ test_that("bn_apply() study alignment works when x omits the reference column (s
   res <- suppressMessages(bn_apply(
     run$model,
     study_only,
-    covariates = "condition"
+    covariates = "condition",
+    align = "auto"
   ))
   m <- res$lambda[res$lambda$marker == "M", ]
   expect_lt(abs(m$lambda_hat - 0.5), 0.15)
-  expect_equal(m$lambda_used, m$lambda_hat)
+  want_w <- max(0, 1 - (m$se^2) / ((m$lambda_hat - 1)^2))
+  expect_equal(
+    m$lambda_used,
+    1 + want_w * (m$lambda_hat - 1),
+    tolerance = 1e-12
+  )
 })
 
 test_that("EB residual alignment removes batch-specific study residuals and keeps bridges fixed", {
@@ -209,7 +231,8 @@ test_that("EB residual alignment removes batch-specific study residuals and keep
   res_eb <- suppressMessages(bn_apply(
     model_noisy,
     cells_noisy,
-    covariates = "condition"
+    covariates = "condition",
+    align = "auto"
   ))
 
   rmse_none <- sqrt(mean((bridge_only$x$M[study] - run$sim$truth[study])^2))
@@ -241,7 +264,8 @@ test_that("bn_apply() deduplicates donor when also listed in covariates", {
     run$model,
     run$sim$cells,
     covariates = c("condition", "donor"),
-    donor = "donor"
+    donor = "donor",
+    align = "auto"
   ))
   expect_equal(res$transfer$covariates, "condition")
   expect_equal(res$transfer$donor, "donor")

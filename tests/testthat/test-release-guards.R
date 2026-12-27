@@ -25,13 +25,13 @@ test_that("a carriage return in an id stops", {
   expect_error(guard_fit(d), "carriage return")
 })
 
-test_that("unequal bridge donor shares between a batch and the anchor warn", {
+test_that("unequal bridge donor shares between a batch and the anchor are equal-weighted without warning", {
   d <- guard_sim(
     ref_ids = c("D1", "D2"),
     n_ref = c(50, 550),
     donor_off = c(0, 0.5)
   )
-  expect_warning(guard_fit(d), "cell shares differ.*b2")
+  expect_no_warning(guard_fit(d))
   d <- guard_sim(ref_ids = c("D1", "D2"), donor_off = c(0, 0.5))
   expect_no_warning(guard_fit(d))
 })

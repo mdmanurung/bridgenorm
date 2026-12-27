@@ -1,3 +1,18 @@
+# bridgenorm 2.1.0
+
+## Statistical & default updates
+
+* **Default `align` changed to `"none"`** (`align = c("none", "auto", "full", "lambda")`): S2.2/S2.3 validation (`tools/sim-null-fpr.R`, 30 seeds) showed `align = "auto"` had balanced pure-null FPR `0.067` (vs `0.033` for `"none"`) and LOBO 95% coverage `0.867` at `lambda_true = 0.5, 1.5` (below the `0.90` gate). Pure frozen bridge correction is now the default; pass `align = "auto"`, `"lambda"`, or `"full"` to opt into study alignment.
+* **Shared-donor equal-weighted quantile maps:** `bn_fit()` and `bn_extend()` now build equal-weighted multi-donor quantile maps on each batch's shared donor intersection with the anchor (storing shared-donor anchor targets in `model$target_quantiles` for partial-overlap batches). Only batches sharing zero donors with the anchor fall back to pass-2 node shifts.
+* **Smooth EB `lambda` shrinkage, cluster-marker guard & small-B `gamma`:** `bn_apply()` now applies positive-part Empirical Bayes shrinkage toward `1` for `lambda`, locks `lambda_used = 1` on `cluster_markers` to avoid SOM attenuation, corrects the `(B - 1)/B` sum-to-zero downward bias on `gamma` `tau2`, and warns when `batch` is partially confounded with supplied `covariates` (max `R^2 > 0.70`).
+* **Per-marker `transform$cofactor`:** `transform = list(name = "asinh", cofactor = c(M1 = 150, M2 = 6000))` now accepts named positive numeric vectors per marker alongside scalar cofactors.
+
+## Performance, diagnostics & ecosystem adapters
+
+* Added C++ linear quantile interpolation (`src/quantile_interp.cpp`) matching `stats::approx(..., ties = mean)` with constant-shift tail extrapolation and exact tail-extrapolation tracking (`result$tail_extrapolation`).
+* Added optional `donor` repeat-donor concordance (`ev$donor_concordance`), study OOD distance quantiles (`ev$ood`), and `ev$tail_extrapolation` to `bn_evaluate()`; added `quantile_eligible` to `bn_check()$bridges`; upgraded `autoplot(..., type = "alignment")` to a heatmap for `> 12` markers; exposed `grid` and `align` in `bn_explore()`.
+* Added `Suggests`-gated `bn_apply_fcs()` (two-pass streaming FCS apply preserving `lambda`/`gamma` study alignment via `flowCore`) and `bn_apply_sce()` (`SingleCellExperiment` adapter).
+
 # bridgenorm 2.0.1
 
 ## Bug fixes

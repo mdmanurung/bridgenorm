@@ -460,26 +460,29 @@ u_pass_values <- function(f) {
   list(
     x1 = as.matrix(r1$x[c("Lin", "M")]),
     nodes = r2$nodes,
-    batch = d$batch[ref]
+    batch = d$batch[ref],
+    donor = d$reference_id[ref]
   )
 }
 
-test_that("with shrink_k = 0 every table is stats::quantile of the pass-1 cells of its batch and node", {
+test_that("with shrink_k = 0 every table is equal-weighted quantile of the pass-1 cells of its batch and node", {
   f <- u_fit_sim(shrink_k = 0)
   v <- u_pass_values(f)
   key <- paste(v$batch, v$nodes, sep = "\r")
   probs <- seq(0.025, 0.975, length.out = 21)
   expect_equal(sort(names(f$model$quantiles)), sort(unique(key)))
   for (g in names(f$model$quantiles)) {
+    i <- key == g
     expect_equal(
       f$model$quantiles[[g]],
-      u_quantile_table(v$x1[key == g, , drop = FALSE], probs),
+      bridgenorm:::.bn_q_table(v$x1[i, , drop = FALSE], probs, v$donor[i]),
       info = g
     )
   }
+  ib1 <- v$batch == "b1"
   expect_equal(
     f$model$target_curve,
-    u_quantile_table(v$x1[v$batch == "b1", ], probs)
+    bridgenorm:::.bn_q_table(v$x1[ib1, , drop = FALSE], probs, v$donor[ib1])
   )
 })
 
@@ -488,9 +491,13 @@ test_that("a fitted table is its raw table shrunk toward the anchor, and the anc
   v <- u_pass_values(f)
   key <- paste(v$batch, v$nodes, sep = "\r")
   probs <- seq(0.025, 0.975, length.out = 21)
-  raw <- function(g) u_quantile_table(v$x1[key == g, , drop = FALSE], probs)
+  raw <- function(g) {
+    i <- key == g
+    bridgenorm:::.bn_q_table(v$x1[i, , drop = FALSE], probs, v$donor[i])
+  }
   batch_raw <- function(b) {
-    u_quantile_table(v$x1[v$batch == b, , drop = FALSE], probs)
+    i <- v$batch == b
+    bridgenorm:::.bn_q_table(v$x1[i, , drop = FALSE], probs, v$donor[i])
   }
   k <- c(Lin = 1000, M = 1000)
   expect_equal(f$model$quantiles[["b1\rSOM1"]], raw("b1\rSOM1"))
@@ -616,13 +623,21 @@ test_that("bn_extend's table for a late batch is its raw table shrunk toward the
   for (node in c("SOM1", "SOM2")) {
     rows <- b3 & r2$nodes == node
     want <- .bn_shrink_table(
-      u_quantile_table(x1[rows, , drop = FALSE], probs),
+      bridgenorm:::.bn_q_table(
+        x1[rows, , drop = FALSE],
+        probs,
+        d$reference_id[ref][rows]
+      ),
       sum(rows),
       k,
       e$model$quantiles[[paste("b1", node, sep = "\r")]],
       "value",
       e$model$target_curve,
-      u_quantile_table(x1[b3, , drop = FALSE], probs)
+      bridgenorm:::.bn_q_table(
+        x1[b3, , drop = FALSE],
+        probs,
+        d$reference_id[ref][b3]
+      )
     )
     expect_equal(
       ext$quantiles[[paste("b3", node, sep = "\r")]],
@@ -657,6 +672,10 @@ test_that("bn_extend with shrink_k = 0 stores the raw table of the late batch", 
   rows <- d$batch[ref] == "b3" & r2$nodes == "SOM1"
   expect_equal(
     ext$quantiles[["b3\rSOM1"]],
-    u_quantile_table(x1[rows, , drop = FALSE], e$model$settings$quantile_probs)
+    bridgenorm:::.bn_q_table(
+      x1[rows, , drop = FALSE],
+      e$model$settings$quantile_probs,
+      d$reference_id[ref][rows]
+    )
   )
 })

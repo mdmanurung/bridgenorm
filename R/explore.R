@@ -146,7 +146,7 @@ bn_explore <- function(
     stop("'control' must come from bn_control().", call. = FALSE)
   }
   shiny::shinyApp(
-    ui = .bn_explore_ui(control, cells_per_sample, seed),
+    ui = .bn_explore_ui(control, cells_per_sample, seed, grid = grid),
     server = .bn_explore_server(
       x = x,
       markers = markers,
@@ -163,13 +163,33 @@ bn_explore <- function(
   )
 }
 
-.bn_explore_ui <- function(control, cells_per_sample, seed) {
+.bn_explore_ui <- function(control, cells_per_sample, seed, grid = c(4L, 4L)) {
   n_probs <- length(control$quantile_probs)
   bslib::page_sidebar(
     title = "bridgenorm: explore settings",
     theme = bslib::bs_theme(version = 5),
     sidebar = bslib::sidebar(
       width = 320,
+      shiny::numericInput(
+        "grid_x",
+        "SOM grid rows",
+        grid[1],
+        min = 1,
+        max = 20
+      ),
+      shiny::numericInput(
+        "grid_y",
+        "SOM grid cols",
+        grid[2],
+        min = 1,
+        max = 20
+      ),
+      shiny::selectInput(
+        "align",
+        "Study alignment (align)",
+        c("none", "auto", "lambda", "full"),
+        "none"
+      ),
       shiny::numericInput("min_cells", "min_cells", control$min_cells, min = 1),
       shiny::textInput(
         "shrink_k",
@@ -302,6 +322,19 @@ bn_explore <- function(
               control = ctl
             )
             fit_warnings <- character(0)
+            cur_grid <- c(
+              if (is.null(input$grid_x) || is.na(input$grid_x)) {
+                grid[1]
+              } else {
+                as.integer(input$grid_x)
+              },
+              if (is.null(input$grid_y) || is.na(input$grid_y)) {
+                grid[2]
+              } else {
+                as.integer(input$grid_y)
+              }
+            )
+            cur_align <- if (is.null(input$align)) "auto" else input$align
             model <- withCallingHandlers(
               bn_fit(
                 sub,
@@ -309,7 +342,7 @@ bn_explore <- function(
                 anchor = anchor,
                 transform = transform,
                 cluster_markers = cluster_markers,
-                grid = grid,
+                grid = cur_grid,
                 seed = seed,
                 columns = columns,
                 control = ctl
@@ -322,7 +355,8 @@ bn_explore <- function(
             res <- suppressMessages(bn_apply(
               model,
               sub,
-              covariates = covariates
+              covariates = covariates,
+              align = cur_align
             ))
             ev <- suppressMessages(bn_evaluate(
               sub,

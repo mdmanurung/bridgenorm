@@ -143,7 +143,7 @@ Five arguments have no default because they depend on your data:
 | `anchor` | the batch every other batch is mapped onto |
 | `transform` | the scale you used. It is recorded, never applied |
 | `cluster_markers` | the markers that define cell states on the SOM |
-| `grid` | the SOM size, for example `c(8, 8)` |
+| `grid` | the SOM size, start with `c(4, 4)` |
 | `seed` | any integer, for the SOM |
 
 All other settings live in `bn_control()` and have tested defaults. Leave them alone first. The toy data use `rlen = 20` only to train the SOM faster.

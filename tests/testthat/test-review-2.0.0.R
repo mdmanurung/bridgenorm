@@ -116,7 +116,12 @@ test_that("F6/M16: .bn_transfer_one pins min_cells, batch-level d_batch, and jac
   want_se <- sqrt((nb - 1) / nb * sum((loo - mean(loo))^2))
   expect_equal(got$lambda_hat, want_est, tolerance = 1e-12)
   expect_equal(got$se, want_se, tolerance = 1e-12)
-  expect_equal(got$lambda_used, want_est, tolerance = 1e-12)
+  want_w_lam <- max(0, 1 - (want_se^2) / ((want_est - 1)^2))
+  expect_equal(
+    got$lambda_used,
+    1 + want_w_lam * (want_est - 1),
+    tolerance = 1e-12
+  )
 
   # Verify .bn_transfer_min_cells = 10L drops n = 9 cells in .bn_transfer_group_means().
   st <- list(
@@ -243,7 +248,13 @@ test_that("F6/M16: .bn_transfer_residual_one pins node centering, weighted mean,
   g_anchor <- g_eb - g_eb[[1]]
   g_mean <- g_eb - mean(g_eb)
 
-  # With anchor = "b1" (N6).
+  # With anchor = "b1" (N6) and (B - 1)/B small-B tau2 correction.
+  nb_r <- length(batches)
+  tau2_c <- max(0, (mean(g_hat^2) - mean(se2)) * nb_r / max(1, nb_r - 1))
+  w_c <- if (tau2_c > 0) tau2_c / (tau2_c + se2) else rep(0, nb_r)
+  g_eb_c <- stats::setNames(w_c * g_hat, batches)
+  g_anchor_c <- g_eb_c - g_eb_c[["b1"]]
+  g_mean_c <- g_eb_c - mean(g_eb_c)
   got_a <- bridgenorm:::.bn_transfer_residual_one(
     sn,
     "all",
@@ -255,8 +266,8 @@ test_that("F6/M16: .bn_transfer_residual_one pins node centering, weighted mean,
   )
   expect_equal(got_a$gamma_hat, unname(g_hat), tolerance = 1e-12)
   expect_equal(got_a$se, unname(sqrt(se2)), tolerance = 1e-12)
-  expect_equal(got_a$weight, unname(w), tolerance = 1e-12)
-  expect_equal(got_a$gamma_used, unname(g_anchor), tolerance = 1e-12)
+  expect_equal(got_a$weight, unname(w_c), tolerance = 1e-12)
+  expect_equal(got_a$gamma_used, unname(g_anchor_c), tolerance = 1e-12)
   expect_equal(got_a$gamma_used[got_a$batch == "b1"], 0, tolerance = 1e-12)
 
   # Without anchor present (falls back to mean-zero centering, kills m14).
@@ -269,7 +280,7 @@ test_that("F6/M16: .bn_transfer_residual_one pins node centering, weighted mean,
     3L,
     anchor = "b9"
   )
-  expect_equal(got_m$gamma_used, unname(g_mean), tolerance = 1e-12)
+  expect_equal(got_m$gamma_used, unname(g_mean_c), tolerance = 1e-12)
   expect_equal(mean(got_m$gamma_used), 0, tolerance = 1e-12)
 })
 
@@ -439,7 +450,7 @@ test_that("H3: align = 'auto' protects confounded biology without covariates; 'f
     })
   )
   model <- transfer_model(cells)
-  res_auto <- suppressMessages(bn_apply(model, cells))
+  res_auto <- suppressMessages(bn_apply(model, cells, align = "auto"))
   res_full <- suppressMessages(bn_apply(model, cells, align = "full"))
   res_lam <- suppressMessages(bn_apply(model, cells, align = "lambda"))
   res_none <- suppressMessages(bn_apply(model, cells, align = "none"))
@@ -467,13 +478,15 @@ test_that("M4: frozen lambda supplied to bn_apply() applies to < min_batches lat
   res_early <- suppressMessages(bn_apply(
     model,
     sim$cells[early, ],
-    covariates = "condition"
+    covariates = "condition",
+    align = "auto"
   ))
   late_cells <- sim$cells[!early, ]
   res_late <- suppressMessages(bn_apply(
     model,
     late_cells,
-    lambda = res_early$lambda
+    lambda = res_early$lambda,
+    align = "auto"
   ))
   m_row <- res_late$lambda[res_late$lambda$marker == "M", ]
   expect_equal(
@@ -552,7 +565,12 @@ test_that("F5: NA donor warns and keeps non-repeated samples", {
   cells$donor[cells$sample_id %in% drop_ids] <- NA_character_
   model <- transfer_model(cells)
   expect_warning(
-    res <- suppressMessages(bn_apply(model, cells, donor = "donor")),
+    res <- suppressMessages(bn_apply(
+      model,
+      cells,
+      donor = "donor",
+      align = "auto"
+    )),
     "2 study sample\\(s\\) have missing 'donor'"
   )
   expect_true(all(is.finite(res$x$M)))
@@ -716,7 +734,8 @@ test_that("C6, C8, F9, F12, N1/N3, N8, N9, N11, N13 edge cases behave cleanly", 
     transfer_model(two_b),
     two_b,
     covariates = "condition",
-    min_batches = 2
+    min_batches = 2,
+    align = "auto"
   ))
   m_2b <- res_2b$lambda[res_2b$lambda$marker == "M", ]
   expect_true(is.na(m_2b$se))

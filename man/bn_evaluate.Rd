@@ -12,7 +12,8 @@ bn_evaluate(
   holdout = NULL,
   columns = NULL,
   seed = 473,
-  emd_limit = 2
+  emd_limit = 2,
+  donor = NULL
 )
 }
 \arguments{
@@ -43,6 +44,11 @@ and \code{columns} is ignored.}
 \item{emd_limit}{Batch pairs with an EMD below this limit, both before and after
 the correction, are left out of \code{emd_reduction}. Default 2, the
 \code{filter_limit} of \code{cyCombine::evaluate_emd()}.}
+
+\item{donor}{\code{NULL} (default), or the name of a study-donor column in
+\code{x}. When supplied, \code{donor_concordance} reports the median
+absolute difference of study-sample marker medians across between-batch
+pairs of repeated study donors.}
 }
 \value{
 A \code{bn_evaluation}, a list of tibbles.

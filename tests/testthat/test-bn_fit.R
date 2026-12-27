@@ -243,10 +243,13 @@ expect_shrunk_tables <- function(s, raw, shrunk, k) {
   x1 <- integ(raw$pass1, ref)$x
   nodes <- integ(raw$pass2, x1)$nodes
   batch <- s$samples$batch[match(x1$sample_id, s$samples$sample_id)]
+  donor <- s$samples$reference_id[match(x1$sample_id, s$samples$sample_id)]
   q_of <- function(i) {
-    sapply(c("Lin", "M"), function(m) {
-      stats::quantile(x1[[m]][i], probs, names = FALSE, type = 7)
-    })
+    bridgenorm:::.bn_q_table(
+      as.matrix(x1[i, c("Lin", "M"), drop = FALSE]),
+      probs,
+      donor[i]
+    )
   }
   glob_off <- q_of(batch == "b2") - q_of(batch == "b1")
   for (node in unique(nodes)) {
@@ -310,11 +313,17 @@ test_that("shrink_k = 0 leaves every quantile table as fitted", {
     unsupported = "abstain"
   )$nodes
   batch <- s$samples$batch[match(x1$sample_id, s$samples$sample_id)]
+  donor <- s$samples$reference_id[match(x1$sample_id, s$samples$sample_id)]
   g <- names(model$quantiles)[[1]]
   i <- paste(batch, nodes, sep = "\r") == g
+  want_q <- bridgenorm:::.bn_q_table(
+    as.matrix(x1[i, c("Lin", "M"), drop = FALSE]),
+    probs,
+    donor[i]
+  )
   expect_equal(
     unname(model$quantiles[[g]][, "M"]),
-    stats::quantile(x1$M[i], probs, names = FALSE, type = 7),
+    unname(want_q[, "M"]),
     tolerance = 1e-12
   )
 })
@@ -340,10 +349,11 @@ test_that("only batches with exactly the anchor's reference donors get quantile 
   s$samples <- rbind(s$samples, do.call(rbind, lapply(extra, `[[`, "samples")))
   expect_warning(
     model <- fit_quantile_sim(s, unbridged = "abstain", shrink_k = 300),
-    "No quantile maps for batch\\(es\\) b3, b4"
+    "No quantile maps for batch\\(es\\) b3"
   )
-  expect_false(any(grepl("^b[34]\r", names(model$quantiles))))
+  expect_false(any(grepl("^b3\r", names(model$quantiles))))
   expect_true(any(grepl("^b2\r", names(model$quantiles))))
+  expect_true(any(grepl("^b4\r", names(model$quantiles))))
   res <- bn_apply(
     model,
     build_cells(s$x, s$samples, rep("T", nrow(s$x))),
@@ -352,18 +362,10 @@ test_that("only batches with exactly the anchor's reference donors get quantile 
   # Unbridged b3 stays raw, as the README says.
   s3 <- s$x$sample_id == "S_b3"
   expect_equal(res$x$M[s3], s$x$M[s3], tolerance = 1e-12)
-  # Partly bridged b4 takes pass 1 then the pass-2 node shift, with no quantile map.
-  r1 <- integrate_sim(model$pass1, s)
-  r2 <- apply_cells(
-    model$pass2,
-    r1$x,
-    s$samples,
-    rep("T", nrow(s$x)),
-    transform = list(name = "asinh", cofactor = 5),
-    unsupported = "abstain"
-  )
-  s4 <- s$x$sample_id == "S_b4"
-  expect_equal(res$x$M[s4], r2$x$M[s4], tolerance = 1e-12)
+  # Partly bridged b4 gets shared-donor quantile maps on D1.
+  expect_true(any(
+    res$actions$batch == "b4" & res$actions$reason_code == "node_quantile"
+  ))
 })
 
 test_that("shrink_k = \"eb\" estimates one pseudo-count per marker, floored at 300", {
@@ -383,10 +385,14 @@ test_that("shrink_k = \"eb\" estimates one pseudo-count per marker, floored at 3
   x1 <- integ(raw$pass1, ref)$x
   nodes <- integ(raw$pass2, x1)$nodes
   batch <- s$samples$batch[match(x1$sample_id, s$samples$sample_id)]
+  donor <- s$samples$reference_id[match(x1$sample_id, s$samples$sample_id)]
   med <- function(i) {
-    sapply(c("Lin", "M"), function(m) {
-      stats::quantile(x1[[m]][i], 0.5, names = FALSE, type = 7)
-    })
+    as.numeric(bridgenorm:::.bn_q_table(
+      as.matrix(x1[i, c("Lin", "M"), drop = FALSE]),
+      0.5,
+      donor[i]
+    )) |>
+      stats::setNames(c("Lin", "M"))
   }
   vr <- function(i) sapply(c("Lin", "M"), function(m) stats::var(x1[[m]][i]))
   glob <- med(batch == "b2") - med(batch == "b1")

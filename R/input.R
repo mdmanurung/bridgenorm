@@ -77,28 +77,49 @@
   out <- list(name = transform[["name"]])
   if (transform[["name"]] == "asinh") {
     cf <- transform[["cofactor"]]
-    if (!is.numeric(cf) || length(cf) != 1 || is.na(cf) || cf <= 0) {
+    ok_scalar <- is.numeric(cf) && length(cf) == 1 && !is.na(cf) && cf > 0
+    ok_named <- is.numeric(cf) &&
+      length(cf) >= 1 &&
+      !is.null(names(cf)) &&
+      all(nzchar(names(cf))) &&
+      !anyDuplicated(names(cf)) &&
+      all(is.finite(cf) & cf > 0)
+    if (!ok_scalar && !ok_named) {
       stop(
-        "An asinh 'transform' needs a positive 'cofactor'; it has no default.",
+        "An asinh 'transform' needs a positive 'cofactor' (scalar or named numeric vector per marker); it has no default.",
         call. = FALSE
       )
     }
-    out$cofactor <- as.double(cf)
+    out$cofactor <- if (ok_named) {
+      stats::setNames(as.double(cf), names(cf))
+    } else {
+      as.double(cf)
+    }
   } else if (!is.null(transform[["cofactor"]])) {
-    out$cofactor <- as.double(transform[["cofactor"]])
+    cf <- transform[["cofactor"]]
+    out$cofactor <- if (!is.null(names(cf))) {
+      stats::setNames(as.double(cf), names(cf))
+    } else {
+      as.double(cf)
+    }
   }
   out
 }
 
 # Short text for a transform, used in messages.
 .bn_transform_label <- function(transform) {
-  if (is.null(transform[["cofactor"]])) {
+  cf <- transform[["cofactor"]]
+  if (is.null(cf)) {
     transform[["name"]]
+  } else if (length(cf) == 1) {
+    sprintf("%s (cofactor %s)", transform[["name"]], format(cf))
   } else {
+    rng <- range(cf)
     sprintf(
-      "%s (cofactor %s)",
+      "%s (per-marker cofactors %s..%s)",
       transform[["name"]],
-      format(transform[["cofactor"]])
+      format(rng[1]),
+      format(rng[2])
     )
   }
 }

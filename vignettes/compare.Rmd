@@ -564,7 +564,7 @@ lb_cal8 <- c("calibrated_balanced_8", "calibrated_confounded_8")
 lb_cal24 <- "calibrated_balanced_24"
 ```
 
-Do the three experimental options of `bn_control()` hold up on data that nobody used to build them? We ran one test on a lockbox: `r length(unique(lb_scores$sim_seed))` fresh simulation seeds (`r min(lb_scores$sim_seed)` to `r max(lb_scores$sim_seed)`) that we had never used, five scenarios (the four of section 7.4 and the 24-population scenario) and SOM seed `r unique(lb_scores$som_seed)`. We read it once, after we had fixed the options and the accept rule. The data are in `lockbox_scores.csv` and `lockbox_w2_paired_counts.csv`; `tools/sim-lockbox-report.R` counted the pairs.
+Do the three 1.x experimental options of `bn_control()` (removed in 2.0.0) hold up on data that nobody used to build them? We ran one test on a lockbox: `r length(unique(lb_scores$sim_seed))` fresh simulation seeds (`r min(lb_scores$sim_seed)` to `r max(lb_scores$sim_seed)`) that we had never used, five scenarios (the four of section 7.4 and the 24-population scenario) and SOM seed `r unique(lb_scores$som_seed)`. We read it once, after we had fixed the options and the accept rule. The data are in `lockbox_scores.csv` and `lockbox_w2_paired_counts.csv`; `tools/sim-lockbox-report.R` counted the pairs.
 
 **The accept rule.** An option ships only if its held-out EMD is lower than that of bridgenorm defaults in every seed of both calibrated 8-population scenarios, and its RMSE to truth is not higher in any seed of any scenario. Figure 7.12 shows the two scores of the arms in the calibrated scenarios, one line per seed.
 

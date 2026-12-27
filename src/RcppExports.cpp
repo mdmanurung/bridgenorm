@@ -10,6 +10,18 @@ Rcpp::Rostream<true>&  Rcpp::Rcout = Rcpp::Rcpp_cout_get();
 Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
 #endif
 
+// bn_quantile_interp
+Rcpp::List bn_quantile_interp(const Rcpp::NumericVector& v, const Rcpp::NumericVector& qb, const Rcpp::NumericVector& qa);
+RcppExport SEXP _bridgenorm_bn_quantile_interp(SEXP vSEXP, SEXP qbSEXP, SEXP qaSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type v(vSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type qb(qbSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type qa(qaSEXP);
+    rcpp_result_gen = Rcpp::wrap(bn_quantile_interp(v, qb, qa));
+    return rcpp_result_gen;
+END_RCPP
+}
 // bn_sorted_means
 Rcpp::NumericMatrix bn_sorted_means(const Rcpp::NumericMatrix& x, const Rcpp::List& groups);
 RcppExport SEXP _bridgenorm_bn_sorted_means(SEXP xSEXP, SEXP groupsSEXP) {
@@ -23,6 +35,7 @@ END_RCPP
 }
 
 static const R_CallMethodDef CallEntries[] = {
+    {"_bridgenorm_bn_quantile_interp", (DL_FUNC) &_bridgenorm_bn_quantile_interp, 3},
     {"_bridgenorm_bn_sorted_means", (DL_FUNC) &_bridgenorm_bn_sorted_means, 2},
     {NULL, NULL, 0}
 };

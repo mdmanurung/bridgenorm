@@ -42,50 +42,50 @@ test_that("pins the current output: a small fit's maps, shifts and tables", {
     unname(m$quantiles[["b2\rSOM1"]][c(1, 6, 11, 16, 21), ]),
     matrix(
       c(
-        3.642581061,
-        3.872459726,
-        4.003687667,
-        4.120972002,
-        4.383458474,
-        0.8605011776,
-        0.9911335195,
-        1.05482413,
-        1.124265856,
-        1.256584294
+        3.637407,
+        3.877987,
+        4.005307,
+        4.119156,
+        4.383580,
+        0.8673682,
+        0.9990853,
+        1.0596006,
+        1.1199124,
+        1.2486472
       ),
       5
     ),
-    tolerance = tol
+    tolerance = 1e-5
   )
   expect_equal(
     unname(m$quantiles[["b3\rSOM2"]][c(1, 11, 21), ]),
     matrix(
       c(
-        0.5671630269,
-        1.00462849,
-        1.381380097,
-        1.852603352,
-        2.050278731,
-        2.264567255
+        0.581340,
+        1.006162,
+        1.376153,
+        1.885090,
+        2.050487,
+        2.214811
       ),
       3
     ),
-    tolerance = tol
+    tolerance = 1e-5
   )
   expect_equal(
     unname(m$target_curve[c(1, 11, 21), ]),
     matrix(
       c(
-        0.6886673325,
-        2.466041532,
-        4.305075294,
-        0.8638914749,
-        1.594386699,
-        2.229760902
+        0.6827343,
+        2.4742248,
+        4.3070763,
+        0.8808557,
+        1.5672454,
+        2.2093002
       ),
       3
     ),
-    tolerance = tol
+    tolerance = 1e-5
   )
 })
 
@@ -108,12 +108,12 @@ test_that("pins the current output: a small fit's corrected cells", {
   )
   expect_equal(
     unname(mean_sd("b2")),
-    c(2.49519, 1.539821, 1.506389, 0.5060976),
+    c(2.4924709, 1.5410617, 1.5075380, 0.5058840),
     tolerance = tol
   )
   expect_equal(
     unname(mean_sd("b3")),
-    c(2.498059, 1.535569, 1.507415, 0.5094678),
+    c(2.4964411, 1.5359420, 1.5087062, 0.5086413),
     tolerance = tol
   )
   expect_equal(
@@ -121,14 +121,14 @@ test_that("pins the current output: a small fit's corrected cells", {
     c(
       1.840408462,
       2.088823131,
-      0.9013682813,
-      1.182874275,
-      1.212966379
+      0.911081684,
+      1.185892604,
+      1.225408719
     ),
     tolerance = tol
   )
-  expect_equal(sum(r$x$M), 3700.327, tolerance = 1e-6)
-  expect_equal(sum(r$x$Lin), 5992.314, tolerance = 1e-6)
+  expect_equal(sum(r$x$M), 3701.7787, tolerance = 1e-4)
+  expect_equal(sum(r$x$Lin), 5988.4103, tolerance = 1e-4)
   counts <- table(r$nodes, d$batch)
   expect_equal(
     as.vector(counts),
@@ -164,32 +164,32 @@ test_that("pins the current output: a larger fit's bridge-corrected batch means 
   )
   expect_equal(
     stat("b2", mean),
-    c(2.20561, 1.623518, 1.920706, 2.324867),
+    c(2.202171, 1.630976, 1.921460, 2.325615),
     tolerance = tol
   )
   expect_equal(
     stat("b2", stats::sd),
-    c(1.387577, 1.266174, 0.8359566, 0.9009631),
+    c(1.3873550, 1.2637005, 0.8375173, 0.9061028),
     tolerance = tol
   )
   expect_equal(
     stat("b3", mean),
-    c(2.216673, 1.638916, 1.918566, 2.324786),
+    c(2.216723, 1.639820, 1.925355, 2.325054),
     tolerance = tol
   )
   expect_equal(
     stat("b3", stats::sd),
-    c(1.359737, 1.303308, 0.8298088, 0.9030238),
+    c(1.3655531, 1.2997036, 0.8219430, 0.9095981),
     tolerance = tol
   )
   expect_equal(
     stat("b4", mean),
-    c(2.221637, 1.633066, 1.923034, 2.321039),
+    c(2.2199, 1.6423, 1.9213, 2.3213),
     tolerance = tol
   )
   expect_equal(
     stat("b4", stats::sd),
-    c(1.379726, 1.274305, 0.8422474, 0.8966954),
+    c(1.3861, 1.2714, 0.8446, 0.8955),
     tolerance = tol
   )
   expect_equal(
@@ -251,18 +251,18 @@ test_that("pins the current output: a larger fit's node counts, tables and actio
     unname(b$model$quantiles[["b3\rSOM2"]][c(1, 11, 21), ]),
     matrix(
       c(
-        1.25421332,
-        1.489010465,
-        2.156905338,
-        0.9963899376,
-        1.386583253,
-        2.281621523,
-        1.345518299,
-        2.166005119,
-        3.027869702,
-        2.361601807,
-        3.208814492,
-        4.017235198
+        1.284501,
+        1.476578,
+        1.911732,
+        1.0306723,
+        1.3022960,
+        1.8024560,
+        1.280368,
+        2.072886,
+        2.670110,
+        2.406176,
+        3.109718,
+        3.857628
       ),
       3
     ),

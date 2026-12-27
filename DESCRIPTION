@@ -35,17 +35,18 @@ LinkingTo:
     Rcpp
 Suggests:
     bslib,
-    flowCore,
     ggplot2,
     knitr,
     purrr,
     rmarkdown,
-    S4Vectors,
     shiny,
-    SingleCellExperiment,
-    SummarizedExperiment,
     testthat (>= 3.0.0),
     tidyr
+Enhances:
+    flowCore,
+    S4Vectors,
+    SingleCellExperiment,
+    SummarizedExperiment
 VignetteBuilder: knitr
 Config/testthat/edition: 3
 Config/roxygen2/version: 8.1.0

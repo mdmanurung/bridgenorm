@@ -19,9 +19,11 @@ bn_apply_fcs(
 )
 }
 \arguments{
-\item{model}{A frozen \code{bn_node_quantile_model} from \code{\link{bn_fit}}.}
+\item{model}{A frozen \code{bn_node_quantile_model} from \code{\link{bn_fit}}
+with \code{model$columns$population == NULL}.}
 
-\item{files}{Character vector of input FCS file paths (one per sample).}
+\item{files}{Character vector of input FCS file paths (one per sample) with
+unique basenames.}
 
 \item{batch}{Character vector of batch labels, same length as \code{files}.}
 
@@ -34,23 +36,27 @@ same length as \code{files}.}
 
 \item{donor}{Optional character vector of study donor IDs (same length as \code{files}).}
 
-\item{align}{Study-alignment mode passed to \code{\link{bn_apply}}.}
+\item{align}{Study-alignment mode passed to \code{\link{bn_apply}} (default \code{"none"}).}
 
 \item{transform_fn}{Optional function taking a numeric matrix of \code{model$markers} and
 returning transformed values before applying \code{model}.}
 
 \item{inverse_fn}{Optional function inverting \code{transform_fn} before writing FCS files.}
 
-\item{...}{Additional arguments forwarded to \code{\link{bn_apply}}.}
+\item{...}{Additional arguments forwarded to study alignment or \code{\link{bn_apply}}
+(\code{unsupported}, \code{lambda}, \code{min_batches}, \code{max_se}, \code{min_d_ratio}).}
 }
 \value{
 A list with \code{files} (written output paths), \code{lambda}, and \code{residual}.
 }
 \description{
 Streams FCS files batch by batch so large spectral cohorts (10M+ cells) do
-not need all cells in memory at once. When \code{align != "none"}, Pass 1
-applies the frozen bridge model per file and accumulates sample-by-node
-sufficient statistics; \code{lambda} and \code{gamma} are estimated from
-those summaries, and Pass 2 writes the study-aligned FCS files into
-\code{output_dir}. Requires the \pkg{flowCore} package.
+not need all cells in memory at once. Bridge files are processed first so
+unseen batches update the working model before study files are transformed.
+When \code{align != "none"}, Pass 1 applies the frozen bridge model per study
+file and accumulates sample-by-node sufficient statistics; \code{lambda} and
+\code{gamma} are estimated directly from those summaries, and Pass 2 writes
+the study-aligned FCS files into \code{output_dir}. Requires the
+\pkg{flowCore} package. Models fitted with a non-\code{NULL} population
+column are not supported.
 }

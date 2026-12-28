@@ -177,6 +177,21 @@
 #'       unless \code{result} is a \code{bn_result} of a node-quantile model with
 #'       study cells. A batch without study cells has \code{n_cells} 0 and
 #'       \code{share} \code{NA}.}
+#'     \item{\code{donor_concordance}}{With \code{donor} and study cells only:
+#'       \code{arm}, \code{marker}, \code{n_donors}, \code{n_pairs},
+#'       \code{median_abs_diff} (median absolute difference of study-sample marker
+#'       medians across between-batch pairs of repeated study donors). \code{NULL}
+#'       otherwise.}
+#'     \item{\code{ood}}{For a \code{bn_result} of a node-quantile model with
+#'       study cells: \code{batch}, \code{n_cells}, \code{median_dist},
+#'       \code{p95_dist} (standardized Euclidean distance of study cells, mapped
+#'       through pass 1 and pass 2's global pre-shift into
+#'       \code{model$pass2$map}'s coordinate space, to their nearest pass-2 SOM
+#'       node). \code{NULL} otherwise.}
+#'     \item{\code{tail_extrapolation}}{For a \code{bn_result} with
+#'       tail-extrapolation counts: \code{result$tail_extrapolation}
+#'       (\code{batch}, \code{marker}, \code{n_tail}, \code{n_valid},
+#'       \code{share}). \code{NULL} otherwise.}
 #'     \item{\code{holdout}}{With \code{holdout} only: \code{reference_id},
 #'       \code{n_cells}, \code{m1_uncorrected}, \code{m1_refit}.}
 #'   }
@@ -338,6 +353,12 @@ bn_evaluate <- function(
     holdout <- .bn_check_holdout(holdout, x, cols)
   }
   .bn_check_covariates(covariates, x, cols)
+  if (!is.null(donor)) {
+    if (!is.character(donor) || length(donor) != 1 || is.na(donor)) {
+      stop("'donor' must be one column name of 'x'.", call. = FALSE)
+    }
+    .bn_check_covariates(donor, x, cols)
+  }
 
   emd <- .bn_bridge_emd(arms, x, cols, markers)
   out <- list(
@@ -933,7 +954,12 @@ print.bn_evaluation <- function(x, ...) {
 
 # Repeat-donor study concordance: median absolute difference across between-batch pairs of the same study donor.
 .bn_donor_concordance <- function(arms, x, cols, markers, study, donor) {
-  if (!is.character(donor) || length(donor) != 1 || !(donor %in% names(x))) {
+  if (
+    !is.character(donor) ||
+      length(donor) != 1 ||
+      is.na(donor) ||
+      !(donor %in% names(x))
+  ) {
     stop("'donor' must be the name of a column in 'x'.", call. = FALSE)
   }
   idx <- which(study & !is.na(x[[donor]]))
@@ -980,7 +1006,8 @@ print.bn_evaluation <- function(x, ...) {
           function(b) mean(meds[mk, dm$sample[dm$batch == b]], na.rm = TRUE),
           numeric(1)
         )
-        if (length(vals) >= 2 && all(is.finite(vals))) {
+        vals <- vals[is.finite(vals)]
+        if (length(vals) >= 2) {
           cb <- utils::combn(vals, 2)
           diffs <- c(diffs, abs(cb[1, ] - cb[2, ]))
         }
@@ -1009,10 +1036,31 @@ print.bn_evaluation <- function(x, ...) {
   }
   map <- model$pass2$map
   cm <- colnames(map$nodes)
-  if (is.null(cm) || !all(cm %in% names(x))) {
+  if (is.null(cm) || !all(model$markers %in% names(x))) {
     return(NULL)
   }
-  mat <- .bn_marker_matrix(x, cm)[idx, , drop = FALSE]
+  x_st <- x[idx, , drop = FALSE]
+  inp_st <- .bn_input(x_st, cols, model$markers, fitted = TRUE)
+  mat <- .bn_with_digest_memory({
+    r1 <- .bn_apply(
+      model$pass1,
+      x_st,
+      inp_st$samples,
+      inp_st$population,
+      model$transform,
+      "abstain",
+      sample_ids = inp_st$sample_ids
+    )
+    .bn_node_mapping_data(
+      model$pass2$global_paired,
+      r1$x,
+      inp_st$samples,
+      inp_st$population,
+      cm,
+      model$transform,
+      inp_st$sample_ids
+    )$x
+  })
   batch <- as.character(x[[cols$batch]][idx])
   node_sq <- rowSums(map$nodes^2)
   dists <- numeric(length(idx))

@@ -83,7 +83,7 @@ The output holds three tables. `autoplot()` draws each with `type = "bridges"`, 
 
 ### 3.2.2 Bridges
 
-`chk$bridges` has one row per non-anchor batch. A batch is `bridged` when it measures a reference id that the anchor also measures. A link through a third batch does not count, because each batch maps directly onto the anchor. An unbridged batch stays raw.
+`chk$bridges` has one row per non-anchor batch. A batch is `bridged` when it measures a reference id that the anchor also measures. A link through a third batch does not count, because each batch maps directly onto the anchor. An unbridged batch stays raw. The column `quantile_eligible` marks batches that are bridged after `min_cells` (or equal the anchor) and therefore qualify for shared-donor quantile maps.
 
 ```{r bridges, fig.cap = "Figure 3.1: **Bridges per batch.** Cells per reference id and batch; grey tiles mean not measured.", fig.alt = "Tile plot of reference ids by batch. Each tile shows the number of cells of one reference id in one batch, and grey tiles mean not measured. Batch b3 holds only donor2, and the other batches hold only donor1."}
 autoplot(chk, type = "bridges")
@@ -240,6 +240,6 @@ b3 gets the same reason, `unbridged_at_fit`, and b2 is corrected. If you can, ad
 
 **What if every batch has a different donor?** Then no batch is bridged and every batch stays raw. You need at least one donor that the anchor and the batch share.
 
-**What if a batch lacks one of several anchor reference IDs?** When a batch does not share every `reference_id` present in the anchor, 2.0.1 gives that batch node shifts only (no quantile maps). In one multi-batch spectral cohort, this made 2.0.1 worse than a 3.0.0 prototype in 5 of 5 such batches; pooling the reference IDs made it better in 7 of 7 batches (post hoc, alignment off). Pool `reference_id` by assigning the same ID to equivalent bridge wells across batches when batches do not share every anchor reference ID.
+**What if a batch lacks one of several anchor reference IDs?** As of bridgenorm 2.1.0, `bn_fit()` and `bn_extend()` build equal-weighted quantile maps on each batch's shared donor intersection with the anchor (storing shared-donor anchor targets in `model$target_quantiles` for partial-overlap batches or nodes). As long as a batch shares at least one reference donor passing `min_cells` with the anchor (`chk$bridges$quantile_eligible == TRUE`), it receives quantile maps without manually pooling `reference_id`. Only batches sharing zero donors passing `min_cells` with the anchor fall back to node shifts or stay raw.
 
 **Next:** chapter 4 fits the model on the batches that pass the check.

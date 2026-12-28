@@ -217,17 +217,22 @@ bn_control <- function(
 #'     nodes trigger a warning.
 #'   \item Pass 2 repeats this on the pass-1 cells. Its node shifts cover cells
 #'     that cannot be mapped by quantiles.
-#'   \item For each (batch, pass-2 node) with at least \code{min_cells} reference
-#'     cells pooled over its reference samples, in a batch whose reference donors
-#'     are exactly the anchor's, the fit stores the quantiles of every marker at
-#'     \code{quantile_probs} (\code{stats::quantile()}, type 7).
+#'   \item For each (batch, pass-2 node) with at least \code{min_cells}
+#'     shared-donor reference cells, in any batch sharing at least one reference
+#'     donor (passing \code{min_cells}) with the anchor, the fit builds
+#'     equal-weighted multi-donor quantile maps at \code{quantile_probs}
+#'     (\code{stats::quantile()}, type 7) on the shared donor intersection with
+#'     the anchor. Whenever a node's shared donors are a proper subset of the
+#'     anchor's donors in that node, the corresponding shared-donor anchor table
+#'     is stored in \code{target_quantiles}.
 #'   \item Each non-anchor node table is pulled toward what the batch-wide map
-#'     predicts for the node. The map comes from all the batch's pass-1 reference
-#'     cells and the anchor's. The weight on the node's own quantiles is
-#'     \eqn{n / (n + shrink_k)}, with \eqn{n} the batch's reference cells in the
-#'     node (see \code{\link{bn_control}}). Each column of a shrunk table is then
-#'     sorted, which is the rearrangement of Chernozhukov, Fernandez-Val and
-#'     Galichon (2010).
+#'     predicts for the node. The map comes from the batch's shared-donor pass-1
+#'     reference cells and the anchor's matching shared-donor reference cells. The
+#'     weight on the node's own quantiles is \eqn{n / (n + shrink_k)}, with
+#'     \eqn{n} the batch's shared-donor reference cells in the node (see
+#'     \code{\link{bn_control}}). Each column of a shrunk table is then sorted,
+#'     which is the rearrangement of Chernozhukov, Fernandez-Val and Galichon
+#'     (2010).
 #' }
 #' When a reference sample has more than \code{control$train_cells} cells,
 #' \code{bn_fit()} draws a seeded subsample of \code{train_cells} cells per
@@ -235,18 +240,21 @@ bn_control <- function(
 #' \code{x}.
 #' At apply time, pass 1 is applied and each cell goes to its nearest pass-2 node.
 #' If the cell's batch and the anchor both have quantiles there, each marker value
-#' is mapped by linear interpolation from the batch's quantiles to the anchor's.
+#' is mapped by linear interpolation from the batch's quantiles to the anchor's
+#' (or to the node's shared-donor \code{target_quantiles} entry when present).
 #' Beyond the outer quantiles it moves by the difference of the outer quantiles.
-#' Other cells take the pass-2 node shift. A batch whose reference donors differ
-#' from the anchor's has no quantiles, because pooled distributions of different
-#' donors differ by biology. It takes the node shift if it is bridged and stays
-#' raw if not.
+#' Other cells take the pass-2 node shift. A batch sharing no reference donor
+#' passing \code{min_cells} with the anchor has no quantiles; it takes the node
+#' shift if bridged and stays raw if unbridged.
 #'
 #' \strong{Bridged batch.} A batch is bridged when one of its reference samples
 #' with at least \code{min_cells} cells has a reference id that the anchor batch
 #' also measures. \code{\link{bn_check}} applies the same rule without
-#' \code{min_cells}. A bridged batch whose donors are not exactly the anchor's
-#' gets node shifts only, and \code{bn_fit()} warns which batch.
+#' \code{min_cells} (and reports \code{bridged_after_min_cells} and
+#' \code{quantile_eligible}). Any batch sharing at least one reference donor
+#' passing \code{min_cells} with the anchor gets equal-weighted quantile maps on
+#' its shared donor intersection; batches sharing zero donors with the anchor
+#' get no quantile maps, and \code{bn_fit()} warns which batches.
 #'
 #' Run \code{\link{bn_check}} before the fit. After it, \code{\link{bn_apply}}
 #' applies the bridge model and adapts it to study samples,
@@ -261,7 +269,9 @@ bn_control <- function(
 #' @param anchor The batch that sets the target scale and the bridges. Its own
 #'   batch effect stays in the corrected data, so choose a batch from a typical
 #'   run.
-#' @param transform \code{list(name = "asinh", cofactor = <number>)}: the scale
+#' @param transform \code{list(name = "asinh", cofactor = <number>)} or a named
+#'   positive numeric vector per marker (for example,
+#'   \code{list(name = "asinh", cofactor = c(Lin = 150, M = 6000))}): the scale
 #'   that \code{x} is on. It is recorded and never applied.
 #' @param cluster_markers Markers that define cell states on the SOM. Each must be
 #'   one of \code{markers}, so the map sees shifted values. Required, with no
@@ -278,8 +288,10 @@ bn_control <- function(
 #' @return A frozen model of class \code{bn_node_quantile_model} and
 #'   \code{bn_model} with \code{columns}, \code{refit}, \code{settings},
 #'   \code{markers}, \code{transform}, \code{anchor}, \code{pass1}, \code{pass2},
-#'   \code{quantiles}, \code{target_curve}, \code{software}, \code{created},
-#'   \code{parent_digest} and \code{digest}. Save a model with \code{saveRDS()}.
+#'   \code{quantiles}, \code{target_curve}, optional \code{target_quantiles}
+#'   (shared-donor anchor targets for partial-overlap batches or nodes),
+#'   \code{software}, \code{created}, \code{parent_digest} and \code{digest}.
+#'   Save a model with \code{saveRDS()}.
 #'
 #' @references
 #' Chernozhukov V, Fernandez-Val I, Galichon A. 2010. Quantile and probability
@@ -376,30 +388,36 @@ bn_fit <- function(
   .bn_set_columns(model, cols)
 }
 
-#' Correct cells with a frozen model and Empirical Bayes study alignment
+#' Correct cells with a frozen model and optional Empirical Bayes study alignment
 #'
 #' \code{bn_apply()} corrects the marker values of \code{x} with the frozen
-#' bridge effects stored in \code{model} and adapts the correction to study
-#' samples in two covariate-protected steps per population and marker:
+#' bridge effects stored in \code{model}. By default (\code{align = "none"}), it
+#' returns the pure frozen bridge correction. When opted in via
+#' \code{align = "auto"}, \code{"lambda"}, or \code{"full"}, it adapts the
+#' correction on study cells in up to two covariate-protected steps per
+#' population and marker:
 #' \enumerate{
 #'   \item It estimates a study sensitivity \code{lambda} from between-batch
 #'     bridge drift (\code{d_batch}, using sample-by-node means and
-#'     leave-one-batch-out jackknife standard errors) and rescales the bridge
-#'     correction on study cells:
-#'     \code{y1 = raw - lambda * (raw - bridge corrected)}.
+#'     leave-one-batch-out jackknife standard errors), applies positive-part
+#'     Empirical Bayes shrinkage toward 1 (locking \code{lambda_used = 1} on
+#'     \code{cluster_markers}), and rescales the bridge correction on study
+#'     cells: \code{y1 = raw - lambda_used * (raw - bridge corrected)}.
 #'   \item It estimates any remaining per-batch shift \code{gamma} in
 #'     node-centered study sample means (controlling for \code{covariates} and
 #'     repeated \code{donor}s), shrinks it toward 0 by Empirical Bayes using
-#'     sample-level standard errors, and subtracts it from study cells only.
+#'     sample-level standard errors (with small-\eqn{B} \eqn{(B - 1)/B} bias
+#'     correction on \eqn{\tau^2}), and subtracts it from study cells only.
 #' }
 #' Bridge cells keep their exact frozen bridge correction, so frozen bridge
-#' effects stay unchanged when new batches arrive. When \code{x} has at least
-#' \code{min_batches} study batches, \code{lambda} and \code{gamma} are estimated
-#' across the study batches in \code{x}; to keep earlier study-cell values
-#' bitwise unchanged when late batches arrive, apply the model to the new
-#' batches alone, pass \code{min_batches = Inf}, or pass \code{align = "none"}.
-#' \code{x} must be on the model's scale (\code{model$transform}) and have the
-#' columns named in \code{model$columns}.
+#' effects stay unchanged when new batches arrive. Under opt-in study alignment
+#' with at least \code{min_batches} bridged study batches, \code{lambda} and
+#' \code{gamma} are estimated across the study batches in \code{x}; to keep
+#' earlier study-cell values bitwise unchanged when late batches arrive, apply
+#' the model with the default \code{align = "none"}, apply to the new batches
+#' alone, or pass \code{min_batches = Inf}. \code{x} must be on the model's
+#' scale (\code{model$transform}) and have the columns named in
+#' \code{model$columns}.
 #'
 #' @details
 #' New data may lack the aliquot column (all cells of one reference id in one
@@ -422,27 +440,32 @@ bn_fit <- function(
 #' Abstaining keeps the original value exactly. \code{bn_apply()} prints a message
 #' naming each batch that stayed entirely raw.
 #'
-#' For the study-alignment steps, study samples (cells with a missing reference
-#' id, or all cells when \code{x} omits the reference column) are used per
-#' population and marker. In Step 1, rows with at least 10 study cells per
-#' (sample, node) give \code{y} (raw mean) and \code{d_batch} (batch-by-node
-#' mean of \code{raw - bridge corrected}), fitting
+#' For the opt-in study-alignment steps (\code{align != "none"}), study samples
+#' (cells with a missing reference id, or all cells when \code{x} omits the
+#' reference column) are used per population and marker. In Step 1, rows with at
+#' least 10 study cells per (sample, node) give \code{y} (raw mean) and
+#' \code{d_batch} (batch-by-node mean of \code{raw - bridge corrected}), fitting
 #' \code{y ~ node + covariates (+ donor) + d_batch}. Numeric covariates enter as
 #' linear terms; character or factor covariates enter as categorical factors.
-#' \code{lambda_used} is clamped to \code{[0, 2]} and falls back to 1 (pure
-#' bridge correction) when fewer than \code{min_batches} batches have study
-#' rows, when the residual SD of \code{d_batch} over the SD of \code{y} is below
-#' \code{min_d_ratio}, or when the leave-one-batch-out jackknife SE is
-#' non-finite or above \code{max_se}. For \code{cluster_markers},
-#' \code{lambda_used} is attenuated toward 1 because those markers define the SOM
-#' nodes. In Step 2, node-centered study sample means are regressed on
-#' \code{covariates (+ donor) + batch} with sum-to-zero contrasts, and the
-#' estimated \code{gamma} shifts are anchor-centered. \code{gamma_used} falls
-#' back to 0 when fewer than \code{min_batches} batches have study rows, no
-#' residual degrees of freedom remain, or \code{batch} is aliased with
-#' \code{covariates} or \code{donor}. Both \code{lambda} and \code{gamma} are
-#' confounded with biology that varies with batch unless \code{covariates} or
-#' repeated \code{donor}s separate the two.
+#' \code{lambda_hat} is shrunk toward 1 by positive-part Empirical Bayes
+#' (\code{1 + max(0, 1 - se^2 / (lambda_hat - 1)^2) * (lambda_hat - 1)}),
+#' clamped to \code{[0, 2]}, and falls back to 1 (pure bridge correction) when
+#' fewer than \code{min_batches} batches have study rows, when the residual SD
+#' of \code{d_batch} over the SD of \code{y} is below \code{min_d_ratio}, or
+#' when the leave-one-batch-out jackknife SE is non-finite or above
+#' \code{max_se}. For \code{cluster_markers}, \code{lambda_used} is locked to 1
+#' to avoid SOM-assignment attenuation. In Step 2, node-centered study sample
+#' means are regressed on \code{covariates (+ donor) + batch} with sum-to-zero
+#' contrasts, the Empirical Bayes variance component \code{tau^2} applies the
+#' small-\eqn{B} \eqn{B / (B - 1)} correction, and the shrunk \code{gamma}
+#' shifts are anchor-centered. When \code{batch} is partially confounded with
+#' supplied \code{covariates} (sample-level max \eqn{R^2 > 0.70}),
+#' \code{bn_apply()} warns. \code{gamma_used} falls back to 0 when fewer than
+#' \code{max(2, min_batches)} batches have study rows, no residual degrees of
+#' freedom remain, or \code{batch} is aliased with \code{covariates} or
+#' \code{donor}. Both \code{lambda} and \code{gamma} are confounded with biology
+#' that varies with batch unless \code{covariates} or repeated \code{donor}s
+#' separate the two.
 #'
 #' To guard against accidental double-correction, \code{bn_apply()} records
 #' \code{attr(res$x, "bn_corrected")} with the model digest and warns if called
@@ -467,9 +490,11 @@ bn_fit <- function(
 #'   \code{cluster_markers}) and runs Step 2 (\code{gamma}) only when
 #'   \code{covariates} or repeated \code{donor}s protect biology; \code{"full"}
 #'   runs both steps; \code{"lambda"} runs Step 1 only.
-#' @param lambda \code{NULL} (default) or a frozen \code{lambda} (for example,
-#'   from an earlier \code{bn_apply()$lambda} table or a named numeric vector)
-#'   to reuse instead of re-estimating \code{lambda} from \code{x}.
+#' @param lambda \code{NULL} (default) or a frozen \code{lambda} data frame (for
+#'   example, from an earlier \code{bn_apply()$lambda} table, with unique
+#'   \code{(population, marker)} rows and finite \code{lambda_used} in
+#'   \code{[0, 2]}) to reuse instead of re-estimating \code{lambda} from
+#'   \code{x}. Ignored with a warning when \code{align = "none"}.
 #' @param min_batches Fewest batches with study rows needed by the study
 #'   alignment steps (pass \code{Inf} to disable estimation). Default 3.
 #' @param max_se Largest leave-one-batch-out jackknife standard error of
@@ -491,6 +516,9 @@ bn_fit <- function(
 #'       fewer than \code{min_cells} cells, with the reason.}
 #'     \item{\code{aliquot_source}}{Where the aliquot came from: the aliquot
 #'       column, or the reference id when \code{x} has no aliquot column.}
+#'     \item{\code{tail_extrapolation}}{A tibble with one row per quantile-mapped
+#'       \code{(batch, marker)} recording \code{n_tail}, \code{n_valid} and
+#'       \code{share} of cells outside the outer quantile knots.}
 #'     \item{\code{lambda}}{A tibble with one row per population and marker:
 #'       \code{lambda_hat}, \code{se}, \code{lambda_used}, \code{n_batches},
 #'       \code{n_rows}, \code{resid_sd_d} and \code{reason}.}
@@ -655,7 +683,7 @@ bn_apply <- function(
   min_batches = 3,
   max_se = 0.25,
   min_d_ratio = 0.05,
-  align = "auto",
+  align = "none",
   lambda = NULL
 ) {
   node_quantile <- inherits(model, "bn_node_quantile_model")
@@ -685,13 +713,20 @@ bn_apply <- function(
   out$excluded <- .bn_empty_excluded()
   out$aliquot_source <- NA_character_
   if (node_quantile) {
+    out$tail_extrapolation <- tibble::tibble(
+      batch = character(),
+      marker = character(),
+      n_tail = numeric(),
+      n_valid = numeric(),
+      share = numeric()
+    )
     out$lambda <- .bn_transfer_grid(character(), character())
     out$residual <- .bn_transfer_empty_residual()
     out$transfer <- list(
       covariates = covariates,
       donor = donor,
       align = align,
-      frozen_lambda = !is.null(lambda),
+      frozen_lambda = align != "none" && !is.null(lambda),
       min_batches = min_batches,
       max_se = max_se,
       min_d_ratio = min_d_ratio,
@@ -716,11 +751,15 @@ bn_apply <- function(
 #' and stops if they differ from the frozen ones, so a wrong anchor file is
 #' caught.
 #'
-#' A new batch gets tables only if its reference donors (aliquots with at least
-#' \code{min_cells} cells) equal the anchor's. Otherwise it keeps node shifts and a
-#' warning names it. If no new batch qualifies, \code{bn_extend()} stops. As in the
-#' fit, a warning names batches whose donor cell shares differ from the anchor's
-#' by more than 10 percentage points.
+#' A new batch gets equal-weighted quantile maps on its shared reference donor
+#' intersection with the anchor (aliquots and nodes with at least
+#' \code{min_cells} cells), storing shared-donor anchor targets in
+#' \code{target_quantiles} whenever a node's shared donors are a proper subset of
+#' the anchor's donors in that node. Only new batches sharing no reference donor
+#' passing \code{min_cells} with the anchor get no quantile maps (they keep node
+#' shifts and a warning names them). If no new batch shares a donor with the
+#' anchor, \code{bn_extend()} stops. Only batches that receive at least one
+#' quantile table are recorded in \code{settings$extended_batches}.
 #'
 #' @param model A node-quantile model from \code{\link{bn_fit}}, or the
 #'   \code{model} part of a \code{\link{bn_apply}} result.
@@ -781,12 +820,15 @@ bn_extend <- function(model, x) {
 #'
 #' @details
 #' \code{bridges}: one row per non-anchor batch, with
-#' \code{n_shared_with_anchor}, \code{shared_ids} (comma-separated) and
-#' \code{bridged}. A batch is bridged when one of its reference samples has a
-#' reference id that the anchor batch also measures. A link through other batches
-#' does not count. \code{\link{bn_fit}} counts only reference samples with at least
-#' \code{control$min_cells} cells, so a batch bridged here can be unbridged in the
-#' fit.
+#' \code{n_shared_with_anchor}, \code{shared_ids} (comma-separated),
+#' \code{bridged}, \code{bridged_after_min_cells} and \code{quantile_eligible}.
+#' A batch is bridged when one of its reference samples has a reference id that
+#' the anchor batch also measures. A link through other batches does not count.
+#' \code{\link{bn_fit}} counts only reference samples with at least
+#' \code{control$min_cells} cells, so a batch bridged here can be unbridged in
+#' the fit. \code{quantile_eligible} marks batches that are bridged after
+#' \code{min_cells} (or equal the anchor) and therefore qualify for shared-donor
+#' quantile maps.
 #'
 #' \code{cells}: one row per reference sample, with its \code{sample_id},
 #' \code{batch}, \code{reference_id}, \code{aliquot} (\code{NA} without an aliquot
@@ -824,10 +866,11 @@ bn_extend <- function(model, x) {
 #'
 #' @return A list of class \code{bn_check} with three tibbles: \code{bridges},
 #'   \code{cells} and \code{noise} (\code{NULL} without \code{markers}). In
-#'   \code{bridges}, \code{bridged} counts every reference sample, and
-#'   \code{bridged_after_min_cells} only those with at least \code{min_cells}
-#'   cells per aliquot, counted over all populations as the fit does.
-#'   Plot it
+#'   \code{bridges}, \code{bridged} counts every reference sample,
+#'   \code{bridged_after_min_cells} counts only those with at least
+#'   \code{min_cells} cells per aliquot (over all populations as the fit does),
+#'   and \code{quantile_eligible} indicates eligibility for shared-donor
+#'   quantile maps. Plot it
 #'   with \code{\link[ggplot2]{autoplot}}; see \code{\link{bridgenorm-autoplot}}.
 #' @example inst/examples/bn-toy.R
 #' @examples

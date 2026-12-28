@@ -108,39 +108,6 @@ test_that(".bn_batch_donors lists the sorted donors per batch from big aliquots 
   expect_equal(.bn_batch_donors(rc, all_big)$b1, c("D0", "D2"))
 })
 
-test_that(".bn_warn_donor_share warns for batches whose donor shares differ by more than 10 points", {
-  rc <- tibble::tibble(
-    batch = rep(c("b1", "b2", "b3"), each = 10),
-    reference_id = c(
-      rep(c("D1", "D2"), each = 5),
-      rep(c("D1", "D2"), c(8, 2)),
-      rep(c("D1", "D2"), c(6, 4))
-    )
-  )
-  big <- rep(TRUE, 30)
-  donors <- .bn_batch_donors(rc, big)
-  # b2 is 80/20 against the anchor's 50/50; b3 is 60/40
-  expect_warning(
-    off <- .bn_warn_donor_share(rc, big, donors, c("b2", "b3"), "b1"),
-    "differ from the anchor's by more than 10 percentage points in batch(es) b2.",
-    fixed = TRUE
-  )
-  expect_equal(off, "b2")
-  expect_no_warning(out <- .bn_warn_donor_share(rc, big, donors, "b3", "b1"))
-  expect_equal(out, character(0))
-})
-
-test_that(".bn_warn_donor_share has nothing to compare when the anchor has one donor", {
-  rc <- tibble::tibble(
-    batch = rep(c("b1", "b2"), each = 4),
-    reference_id = c(rep("D1", 4), "D1", "D1", "D1", "D2")
-  )
-  big <- rep(TRUE, 8)
-  donors <- .bn_batch_donors(rc, big)
-  expect_no_warning(out <- .bn_warn_donor_share(rc, big, donors, "b2", "b1"))
-  expect_equal(out, character(0))
-})
-
 test_that(".bn_shrink_table by quantile is qa + w (q - qa) + (1 - w) (curve_batch - curve_target), sorted", {
   qa <- cbind(m = c(0, 1, 2))
   q <- cbind(m = c(1, 2, 4))

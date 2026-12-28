@@ -233,31 +233,52 @@
 
   quantiles <- list()
   target_quantiles <- list()
+  target_groups <- list()
   groups <- list()
   n_cells <- integer(0)
   batch_q_override <- list()
   anchor_batch_q_override <- list()
 
   anchor_big <- big_idx[ref_cells$batch[big_idx] == anchor]
+  anchor_groups <- split(anchor_big, nodes[anchor_big])
   for (b in has_shared) {
     sh <- shared_by_batch[[b]]
     b_idx <- big_idx[
       ref_cells$batch[big_idx] == b & ref_cells$reference_id[big_idx] %in% sh
     ]
     b_groups <- split(b_idx, nodes[b_idx])
+    if (b == anchor) {
+      for (nd in names(b_groups)) {
+        idx <- b_groups[[nd]]
+        g <- paste(b, nd, sep = "\r")
+        n_cells[[g]] <- length(idx)
+        if (length(idx) < min_cells) {
+          next
+        }
+        groups[[g]] <- idx
+        quantiles[[g]] <- .bn_q_table(
+          x1m[idx, , drop = FALSE],
+          quantile_probs,
+          ref_cells$reference_id[idx]
+        )
+      }
+      next
+    }
     is_partial <- !setequal(sh, anchor_donors)
+    is_superset <- !setequal(sh, donors[[b]])
     a_sh_idx <- if (is_partial) {
       anchor_big[ref_cells$reference_id[anchor_big] %in% sh]
     } else {
       integer(0)
     }
-    a_sh_groups <- if (is_partial) split(a_sh_idx, nodes[a_sh_idx]) else list()
-    if (is_partial && length(b_idx) > 0 && length(a_sh_idx) > 0) {
+    if ((is_partial || is_superset) && length(b_idx) > 0) {
       batch_q_override[[b]] <- .bn_q_table(
         x1m[b_idx, , drop = FALSE],
         quantile_probs,
         ref_cells$reference_id[b_idx]
       )
+    }
+    if (is_partial && length(a_sh_idx) > 0) {
       anchor_batch_q_override[[b]] <- .bn_q_table(
         x1m[a_sh_idx, , drop = FALSE],
         quantile_probs,
@@ -267,26 +288,37 @@
     for (nd in names(b_groups)) {
       idx <- b_groups[[nd]]
       g <- paste(b, nd, sep = "\r")
-      n_cells[[g]] <- length(idx)
-      if (length(idx) < min_cells) {
+      a_nd_idx <- anchor_groups[[nd]]
+      if (is.null(a_nd_idx) || length(a_nd_idx) == 0L) {
+        n_cells[[g]] <- length(idx)
         next
       }
-      if (is_partial) {
-        a_idx <- a_sh_groups[[nd]]
-        if (is.null(a_idx) || length(a_idx) < min_cells) {
-          next
-        }
-        target_quantiles[[g]] <- .bn_q_table(
-          x1m[a_idx, , drop = FALSE],
-          quantile_probs,
-          ref_cells$reference_id[a_idx]
-        )
+      b_nd_donors <- unique(ref_cells$reference_id[idx])
+      a_nd_donors <- unique(ref_cells$reference_id[a_nd_idx])
+      nd_shared <- intersect(b_nd_donors, a_nd_donors)
+      if (length(nd_shared) == 0L) {
+        n_cells[[g]] <- length(idx)
+        next
       }
-      groups[[g]] <- idx
+      idx_use <- idx[ref_cells$reference_id[idx] %in% nd_shared]
+      a_idx_use <- a_nd_idx[ref_cells$reference_id[a_nd_idx] %in% nd_shared]
+      n_cells[[g]] <- length(idx_use)
+      if (length(idx_use) < min_cells || length(a_idx_use) < min_cells) {
+        next
+      }
+      if (!setequal(nd_shared, a_nd_donors)) {
+        target_quantiles[[g]] <- .bn_q_table(
+          x1m[a_idx_use, , drop = FALSE],
+          quantile_probs,
+          ref_cells$reference_id[a_idx_use]
+        )
+        target_groups[[g]] <- a_idx_use
+      }
+      groups[[g]] <- idx_use
       quantiles[[g]] <- .bn_q_table(
-        x1m[idx, , drop = FALSE],
+        x1m[idx_use, , drop = FALSE],
         quantile_probs,
-        ref_cells$reference_id[idx]
+        ref_cells$reference_id[idx_use]
       )
     }
   }
@@ -294,6 +326,7 @@
   list(
     quantiles = quantiles,
     target_quantiles = target_quantiles,
+    target_groups = target_groups,
     batch_q_override = batch_q_override,
     anchor_batch_q_override = anchor_batch_q_override,
     groups = groups,
@@ -351,7 +384,8 @@
       goal$todo,
       anchor,
       batch_q,
-      quantile_probs
+      quantile_probs,
+      tabs = tabs
     )
   } else {
     stats::setNames(rep(shrink_k, length(markers)), markers)
@@ -467,33 +501,6 @@
   matrix(q, nrow = length(probs), dimnames = list(NULL, colnames(xm)))
 }
 
-
-# Pooled tables weight donors by their cell counts; unequal shares between a batch and the anchor bias the
-# map (documented limit). Warn for batches whose donor shares differ from the anchor's by > 10 points.
-.bn_warn_donor_share <- function(ref_cells, big, donors, batches, anchor) {
-  if (length(donors[[anchor]]) < 2) {
-    return(invisible(character(0)))
-  }
-  share <- prop.table(
-    table(ref_cells$batch[big], ref_cells$reference_id[big]),
-    1
-  )
-  off <- batches[vapply(
-    batches,
-    \(b) max(abs(share[b, ] - share[anchor, ])) > 0.1,
-    logical(1)
-  )]
-  if (length(off) > 0) {
-    warning(
-      sprintf(
-        "Bridge donors' cell shares differ from the anchor's by more than 10 percentage points in batch(es) %s. Quantile maps pool donors, so unequal shares bias the correction.",
-        paste(off, collapse = ", ")
-      ),
-      call. = FALSE
-    )
-  }
-  invisible(off)
-}
 
 # Warn when bridge cell-state shares across SOM nodes differ from the anchor's by > max_diff.
 .bn_warn_node_mix <- function(
@@ -855,18 +862,24 @@ print.bn_node_quantile_model <- function(x, ...) {
   anchor,
   batch_q,
   quantile_probs,
-  floor = 300
+  floor = 300,
+  tabs = NULL
 ) {
   # No (batch, node) table to shrink: nothing to estimate from.
   if (length(todo) == 0) {
     return(stats::setNames(rep(floor, ncol(x1m)), colnames(x1m)))
   }
   mid <- which.min(abs(quantile_probs - 0.5))
-  s2_vals <- vapply(
-    groups,
-    \(i) apply(x1m[i, , drop = FALSE], 2, stats::var),
-    numeric(ncol(x1m))
-  )
+  var_of <- function(i) {
+    if (length(i) < 2L) {
+      rep(0, ncol(x1m))
+    } else {
+      v <- apply(x1m[i, , drop = FALSE], 2, stats::var, na.rm = TRUE)
+      v[!is.finite(v)] <- 0
+      v
+    }
+  }
+  s2_vals <- vapply(groups, var_of, numeric(ncol(x1m)))
   s2 <- matrix(
     s2_vals,
     nrow = length(groups),
@@ -876,10 +889,34 @@ print.bn_node_quantile_model <- function(x, ...) {
   )
   n <- lengths(groups)
   parts <- lapply(todo, \(g) {
+    b <- sub("\r.*", "", g)
     a <- paste(anchor, sub(".*\r", "", g), sep = "\r")
-    target <- batch_q[[sub("\r.*", "", g)]] - batch_q[[anchor]]
-    d <- quantiles[[g]][mid, ] - quantiles[[a]][mid, ] - target[mid, ]
-    v <- (pi / 2) * (s2[g, ] / n[[g]] + s2[a, ] / n[[a]])
+    tq <- if (!is.null(tabs) && !is.null(tabs$target_quantiles[[g]])) {
+      tabs$target_quantiles[[g]]
+    } else {
+      quantiles[[a]]
+    }
+    bq <- if (!is.null(tabs) && !is.null(tabs$batch_q_override[[b]])) {
+      tabs$batch_q_override[[b]]
+    } else {
+      batch_q[[b]]
+    }
+    tbq <- if (!is.null(tabs) && !is.null(tabs$anchor_batch_q_override[[b]])) {
+      tabs$anchor_batch_q_override[[b]]
+    } else {
+      batch_q[[anchor]]
+    }
+    if (!is.null(tabs) && !is.null(tabs$target_groups[[g]])) {
+      a_idx <- tabs$target_groups[[g]]
+      s2_a <- var_of(a_idx)
+      n_a <- length(a_idx)
+    } else {
+      s2_a <- s2[a, ]
+      n_a <- n[[a]]
+    }
+    target <- bq - tbq
+    d <- quantiles[[g]][mid, ] - tq[mid, ] - target[mid, ]
+    v <- (pi / 2) * (s2[g, ] / n[[g]] + s2_a / n_a)
     rbind(d2 = d^2, v = v)
   })
   tau2 <- pmax(

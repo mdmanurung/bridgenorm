@@ -8,13 +8,13 @@ Description: Estimates technical batch effects in flow cytometry data from bridg
     samples, reference material from the same donor measured in every batch.
     Cells are assigned to the nodes of a self-organising map, a paired shift
     is fitted per batch and node, and each batch's marker quantiles are mapped
-    onto those of an anchor batch within each node, shrinking small nodes
-    toward the batch-wide curve. When applying the frozen model, study-cell
-    corrections are adapted in two covariate-protected steps: between-batch
-    sensitivity rescaling (lambda) and Empirical Bayes residual batch alignment
-    (gamma), which runs when biological covariates or repeated donors are
-    supplied (or when align = "full"). Models are frozen with a digest and applied to new data without
-    changing earlier bridge corrections.
+    onto those of an anchor batch within each node on shared bridge donors,
+    shrinking small nodes toward the batch-wide curve. Applying the frozen
+    model defaults to pure frozen bridge correction (align = "none"), with
+    optional covariate-protected study alignment via positive-part Empirical
+    Bayes sensitivity rescaling (lambda) and residual batch alignment (gamma).
+    Models are frozen with a digest and applied to new data without changing
+    earlier bridge corrections.
 URL: https://mdmanurung.github.io/bridgenorm/,
     https://github.com/mdmanurung/bridgenorm
 BugReports: https://github.com/mdmanurung/bridgenorm/issues

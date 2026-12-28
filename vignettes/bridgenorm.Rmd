@@ -21,7 +21,7 @@ This vignette will demonstrate how to remove batch effects from cytometry data w
 We cover:
 
 - `bn_check()` reads the bridges, reference cells and bridge noise before any fit (chapter 3).
-- `bn_fit()` learns a frozen correction from bridge cells only, and `bn_apply()` applies those frozen bridge maps to every cell and adapts study cells via Empirical Bayes study alignment (chapter 4).
+- `bn_fit()` learns a frozen correction from bridge cells only, and `bn_apply()` applies those frozen bridge maps to every cell (`align = "none"` by default) with optional Empirical Bayes study alignment (chapter 4).
 - `bn_evaluate()` scores a correction, also on held-out bridge samples (chapter 5).
 - `bn_extend()` corrects late batches without changing earlier results (chapter 6).
 - A comparison with CytoNorm and cyCombine on simulated data with a known truth (chapter 7).
@@ -43,7 +43,7 @@ The guide has eight chapters across seven pages.
 
 # 1 Introduction
 
-bridgenorm removes batch effects with bridge samples: reference material from one donor, measured in every batch. Any difference between the bridge cells of two batches is technical, so `bn_fit()` learns the bridge correction from those cells alone and maps every batch onto an anchor batch. `bn_apply()` then applies those frozen bridge maps to every cell and, when at least `min_batches` (default 3) study batches are present, adapts study-cell corrections via covariate-protected Empirical Bayes study alignment while keeping bridge cells at their exact frozen values.
+bridgenorm removes batch effects with bridge samples: reference material from one donor, measured in every batch. Any difference between the bridge cells of two batches is technical, so `bn_fit()` learns the bridge correction from those cells alone and maps every batch onto an anchor batch. `bn_apply()` applies those frozen bridge maps to every cell (`align = "none"` by default) and can optionally adapt study-cell corrections (`align = "auto"`, `"lambda"`, or `"full"`) via covariate-protected Empirical Bayes study alignment while keeping bridge cells at their exact frozen values.
 
 Figure 1.1 maps the chapters onto the lifecycle: `bn_check()` asks whether the design can support a correction, and `bn_evaluate()` asks whether it worked.
 
@@ -68,7 +68,7 @@ Every batch should measure the donor of the anchor, and a bridge sample needs at
 These terms recur in the guide.
 
 - Bridge sample: reference material from one donor, stored under a reference id, with possibly several aliquots (wells) per batch.
-- Study sample: a sample of your experiment, with no reference id. It never enters `bn_fit()`; `bn_apply()` applies the frozen bridge maps and, when at least `min_batches` (default 3) study batches are present, adapts study cells with covariate-protected Empirical Bayes study alignment.
+- Study sample: a sample of your experiment, with no reference id. It never enters `bn_fit()`; `bn_apply()` applies the frozen bridge maps (`align = "none"` by default) and can optionally adapt study cells with covariate-protected Empirical Bayes study alignment when at least `min_batches` (default 3) bridged study batches are present.
 - Anchor: the batch that sets the target scale.
 - Bridged batch: a batch that shares a reference id with the anchor. Only a bridged batch can be corrected.
 - SOM node: a self-organising map (SOM) is trained on the cluster markers of the bridge cells. One node groups cells of one cell state, and the correction is estimated per batch and node, because batch effects can differ between states.
@@ -96,7 +96,8 @@ tibble::tribble(
   "`bn_control()`", "the tuning settings of the fit", "4",
   "`bn_check()`", "tables of bridges, reference cells and noise", "3",
   "`bn_fit()`", "a frozen model", "4",
-  "`bn_apply()`", "the corrected cells and a record of every action", "4",
+  "`bn_apply()`", "the corrected cells and a record of every action (`align = \"none\"` default; optional EB study alignment)", "4",
+  "`bn_apply_fcs()`, `bn_apply_sce()`", "optional `Enhances`-gated streaming FCS and `SingleCellExperiment` adapters", "4",
   "`bn_evaluate()`", "scores before and after, also on held-out bridges", "5",
   "`bn_extend()`", "a model with quantile maps for late batches", "6",
   "`bn_explore()`", "a Shiny app for trying settings on a subsample", "4"
@@ -104,7 +105,7 @@ tibble::tribble(
   knitr::kable(caption = "Table 1.1: **Main functions of bridgenorm.** Each function with what it returns and the chapter where we use it.")
 ```
 
-Let us have a look at what `bn_fit()` and `bn_apply()` do (Figure 1.3). `bn_fit()` uses bridge cells only (Panels A–D): we first place the cells in the nodes of a SOM and estimate a shift per batch and node, then repeat this on the shifted cells and store the quantiles of every marker per batch and node, pulling small nodes toward the batch-wide map (`shrink_k`). When `bn_apply()` runs (Panel E), every cell goes to its nearest node and takes its frozen quantile map (or node shift if unmapped, or stays raw without a bridge). Bridge cells stop there with their exact frozen values. On study cells, when at least `min_batches` (default 3) study batches are present and identifiable, `bn_apply()` estimates a study sensitivity `lambda` and an Empirical Bayes residual batch shift `gamma` per population and marker (controlling for `covariates` and repeated `donor`s); otherwise it falls back to pure bridge correction (`lambda_used = 1`, `gamma_used = 0`).
+Let us have a look at what `bn_fit()` and `bn_apply()` do (Figure 1.3). `bn_fit()` uses bridge cells only (Panels A–D): we first place the cells in the nodes of a SOM and estimate a shift per batch and node, then repeat this on the shifted cells and store equal-weighted shared-donor quantiles of every marker per batch and node, pulling small nodes toward the batch-wide map (`shrink_k`). When `bn_apply()` runs (Panel E), every cell goes to its nearest node and takes its frozen quantile map (or node shift if unmapped, or stays raw without a bridge). Bridge cells stop there with their exact frozen values. At the default `align = "none"`, study cells also stop there (`lambda_used = 1`, `gamma_used = 0`). When you opt into study alignment (`align = "auto"`, `"lambda"`, or `"full"`) with at least `min_batches` (default 3) bridged study batches, `bn_apply()` estimates a positive-part EB study sensitivity `lambda` (locked to 1 on `cluster_markers`) and, when protected by `covariates` or repeated `donor`s (or `align = "full"`), an Empirical Bayes residual batch shift `gamma` per population and marker.
 
 ```{r method, echo = FALSE, out.width = "100%", fig.cap = "Figure 1.3: **Inside bn_fit() and bn_apply().** Panels A and B show the SOM nodes of pass 1 and pass 2 with anchor (orange) and batch (blue) bridge cells. Panels C and D show a quantile map and the shrinkage of a small node. Panel E shows the bridge step and Empirical Bayes study alignment inside bn_apply().", fig.alt = "Five panels. A: pass 1 places bridge cells of the anchor and of a batch in nodes of a SOM grid. B: pass 2 refits on the shifted cells. C: a quantile map moves the quantile curve of a batch onto the curve of the anchor. D: the curve of a small node is pulled toward the batch-wide curve. E: bn_apply() applies the bridge correction to all cells and adapts study cells via sensitivity lambda and Empirical Bayes residual alignment gamma."}
 knitr::include_graphics("../man/figures/schematic-method.svg")
@@ -204,7 +205,7 @@ model <- bn_fit(
 model
 ```
 
-`bn_apply()` corrects every cell, study cells included. Because the toy data have only two batches (fewer than the default `min_batches = 3`), Empirical Bayes study alignment automatically falls back to pure bridge correction (`lambda_used = 1`, `gamma_used = 0`). The table `res$x` keeps the input's rows, order and columns. Figure 2.1 shows marker `M` in the study cells before and after the correction.
+`bn_apply()` corrects every cell, study cells included, defaulting to `align = "none"` (pure frozen bridge correction: `lambda_used = 1`, `gamma_used = 0`; opt-in study alignment via `align = "auto"`, `"lambda"`, or `"full"` requires at least `min_batches = 3` bridged study batches). The table `res$x` keeps the input's rows, order and columns. Figure 2.1 shows marker `M` in the study cells before and after the correction.
 
 ```{r quick-apply}
 res <- bn_apply(model, cells)

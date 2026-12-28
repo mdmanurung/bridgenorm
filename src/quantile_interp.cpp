@@ -15,6 +15,14 @@ Rcpp::List bn_quantile_interp(
   if (n_q != qa.size() || n_q < 2) {
     Rcpp::stop("bn_quantile_interp(): qb and qa must have equal length >= 2.");
   }
+  for (R_xlen_t idx = 0; idx < n_q; ++idx) {
+    if (!std::isfinite(qb[idx]) || !std::isfinite(qa[idx])) {
+      Rcpp::stop("bn_quantile_interp(): qb and qa must be finite.");
+    }
+    if (idx > 0 && !(qb[idx] >= qb[idx - 1])) {
+      Rcpp::stop("bn_quantile_interp(): qb must be non-decreasing.");
+    }
+  }
 
   // Collapse tied qb knots by averaging corresponding qa values (matches ties = mean).
   std::vector<double> ux;

@@ -339,7 +339,7 @@ bn_explore <- function(
                 as.integer(input$grid_y)
               }
             )
-            cur_align <- if (is.null(input$align)) "auto" else input$align
+            cur_align <- if (is.null(input$align)) "none" else input$align
             model <- withCallingHandlers(
               bn_fit(
                 sub,

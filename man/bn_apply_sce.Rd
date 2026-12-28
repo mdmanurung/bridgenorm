@@ -27,5 +27,5 @@ Extracts an expression assay and \code{colData} from a
 \code{SingleCellExperiment}, runs \code{\link{bn_apply}}, and stores the
 corrected marker matrix in \code{assays(sce)[[output_assay]]} while keeping
 all metadata and reduced dimensions intact. Requires
-\pkg{SingleCellExperiment} and \pkg{SummarizedExperiment}.
+\pkg{SingleCellExperiment}, \pkg{SummarizedExperiment}, and \pkg{S4Vectors}.
 }

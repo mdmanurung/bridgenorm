@@ -76,6 +76,12 @@
         call. = FALSE
       )
     }
+    if (align == "none") {
+      warning(
+        "bn_apply(): 'lambda' is ignored when align = \"none\"; pass align = \"lambda\", \"auto\", or \"full\" to apply a frozen lambda.",
+        call. = FALSE
+      )
+    }
   }
   list(covariates = covariates, donor = donor, align = align)
 }
@@ -89,7 +95,7 @@
   inp,
   covariates = NULL,
   donor = NULL,
-  align = "auto",
+  align = "none",
   lambda = NULL,
   min_batches = 3,
   max_se = 0.25,
@@ -286,7 +292,7 @@
     covariates = covariates,
     donor = donor,
     align = align,
-    frozen_lambda = !is.null(lambda),
+    frozen_lambda = align != "none" && !is.null(lambda),
     min_batches = min_batches,
     max_se = max_se,
     min_d_ratio = min_d_ratio,
@@ -828,11 +834,17 @@
       reason = reason
     )
   }
-  if (length(batches) < min_batches) {
-    return(make_zero(sprintf(
-      "fewer than min_batches (%g) batches with study rows",
-      min_batches
-    )))
+  if (length(batches) < max(2L, min_batches)) {
+    return(make_zero(
+      if (length(batches) < min_batches) {
+        sprintf(
+          "fewer than min_batches (%g) batches with study rows",
+          min_batches
+        )
+      } else {
+        "fewer than 2 batches with study rows for residual batch fit"
+      }
+    ))
   }
 
   # Center each node across study samples, then average per sample weighted by cell count.
@@ -924,7 +936,8 @@
     return(invisible(NULL))
   }
   cv <- paste0("cv", seq_len(n_cov))
-  df <- meta[stats::complete.cases(meta[c("batch", cv)]), , drop = FALSE]
+  df <- unique(meta[c("sample", "batch", cv)])
+  df <- df[stats::complete.cases(df[c("batch", cv)]), , drop = FALSE]
   batches <- unique(df$batch)
   if (length(batches) < 2 || nrow(df) < 4) {
     return(invisible(NULL))

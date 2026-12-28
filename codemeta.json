@@ -2,7 +2,7 @@
   "@context": "https://doi.org/10.5063/schema/codemeta-2.0",
   "@type": "SoftwareSourceCode",
   "name": "bridgenorm: Cytometry Batch Correction from Bridge Samples",
-  "description": "Estimates technical batch effects in flow cytometry data from bridge samples, reference material from the same donor measured in every batch. Cells are assigned to the nodes of a self-organising map, a paired shift is fitted per batch and node, and each batch's marker quantiles are mapped onto those of an anchor batch within each node, shrinking small nodes toward the batch-wide curve.",
+  "description": "Estimates technical batch effects in flow cytometry data from bridge samples, reference material from the same donor measured in every batch. Cells are assigned to the nodes of a self-organising map, a paired shift is fitted per batch and node, and each batch's marker quantiles are mapped onto those of an anchor batch within each node on shared bridge donors, shrinking small nodes toward the batch-wide curve. Applying the frozen model defaults to pure frozen bridge correction (align = \"none\"), with optional covariate-protected study alignment via positive-part Empirical Bayes sensitivity rescaling (lambda) and residual batch alignment (gamma). Models are frozen with a digest and applied to new data without changing earlier bridge corrections.",
   "version": "2.1.0",
   "dateModified": "2026-12-26",
   "license": "https://spdx.org/licenses/MIT",

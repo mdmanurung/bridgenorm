@@ -29,7 +29,9 @@ Batch, reference id and aliquot must be constant within a sample.}
 batch effect stays in the corrected data, so choose a batch from a typical
 run.}
 
-\item{transform}{\code{list(name = "asinh", cofactor = <number>)}: the scale
+\item{transform}{\code{list(name = "asinh", cofactor = <number>)} or a named
+positive numeric vector per marker (for example,
+\code{list(name = "asinh", cofactor = c(Lin = 150, M = 6000))}): the scale
 that \code{x} is on. It is recorded and never applied.}
 
 \item{cluster_markers}{Markers that define cell states on the SOM. Each must be
@@ -53,8 +55,10 @@ with a hint.}
 A frozen model of class \code{bn_node_quantile_model} and
   \code{bn_model} with \code{columns}, \code{refit}, \code{settings},
   \code{markers}, \code{transform}, \code{anchor}, \code{pass1}, \code{pass2},
-  \code{quantiles}, \code{target_curve}, \code{software}, \code{created},
-  \code{parent_digest} and \code{digest}. Save a model with \code{saveRDS()}.
+  \code{quantiles}, \code{target_curve}, optional \code{target_quantiles}
+  (shared-donor anchor targets for partial-overlap batches or nodes),
+  \code{software}, \code{created}, \code{parent_digest} and \code{digest}.
+  Save a model with \code{saveRDS()}.
 }
 \description{
 \code{bn_fit()} estimates each batch's technical effect from its bridge cells
@@ -77,17 +81,22 @@ four steps:
     nodes trigger a warning.
   \item Pass 2 repeats this on the pass-1 cells. Its node shifts cover cells
     that cannot be mapped by quantiles.
-  \item For each (batch, pass-2 node) with at least \code{min_cells} reference
-    cells pooled over its reference samples, in a batch whose reference donors
-    are exactly the anchor's, the fit stores the quantiles of every marker at
-    \code{quantile_probs} (\code{stats::quantile()}, type 7).
+  \item For each (batch, pass-2 node) with at least \code{min_cells}
+    shared-donor reference cells, in any batch sharing at least one reference
+    donor (passing \code{min_cells}) with the anchor, the fit builds
+    equal-weighted multi-donor quantile maps at \code{quantile_probs}
+    (\code{stats::quantile()}, type 7) on the shared donor intersection with
+    the anchor. Whenever a node's shared donors are a proper subset of the
+    anchor's donors in that node, the corresponding shared-donor anchor table
+    is stored in \code{target_quantiles}.
   \item Each non-anchor node table is pulled toward what the batch-wide map
-    predicts for the node. The map comes from all the batch's pass-1 reference
-    cells and the anchor's. The weight on the node's own quantiles is
-    \eqn{n / (n + shrink_k)}, with \eqn{n} the batch's reference cells in the
-    node (see \code{\link{bn_control}}). Each column of a shrunk table is then
-    sorted, which is the rearrangement of Chernozhukov, Fernandez-Val and
-    Galichon (2010).
+    predicts for the node. The map comes from the batch's shared-donor pass-1
+    reference cells and the anchor's matching shared-donor reference cells. The
+    weight on the node's own quantiles is \eqn{n / (n + shrink_k)}, with
+    \eqn{n} the batch's shared-donor reference cells in the node (see
+    \code{\link{bn_control}}). Each column of a shrunk table is then sorted,
+    which is the rearrangement of Chernozhukov, Fernandez-Val and Galichon
+    (2010).
 }
 When a reference sample has more than \code{control$train_cells} cells,
 \code{bn_fit()} draws a seeded subsample of \code{train_cells} cells per
@@ -95,18 +104,21 @@ sample, so the SOM training set depends on the within-sample row order of
 \code{x}.
 At apply time, pass 1 is applied and each cell goes to its nearest pass-2 node.
 If the cell's batch and the anchor both have quantiles there, each marker value
-is mapped by linear interpolation from the batch's quantiles to the anchor's.
+is mapped by linear interpolation from the batch's quantiles to the anchor's
+(or to the node's shared-donor \code{target_quantiles} entry when present).
 Beyond the outer quantiles it moves by the difference of the outer quantiles.
-Other cells take the pass-2 node shift. A batch whose reference donors differ
-from the anchor's has no quantiles, because pooled distributions of different
-donors differ by biology. It takes the node shift if it is bridged and stays
-raw if not.
+Other cells take the pass-2 node shift. A batch sharing no reference donor
+passing \code{min_cells} with the anchor has no quantiles; it takes the node
+shift if bridged and stays raw if unbridged.
 
 \strong{Bridged batch.} A batch is bridged when one of its reference samples
 with at least \code{min_cells} cells has a reference id that the anchor batch
 also measures. \code{\link{bn_check}} applies the same rule without
-\code{min_cells}. A bridged batch whose donors are not exactly the anchor's
-gets node shifts only, and \code{bn_fit()} warns which batch.
+\code{min_cells} (and reports \code{bridged_after_min_cells} and
+\code{quantile_eligible}). Any batch sharing at least one reference donor
+passing \code{min_cells} with the anchor gets equal-weighted quantile maps on
+its shared donor intersection; batches sharing zero donors with the anchor
+get no quantile maps, and \code{bn_fit()} warns which batches.
 
 Run \code{\link{bn_check}} before the fit. After it, \code{\link{bn_apply}}
 applies the bridge model and adapts it to study samples,

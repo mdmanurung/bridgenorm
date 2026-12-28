@@ -77,10 +77,15 @@
   out <- list(name = transform[["name"]])
   if (transform[["name"]] == "asinh") {
     cf <- transform[["cofactor"]]
-    ok_scalar <- is.numeric(cf) && length(cf) == 1 && !is.na(cf) && cf > 0
+    ok_scalar <- is.numeric(cf) &&
+      length(cf) == 1 &&
+      is.null(names(cf)) &&
+      is.finite(cf) &&
+      cf > 0
     ok_named <- is.numeric(cf) &&
       length(cf) >= 1 &&
       !is.null(names(cf)) &&
+      !anyNA(names(cf)) &&
       all(nzchar(names(cf))) &&
       !anyDuplicated(names(cf)) &&
       all(is.finite(cf) & cf > 0)

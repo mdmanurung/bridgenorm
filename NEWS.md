@@ -11,7 +11,7 @@
 
 * Added C++ linear quantile interpolation (`src/quantile_interp.cpp`) matching `stats::approx(..., ties = mean)` with constant-shift tail extrapolation and exact tail-extrapolation tracking (`result$tail_extrapolation`).
 * Added optional `donor` repeat-donor concordance (`ev$donor_concordance`), study OOD distance quantiles (`ev$ood`), and `ev$tail_extrapolation` to `bn_evaluate()`; added `quantile_eligible` to `bn_check()$bridges`; upgraded `autoplot(..., type = "alignment")` to a heatmap for `> 12` markers; exposed `grid` and `align` in `bn_explore()`.
-* Added `Suggests`-gated `bn_apply_fcs()` (two-pass streaming FCS apply preserving `lambda`/`gamma` study alignment via `flowCore`) and `bn_apply_sce()` (`SingleCellExperiment` adapter).
+* Added `Enhances`-gated `bn_apply_fcs()` (two-pass streaming FCS apply preserving `lambda`/`gamma` study alignment via `flowCore`) and `bn_apply_sce()` (`SingleCellExperiment` adapter).
 
 # bridgenorm 2.0.1
 

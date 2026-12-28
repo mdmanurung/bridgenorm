@@ -33,11 +33,15 @@ function rebuilds the anchor's node tables and batch-wide curve from \code{x}
 and stops if they differ from the frozen ones, so a wrong anchor file is
 caught.
 
-A new batch gets tables only if its reference donors (aliquots with at least
-\code{min_cells} cells) equal the anchor's. Otherwise it keeps node shifts and a
-warning names it. If no new batch qualifies, \code{bn_extend()} stops. As in the
-fit, a warning names batches whose donor cell shares differ from the anchor's
-by more than 10 percentage points.
+A new batch gets equal-weighted quantile maps on its shared reference donor
+intersection with the anchor (aliquots and nodes with at least
+\code{min_cells} cells), storing shared-donor anchor targets in
+\code{target_quantiles} whenever a node's shared donors are a proper subset of
+the anchor's donors in that node. Only new batches sharing no reference donor
+passing \code{min_cells} with the anchor get no quantile maps (they keep node
+shifts and a warning names them). If no new batch shares a donor with the
+anchor, \code{bn_extend()} stops. Only batches that receive at least one
+quantile table are recorded in \code{settings$extended_batches}.
 }
 \examples{
 # Two batches, each with two bridge wells (aliquots) of one reference donor and one study

@@ -11,27 +11,33 @@ reference material from one donor that is measured in every batch.
 \code{\link{bn_fit}} learns a frozen bridge model from bridge cells only and
 maps every batch onto an anchor batch; study cells never enter the fit, and
 frozen bridge effects never change when late batches arrive.
-\code{\link{bn_apply}} applies the frozen bridge maps to every cell and, when
-at least \code{min_batches} study batches are present, adapts study-cell
-corrections via covariate-protected Empirical Bayes study alignment while
-keeping bridge cells at their exact frozen values.
+\code{\link{bn_apply}} applies the frozen bridge maps to every cell
+(\code{align = "none"} by default) and can optionally adapt study-cell
+corrections (\code{align = "auto"}, \code{"lambda"}, or \code{"full"}) via
+covariate-protected Empirical Bayes study alignment while keeping bridge
+cells at their exact frozen values.
 }
 \details{
-The seven exported functions follow one lifecycle.
+Ten exported functions cover one lifecycle plus optional ecosystem adapters.
 \enumerate{
   \item \code{\link{bn_columns}} names the columns of your cell table, and
     \code{\link{bn_control}} holds the tuning settings.
   \item \code{\link{bn_check}} reports bridges, reference cells and bridge
     noise, so you can choose the anchor.
   \item \code{\link{bn_fit}} fits a frozen anchor node-quantile model from
-    bridge cells.
+    bridge cells using equal-weighted shared-donor quantile maps.
   \item \code{\link{bn_apply}} applies the frozen bridge model to all cells
-    and adapts study-cell corrections via between-batch sensitivity rescaling
-    (\code{lambda}) and Empirical Bayes residual batch alignment
-    (\code{gamma}).
+    (\code{align = "none"} by default) and optionally adapts study-cell
+    corrections via positive-part Empirical Bayes sensitivity rescaling
+    (\code{lambda}, locked to 1 on \code{cluster_markers}) and Empirical
+    Bayes residual batch alignment (\code{gamma}). For large cohorts or
+    Bioconductor workflows, \code{\link{bn_apply_fcs}} streams FCS files in
+    two passes (\pkg{flowCore}) and \code{\link{bn_apply_sce}} applies a
+    model to a \code{SingleCellExperiment}.
   \item \code{\link{bn_extend}} adds quantile maps for batches measured later.
-  \item \code{\link{bn_evaluate}} scores the correction, on held-out bridge
-    samples if you ask.
+  \item \code{\link{bn_evaluate}} scores the correction, including held-out
+    bridge samples, repeat-donor concordance, OOD distances and tail
+    extrapolation.
   \item \code{\link{bn_explore}} opens a Shiny app that refits on a subsample,
     to try settings.
 }

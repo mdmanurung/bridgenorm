@@ -81,6 +81,21 @@ A \code{bn_evaluation}, a list of tibbles.
       unless \code{result} is a \code{bn_result} of a node-quantile model with
       study cells. A batch without study cells has \code{n_cells} 0 and
       \code{share} \code{NA}.}
+    \item{\code{donor_concordance}}{With \code{donor} and study cells only:
+      \code{arm}, \code{marker}, \code{n_donors}, \code{n_pairs},
+      \code{median_abs_diff} (median absolute difference of study-sample marker
+      medians across between-batch pairs of repeated study donors). \code{NULL}
+      otherwise.}
+    \item{\code{ood}}{For a \code{bn_result} of a node-quantile model with
+      study cells: \code{batch}, \code{n_cells}, \code{median_dist},
+      \code{p95_dist} (standardized Euclidean distance of study cells, mapped
+      through pass 1 and pass 2's global pre-shift into
+      \code{model$pass2$map}'s coordinate space, to their nearest pass-2 SOM
+      node). \code{NULL} otherwise.}
+    \item{\code{tail_extrapolation}}{For a \code{bn_result} with
+      tail-extrapolation counts: \code{result$tail_extrapolation}
+      (\code{batch}, \code{marker}, \code{n_tail}, \code{n_valid},
+      \code{share}). \code{NULL} otherwise.}
     \item{\code{holdout}}{With \code{holdout} only: \code{reference_id},
       \code{n_cells}, \code{m1_uncorrected}, \code{m1_refit}.}
   }

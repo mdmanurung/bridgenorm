@@ -32,10 +32,11 @@ a hint.}
 \value{
 A list of class \code{bn_check} with three tibbles: \code{bridges},
   \code{cells} and \code{noise} (\code{NULL} without \code{markers}). In
-  \code{bridges}, \code{bridged} counts every reference sample, and
-  \code{bridged_after_min_cells} only those with at least \code{min_cells}
-  cells per aliquot, counted over all populations as the fit does.
-  Plot it
+  \code{bridges}, \code{bridged} counts every reference sample,
+  \code{bridged_after_min_cells} counts only those with at least
+  \code{min_cells} cells per aliquot (over all populations as the fit does),
+  and \code{quantile_eligible} indicates eligibility for shared-donor
+  quantile maps. Plot it
   with \code{\link[ggplot2]{autoplot}}; see \code{\link{bridgenorm-autoplot}}.
 }
 \description{
@@ -46,12 +47,15 @@ samples. It never chooses the anchor.
 }
 \details{
 \code{bridges}: one row per non-anchor batch, with
-\code{n_shared_with_anchor}, \code{shared_ids} (comma-separated) and
-\code{bridged}. A batch is bridged when one of its reference samples has a
-reference id that the anchor batch also measures. A link through other batches
-does not count. \code{\link{bn_fit}} counts only reference samples with at least
-\code{control$min_cells} cells, so a batch bridged here can be unbridged in the
-fit.
+\code{n_shared_with_anchor}, \code{shared_ids} (comma-separated),
+\code{bridged}, \code{bridged_after_min_cells} and \code{quantile_eligible}.
+A batch is bridged when one of its reference samples has a reference id that
+the anchor batch also measures. A link through other batches does not count.
+\code{\link{bn_fit}} counts only reference samples with at least
+\code{control$min_cells} cells, so a batch bridged here can be unbridged in
+the fit. \code{quantile_eligible} marks batches that are bridged after
+\code{min_cells} (or equal the anchor) and therefore qualify for shared-donor
+quantile maps.
 
 \code{cells}: one row per reference sample, with its \code{sample_id},
 \code{batch}, \code{reference_id}, \code{aliquot} (\code{NA} without an aliquot

@@ -39,7 +39,7 @@ uint64_t* radix_sort(uint64_t* a, uint64_t* b, R_xlen_t n) {
   }
   for (int d = 0; d < kDigits; ++d) {
     uint32_t* c = &count[static_cast<size_t>(d) * kBuckets];
-    if (c[(a[0] >> (d * kDigitBits)) & (kBuckets - 1)] == n) continue;
+    if (static_cast<R_xlen_t>(c[(a[0] >> (d * kDigitBits)) & (kBuckets - 1)]) == n) continue;
     uint32_t sum = 0;
     for (uint32_t j = 0; j < kBuckets; ++j) {
       const uint32_t cj = c[j];
@@ -70,7 +70,7 @@ Rcpp::NumericMatrix bn_sorted_means(const Rcpp::NumericMatrix& x, const Rcpp::Li
   for (R_xlen_t g = 0; g < n_groups; ++g) {
     const Rcpp::IntegerVector rows = groups[g];
     for (int j = 0; j < n_col; ++j) {
-      const double* col = &x[0] + static_cast<R_xlen_t>(j) * n_row;
+      const double* col = x.begin() + static_cast<R_xlen_t>(j) * n_row;
       v.clear();
       for (R_xlen_t k = 0; k < rows.size(); ++k) {
         const int idx = rows[k];

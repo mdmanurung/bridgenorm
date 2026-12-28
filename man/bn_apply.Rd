@@ -2,7 +2,7 @@
 % Please edit documentation in R/api.R
 \name{bn_apply}
 \alias{bn_apply}
-\title{Correct cells with a frozen model and Empirical Bayes study alignment}
+\title{Correct cells with a frozen model and optional Empirical Bayes study alignment}
 \usage{
 bn_apply(
   model,
@@ -43,9 +43,11 @@ Step 1 (\code{lambda}, positive-part EB shrunk toward 1 and locked to 1 on
 \code{covariates} or repeated \code{donor}s protect biology; \code{"full"}
 runs both steps; \code{"lambda"} runs Step 1 only.}
 
-\item{lambda}{\code{NULL} (default) or a frozen \code{lambda} (for example,
-from an earlier \code{bn_apply()$lambda} table or a named numeric vector)
-to reuse instead of re-estimating \code{lambda} from \code{x}.}
+\item{lambda}{\code{NULL} (default) or a frozen \code{lambda} data frame (for
+example, from an earlier \code{bn_apply()$lambda} table, with unique
+\code{(population, marker)} rows and finite \code{lambda_used} in
+\code{[0, 2]}) to reuse instead of re-estimating \code{lambda} from
+\code{x}. Ignored with a warning when \code{align = "none"}.}
 
 \item{min_batches}{Fewest batches with study rows needed by the study
 alignment steps (pass \code{Inf} to disable estimation). Default 3.}
@@ -71,6 +73,9 @@ A \code{bn_result}, a list with these parts.
       fewer than \code{min_cells} cells, with the reason.}
     \item{\code{aliquot_source}}{Where the aliquot came from: the aliquot
       column, or the reference id when \code{x} has no aliquot column.}
+    \item{\code{tail_extrapolation}}{A tibble with one row per quantile-mapped
+      \code{(batch, marker)} recording \code{n_tail}, \code{n_valid} and
+      \code{share} of cells outside the outer quantile knots.}
     \item{\code{lambda}}{A tibble with one row per population and marker:
       \code{lambda_hat}, \code{se}, \code{lambda_used}, \code{n_batches},
       \code{n_rows}, \code{resid_sd_d} and \code{reason}.}
@@ -84,27 +89,33 @@ A \code{bn_result}, a list with these parts.
 }
 \description{
 \code{bn_apply()} corrects the marker values of \code{x} with the frozen
-bridge effects stored in \code{model} and adapts the correction to study
-samples in two covariate-protected steps per population and marker:
+bridge effects stored in \code{model}. By default (\code{align = "none"}), it
+returns the pure frozen bridge correction. When opted in via
+\code{align = "auto"}, \code{"lambda"}, or \code{"full"}, it adapts the
+correction on study cells in up to two covariate-protected steps per
+population and marker:
 \enumerate{
   \item It estimates a study sensitivity \code{lambda} from between-batch
     bridge drift (\code{d_batch}, using sample-by-node means and
-    leave-one-batch-out jackknife standard errors) and rescales the bridge
-    correction on study cells:
-    \code{y1 = raw - lambda * (raw - bridge corrected)}.
+    leave-one-batch-out jackknife standard errors), applies positive-part
+    Empirical Bayes shrinkage toward 1 (locking \code{lambda_used = 1} on
+    \code{cluster_markers}), and rescales the bridge correction on study
+    cells: \code{y1 = raw - lambda_used * (raw - bridge corrected)}.
   \item It estimates any remaining per-batch shift \code{gamma} in
     node-centered study sample means (controlling for \code{covariates} and
     repeated \code{donor}s), shrinks it toward 0 by Empirical Bayes using
-    sample-level standard errors, and subtracts it from study cells only.
+    sample-level standard errors (with small-\eqn{B} \eqn{(B - 1)/B} bias
+    correction on \eqn{\tau^2}), and subtracts it from study cells only.
 }
 Bridge cells keep their exact frozen bridge correction, so frozen bridge
-effects stay unchanged when new batches arrive. When \code{x} has at least
-\code{min_batches} study batches, \code{lambda} and \code{gamma} are estimated
-across the study batches in \code{x}; to keep earlier study-cell values
-bitwise unchanged when late batches arrive, apply the model to the new
-batches alone, pass \code{min_batches = Inf}, or pass \code{align = "none"}.
-\code{x} must be on the model's scale (\code{model$transform}) and have the
-columns named in \code{model$columns}.
+effects stay unchanged when new batches arrive. Under opt-in study alignment
+with at least \code{min_batches} bridged study batches, \code{lambda} and
+\code{gamma} are estimated across the study batches in \code{x}; to keep
+earlier study-cell values bitwise unchanged when late batches arrive, apply
+the model with the default \code{align = "none"}, apply to the new batches
+alone, or pass \code{min_batches = Inf}. \code{x} must be on the model's
+scale (\code{model$transform}) and have the columns named in
+\code{model$columns}.
 }
 \details{
 New data may lack the aliquot column (all cells of one reference id in one
@@ -127,27 +138,32 @@ Each batch falls in one of these cases for the bridge step:
 Abstaining keeps the original value exactly. \code{bn_apply()} prints a message
 naming each batch that stayed entirely raw.
 
-For the study-alignment steps, study samples (cells with a missing reference
-id, or all cells when \code{x} omits the reference column) are used per
-population and marker. In Step 1, rows with at least 10 study cells per
-(sample, node) give \code{y} (raw mean) and \code{d_batch} (batch-by-node
-mean of \code{raw - bridge corrected}), fitting
+For the opt-in study-alignment steps (\code{align != "none"}), study samples
+(cells with a missing reference id, or all cells when \code{x} omits the
+reference column) are used per population and marker. In Step 1, rows with at
+least 10 study cells per (sample, node) give \code{y} (raw mean) and
+\code{d_batch} (batch-by-node mean of \code{raw - bridge corrected}), fitting
 \code{y ~ node + covariates (+ donor) + d_batch}. Numeric covariates enter as
 linear terms; character or factor covariates enter as categorical factors.
-\code{lambda_used} is clamped to \code{[0, 2]} and falls back to 1 (pure
-bridge correction) when fewer than \code{min_batches} batches have study
-rows, when the residual SD of \code{d_batch} over the SD of \code{y} is below
-\code{min_d_ratio}, or when the leave-one-batch-out jackknife SE is
-non-finite or above \code{max_se}. For \code{cluster_markers},
-\code{lambda_used} is attenuated toward 1 because those markers define the SOM
-nodes. In Step 2, node-centered study sample means are regressed on
-\code{covariates (+ donor) + batch} with sum-to-zero contrasts, and the
-estimated \code{gamma} shifts are anchor-centered. \code{gamma_used} falls
-back to 0 when fewer than \code{min_batches} batches have study rows, no
-residual degrees of freedom remain, or \code{batch} is aliased with
-\code{covariates} or \code{donor}. Both \code{lambda} and \code{gamma} are
-confounded with biology that varies with batch unless \code{covariates} or
-repeated \code{donor}s separate the two.
+\code{lambda_hat} is shrunk toward 1 by positive-part Empirical Bayes
+(\code{1 + max(0, 1 - se^2 / (lambda_hat - 1)^2) * (lambda_hat - 1)}),
+clamped to \code{[0, 2]}, and falls back to 1 (pure bridge correction) when
+fewer than \code{min_batches} batches have study rows, when the residual SD
+of \code{d_batch} over the SD of \code{y} is below \code{min_d_ratio}, or
+when the leave-one-batch-out jackknife SE is non-finite or above
+\code{max_se}. For \code{cluster_markers}, \code{lambda_used} is locked to 1
+to avoid SOM-assignment attenuation. In Step 2, node-centered study sample
+means are regressed on \code{covariates (+ donor) + batch} with sum-to-zero
+contrasts, the Empirical Bayes variance component \code{tau^2} applies the
+small-\eqn{B} \eqn{B / (B - 1)} correction, and the shrunk \code{gamma}
+shifts are anchor-centered. When \code{batch} is partially confounded with
+supplied \code{covariates} (sample-level max \eqn{R^2 > 0.70}),
+\code{bn_apply()} warns. \code{gamma_used} falls back to 0 when fewer than
+\code{max(2, min_batches)} batches have study rows, no residual degrees of
+freedom remain, or \code{batch} is aliased with \code{covariates} or
+\code{donor}. Both \code{lambda} and \code{gamma} are confounded with biology
+that varies with batch unless \code{covariates} or repeated \code{donor}s
+separate the two.
 
 To guard against accidental double-correction, \code{bn_apply()} records
 \code{attr(res$x, "bn_corrected")} with the model digest and warns if called

@@ -146,6 +146,7 @@
   new_tables <- list()
   new_target_quantiles <- list()
   anchor_big <- big_idx[ref_cells$batch[big_idx] == anchor]
+  anchor_groups <- split(anchor_big, nodes[anchor_big])
   for (b in added) {
     sh <- shared_by_batch[[b]]
     b_idx <- big_idx[
@@ -158,16 +159,11 @@
     } else {
       integer(0)
     }
-    a_sh_groups <- if (is_partial) split(a_sh_idx, nodes[a_sh_idx]) else list()
-    bq_b <- if (is_partial) {
-      .bn_q_table(
-        x1m[b_idx, , drop = FALSE],
-        probs,
-        ref_cells$reference_id[b_idx]
-      )
-    } else {
-      batch_q[[b]]
-    }
+    bq_b <- .bn_q_table(
+      x1m[b_idx, , drop = FALSE],
+      probs,
+      ref_cells$reference_id[b_idx]
+    )
     tbq <- if (is_partial) {
       .bn_q_table(
         x1m[a_sh_idx, , drop = FALSE],
@@ -179,37 +175,46 @@
     }
     for (nd in names(b_groups)) {
       idx <- b_groups[[nd]]
-      if (length(idx) < table_gate) {
+      a_nd_idx <- anchor_groups[[nd]]
+      if (is.null(a_nd_idx) || length(a_nd_idx) == 0L) {
+        next
+      }
+      b_nd_donors <- unique(ref_cells$reference_id[idx])
+      a_nd_donors <- unique(ref_cells$reference_id[a_nd_idx])
+      nd_shared <- intersect(b_nd_donors, a_nd_donors)
+      if (length(nd_shared) == 0L) {
+        next
+      }
+      idx_use <- idx[ref_cells$reference_id[idx] %in% nd_shared]
+      a_idx_use <- a_nd_idx[ref_cells$reference_id[a_nd_idx] %in% nd_shared]
+      if (length(idx_use) < table_gate || length(a_idx_use) < table_gate) {
         next
       }
       g <- paste(b, nd, sep = "\r")
       a_key <- paste(anchor, nd, sep = "\r")
-      if (!is_partial && !(a_key %in% anchor_frozen)) {
+      use_node_target <- !setequal(nd_shared, a_nd_donors)
+      if (!use_node_target && !(a_key %in% anchor_frozen)) {
         next
       }
-      if (is_partial) {
-        a_idx <- a_sh_groups[[nd]]
-        if (is.null(a_idx) || length(a_idx) < table_gate) {
-          next
-        }
+      if (use_node_target) {
         tq <- .bn_q_table(
-          x1m[a_idx, , drop = FALSE],
+          x1m[a_idx_use, , drop = FALSE],
           probs,
-          ref_cells$reference_id[a_idx]
+          ref_cells$reference_id[a_idx_use]
         )
         new_target_quantiles[[g]] <- tq
       } else {
         tq <- model$quantiles[[a_key]]
       }
       q <- .bn_q_table(
-        x1m[idx, , drop = FALSE],
+        x1m[idx_use, , drop = FALSE],
         probs,
-        ref_cells$reference_id[idx]
+        ref_cells$reference_id[idx_use]
       )
       if (any(k_marker > 0)) {
         q <- .bn_shrink_table(
           q,
-          length(idx),
+          length(idx_use),
           k_marker,
           tq,
           shrink_target,
@@ -228,8 +233,12 @@
   if (length(new_target_quantiles) > 0) {
     updated$target_quantiles <- c(model$target_quantiles, new_target_quantiles)
   }
+  extended_now <- intersect(
+    added,
+    unique(sub("\r.*", "", names(new_tables)))
+  )
   updated$settings$extended_batches <- sort(
-    c(st$extended_batches, added),
+    c(st$extended_batches, extended_now),
     method = "radix"
   )
   updated$parent_digest <- model$digest

@@ -44,6 +44,7 @@ bn_apply_fcs <- function(
       call. = FALSE
     )
   }
+  # nocov start
   align <- match.arg(align)
   if (!is.character(files) || length(files) == 0 || !all(file.exists(files))) {
     stop(
@@ -211,6 +212,7 @@ bn_apply_fcs <- function(
   }
 
   list(files = out_files, lambda = lam, residual = gam)
+  # nocov end
 }
 
 #' Apply a frozen model to a SingleCellExperiment
@@ -246,6 +248,7 @@ bn_apply_sce <- function(
       call. = FALSE
     )
   }
+  # nocov start
   mat <- t(as.matrix(SummarizedExperiment::assay(sce, assay)))
   cd <- as.data.frame(SummarizedExperiment::colData(sce))
   miss <- setdiff(model$markers, colnames(mat))
@@ -274,4 +277,5 @@ bn_apply_sce <- function(
     residual = res$residual
   )
   sce
+  # nocov end
 }

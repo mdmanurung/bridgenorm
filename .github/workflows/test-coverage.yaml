@@ -30,6 +30,7 @@ jobs:
         with:
           extra-packages: any::covr, any::xml2
           needs: coverage
+          dependencies: 'list(direct = c("Depends", "Imports", "LinkingTo", "Suggests"), indirect = "hard")'
       - name: Measure coverage
         shell: Rscript {0}
         run: |

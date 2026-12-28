@@ -586,7 +586,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p>It estimates any remaining per-batch shift <code>gamma</code> in node-centered study sample means (controlling for <code>covariates</code> and repeated <code>donor</code>s), shrinks it toward 0 by Empirical Bayes using sample-level standard errors, and subtracts it from study cells only.</p>
 </li>
 </ol>
-<p>Bridge cells keep their exact frozen bridge correction, so frozen bridge effects stay unchanged when new batches arrive. When <code>x</code> has at least <code>min_batches</code> study batches, <code>lambda</code> and <code>gamma</code> are estimated across the study batches in <code>x</code>; to keep earlier study-cell values bitwise unchanged when late batches arrive, apply the model to the new batches alone or pass <code>min_batches = 99</code>. <code>x</code> must be on the model’s scale (<code>model$transform</code>) and have the columns named in <code>model$columns</code>.</p>
+<p>Bridge cells keep their exact frozen bridge correction, so frozen bridge effects stay unchanged when new batches arrive. When <code>x</code> has at least <code>min_batches</code> study batches, <code>lambda</code> and <code>gamma</code> are estimated across the study batches in <code>x</code>; to keep earlier study-cell values bitwise unchanged when late batches arrive, apply the model to the new batches alone, pass <code>min_batches = Inf</code>, or pass <code>align = “none”</code>. <code>x</code> must be on the model’s scale (<code>model$transform</code>) and have the columns named in <code>model$columns</code>.</p>
 </section><section id="usage" class="level3"><h3 class="anchored" data-anchor-id="usage">Usage</h3>
 <pre><code class="language-R">bn_apply(
   model,
@@ -594,6 +594,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   covariates = NULL,
   donor = NULL,
   unsupported = "abstain",
+  align = c("none", "auto", "full", "lambda"),
+  lambda = NULL,
   min_batches = 3,
   max_se = 0.25,
   min_d_ratio = 0.05
@@ -622,7 +624,7 @@ Data frame of cells with the model’s columns.
 <code id="covariates">covariates</code>
 </td>
 <td>
-<code>NULL</code> (default) or names of protected biological columns of <code>x</code> that are constant within a sample. They enter the study alignment fits as fixed effects.
+<code>NULL</code> (default) or names of protected biological columns of <code>x</code> that are constant within a sample. They enter the study alignment fits as fixed effects (numeric columns as linear terms; character or factor columns as factors).
 </td>
 </tr>
 <tr>
@@ -643,10 +645,26 @@ Data frame of cells with the model’s columns.
 </tr>
 <tr>
 <td style="white-space: collapse; font-family: monospace; vertical-align: top">
+<code id="align">align</code>
+</td>
+<td>
+Study-alignment mode: <code>“none”</code> (default) skips study alignment and returns the frozen bridge correction only; <code>“auto”</code> runs Step 1 (<code>lambda</code>, positive-part EB shrunk toward 1 and locked to 1 on <code>cluster_markers</code>) and runs Step 2 (<code>gamma</code>) only when <code>covariates</code> or repeated <code>donor</code>s protect biology; <code>“full”</code> runs both steps; <code>“lambda”</code> runs Step 1 only.
+</td>
+</tr>
+<tr>
+<td style="white-space: collapse; font-family: monospace; vertical-align: top">
+<code id="lambda">lambda</code>
+</td>
+<td>
+<code>NULL</code> (default) or a frozen <code>lambda</code> (for example, from an earlier <code>bn_apply()$lambda</code> table or a named numeric vector) to reuse instead of re-estimating <code>lambda</code> from <code>x</code>.
+</td>
+</tr>
+<tr>
+<td style="white-space: collapse; font-family: monospace; vertical-align: top">
 <code id="min_batches">min_batches</code>
 </td>
 <td>
-Fewest batches with study rows needed by the study alignment steps. Default 3.
+Fewest batches with study rows needed by the study alignment steps (pass <code>Inf</code> to disable estimation). Default 3.
 </td>
 </tr>
 <tr>
@@ -695,7 +713,8 @@ The batch abstains.
 </dd>
 </dl>
 <p>Abstaining keeps the original value exactly. <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code> prints a message naming each batch that stayed entirely raw.</p>
-<p>For the study-alignment steps, study samples (cells with a missing reference id, or all cells when <code>x</code> omits the reference column) are used per population and marker. In Step 1, rows with at least 10 study cells per (sample, node) give <code>y</code> (raw mean) and <code>d_batch</code> (batch-by-node mean of <code>raw - bridge corrected</code>), fitting <code>y ~ node + covariates (+ donor) + d_batch</code>. <code>lambda_used</code> falls back to 1 (pure bridge correction) when fewer than <code>min_batches</code> batches have study rows, when the residual SD of <code>d_batch</code> over the SD of <code>y</code> is below <code>min_d_ratio</code>, or when the leave-one-batch-out jackknife SE is non-finite or above <code>max_se</code>. In Step 2, node-centered study sample means are regressed on <code>covariates (+ donor) + batch</code> with sum-to-zero contrasts. <code>gamma_used</code> falls back to 0 when fewer than <code>min_batches</code> batches have study rows, no residual degrees of freedom remain, or <code>batch</code> is aliased with <code>covariates</code> or <code>donor</code>. Both <code>lambda</code> and <code>gamma</code> are confounded with biology that varies with batch unless <code>covariates</code> or repeated <code>donor</code>s separate the two.</p>
+<p>For the study-alignment steps, study samples (cells with a missing reference id, or all cells when <code>x</code> omits the reference column) are used per population and marker. In Step 1, rows with at least 10 study cells per (sample, node) give <code>y</code> (raw mean) and <code>d_batch</code> (batch-by-node mean of <code>raw - bridge corrected</code>), fitting <code>y ~ node + covariates (+ donor) + d_batch</code>. Numeric covariates enter as linear terms; character or factor covariates enter as categorical factors. <code>lambda_used</code> is clamped to <code>[0, 2]</code> and falls back to 1 (pure bridge correction) when fewer than <code>min_batches</code> batches have study rows, when the residual SD of <code>d_batch</code> over the SD of <code>y</code> is below <code>min_d_ratio</code>, or when the leave-one-batch-out jackknife SE is non-finite or above <code>max_se</code>. For <code>cluster_markers</code>, <code>lambda_used</code> is attenuated toward 1 because those markers define the SOM nodes. In Step 2, node-centered study sample means are regressed on <code>covariates (+ donor) + batch</code> with sum-to-zero contrasts, and the estimated <code>gamma</code> shifts are anchor-centered. <code>gamma_used</code> falls back to 0 when fewer than <code>min_batches</code> batches have study rows, no residual degrees of freedom remain, or <code>batch</code> is aliased with <code>covariates</code> or <code>donor</code>. Both <code>lambda</code> and <code>gamma</code> are confounded with biology that varies with batch unless <code>covariates</code> or repeated <code>donor</code>s separate the two.</p>
+<p>To guard against accidental double-correction, <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code> records <code>attr(res$x, “bn_corrected”)</code> with the model digest and warns if called on data that already carry that attribute.</p>
 </section><section id="value" class="level3"><h3 class="anchored" data-anchor-id="value">Value</h3>
 <p>A <code>bn_result</code>, a list with these parts.</p>
 <dl>
@@ -791,7 +810,7 @@ The study-alignment settings used.
 <span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply</a></span><span class="op">(</span><span class="va">model</span>, <span class="va">cells</span><span class="op">)</span></span>
 <span><span class="va">res</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>&lt;bn_result&gt; 16 applied, 0 abstained (batch x population x marker) | model digest: df13b98401517081954b514bc2459a08 
+<pre><code>&lt;bn_result&gt; 16 applied, 0 abstained (batch x population x marker) | model digest: 39ee0262bb506c312cc174db5e13f3f5 
 Study alignment: 2 population x marker pair(s), lambda_used 1..1, max |gamma| 0</code></pre>
 </div>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="co"># Mean of M in the study samples per batch, before and after.</span></span>

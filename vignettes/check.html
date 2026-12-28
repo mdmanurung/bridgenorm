@@ -645,12 +645,13 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span><span class="va">chk</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_check.html">bn_check</a></span><span class="op">(</span><span class="va">cells</span>, anchor <span class="op">=</span> <span class="st">"b1"</span>, markers <span class="op">=</span> <span class="st">"M"</span>, columns <span class="op">=</span> <span class="va">cols</span><span class="op">)</span></span>
 <span><span class="va">chk</span></span>
 <span><span class="co">#&gt; &lt;bn_check&gt; 3 non-anchor batch(es), 1 unbridged; 8 reference sample(s), 1 below min_cells</span></span>
-<span><span class="co">#&gt; # A tibble: 3 × 5</span></span>
+<span><span class="co">#&gt; # A tibble: 3 × 6</span></span>
 <span><span class="co">#&gt;   batch n_shared_with_anchor shared_ids bridged bridged_after_min_cells</span></span>
 <span><span class="co">#&gt;   &lt;chr&gt;                &lt;int&gt; &lt;chr&gt;      &lt;lgl&gt;   &lt;lgl&gt;                  </span></span>
 <span><span class="co">#&gt; 1 b2                       1 "donor1"   TRUE    TRUE                   </span></span>
 <span><span class="co">#&gt; 2 b3                       0 ""         FALSE   FALSE                  </span></span>
 <span><span class="co">#&gt; 3 b4                       1 "donor1"   TRUE    TRUE                   </span></span>
+<span><span class="co">#&gt; # ℹ 1 more variable: quantile_eligible &lt;lgl&gt;</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; $noise:</span></span>
 <span><span class="co">#&gt; # A tibble: 4 × 9</span></span>
@@ -792,11 +793,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">too_small</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="va">synthetic</span>, <span class="va">case</span> <span class="op">==</span> <span class="st">"too_small"</span><span class="op">)</span></span>
 <span><span class="va">small_chk</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_check.html">bn_check</a></span><span class="op">(</span><span class="va">too_small</span>, anchor <span class="op">=</span> <span class="st">"b1"</span>, markers <span class="op">=</span> <span class="st">"M"</span>, columns <span class="op">=</span> <span class="va">cols</span><span class="op">)</span></span>
 <span><span class="va">small_chk</span><span class="op">$</span><span class="va">bridges</span></span>
-<span><span class="co">#&gt; # A tibble: 2 × 5</span></span>
+<span><span class="co">#&gt; # A tibble: 2 × 6</span></span>
 <span><span class="co">#&gt;   batch n_shared_with_anchor shared_ids bridged bridged_after_min_cells</span></span>
 <span><span class="co">#&gt;   &lt;chr&gt;                &lt;int&gt; &lt;chr&gt;      &lt;lgl&gt;   &lt;lgl&gt;                  </span></span>
 <span><span class="co">#&gt; 1 b2                       1 donor1     TRUE    FALSE                  </span></span>
-<span><span class="co">#&gt; 2 b3                       1 donor1     TRUE    TRUE</span></span>
+<span><span class="co">#&gt; 2 b3                       1 donor1     TRUE    TRUE                   </span></span>
+<span><span class="co">#&gt; # ℹ 1 more variable: quantile_eligible &lt;lgl&gt;</span></span>
 <span><span class="va">small_chk</span><span class="op">$</span><span class="va">cells</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html">select</a></span><span class="op">(</span><span class="va">batch</span>, <span class="va">reference_id</span>, <span class="va">aliquot</span>, <span class="va">n_cells</span>, <span class="va">meets_min_cells</span><span class="op">)</span></span>
 <span><span class="co">#&gt; # A tibble: 5 × 5</span></span>
@@ -811,8 +813,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p>The check passes b2, but <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_fit.html">bn_fit()</a></code> leaves out wells below <code>min_cells</code>. We count the reasons that <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code> records per batch and pass.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">res_small</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply</a></span><span class="op">(</span><span class="fu">fit_synthetic</span><span class="op">(</span><span class="va">too_small</span><span class="op">)</span>, <span class="va">too_small</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Warning: No quantile maps for batch(es) b2: their reference donors passing</span></span>
-<span><span class="co">#&gt; min_cells differ from the anchor's (donor1). They get node shifts only, or stay</span></span>
+<span><span class="co">#&gt; Warning: No quantile maps for batch(es) b2: they share no reference donor</span></span>
+<span><span class="co">#&gt; passing min_cells with the anchor (donor1). They get node shifts only, or stay</span></span>
 <span><span class="co">#&gt; raw if unbridged; see the fit's actions.</span></span>
 <span><span class="co">#&gt; bn_apply(): no correction applied to batch(es) b2; their values are unchanged. See result$actions$reason.</span></span>
 <span><span class="va">res_small</span><span class="op">$</span><span class="va">actions</span> <span class="op">|&gt;</span></span>
@@ -833,15 +835,16 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">other_donor</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="va">synthetic</span>, <span class="va">case</span> <span class="op">==</span> <span class="st">"other_donor"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_check.html">bn_check</a></span><span class="op">(</span><span class="va">other_donor</span>, anchor <span class="op">=</span> <span class="st">"b1"</span>, markers <span class="op">=</span> <span class="st">"M"</span>, columns <span class="op">=</span> <span class="va">cols</span><span class="op">)</span><span class="op">$</span><span class="va">bridges</span></span>
-<span><span class="co">#&gt; # A tibble: 2 × 5</span></span>
+<span><span class="co">#&gt; # A tibble: 2 × 6</span></span>
 <span><span class="co">#&gt;   batch n_shared_with_anchor shared_ids bridged bridged_after_min_cells</span></span>
 <span><span class="co">#&gt;   &lt;chr&gt;                &lt;int&gt; &lt;chr&gt;      &lt;lgl&gt;   &lt;lgl&gt;                  </span></span>
 <span><span class="co">#&gt; 1 b2                       1 "donor1"   TRUE    TRUE                   </span></span>
-<span><span class="co">#&gt; 2 b3                       0 ""         FALSE   FALSE</span></span>
+<span><span class="co">#&gt; 2 b3                       0 ""         FALSE   FALSE                  </span></span>
+<span><span class="co">#&gt; # ℹ 1 more variable: quantile_eligible &lt;lgl&gt;</span></span>
 <span></span>
 <span><span class="va">res_donor</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply</a></span><span class="op">(</span><span class="fu">fit_synthetic</span><span class="op">(</span><span class="va">other_donor</span><span class="op">)</span>, <span class="va">other_donor</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Warning: No quantile maps for batch(es) b3: their reference donors passing</span></span>
-<span><span class="co">#&gt; min_cells differ from the anchor's (donor1). They get node shifts only, or stay</span></span>
+<span><span class="co">#&gt; Warning: No quantile maps for batch(es) b3: they share no reference donor</span></span>
+<span><span class="co">#&gt; passing min_cells with the anchor (donor1). They get node shifts only, or stay</span></span>
 <span><span class="co">#&gt; raw if unbridged; see the fit's actions.</span></span>
 <span><span class="co">#&gt; bn_apply(): no correction applied to batch(es) b3; their values are unchanged. See result$actions$reason.</span></span>
 <span><span class="va">res_donor</span><span class="op">$</span><span class="va">actions</span> <span class="op">|&gt;</span></span>
@@ -865,6 +868,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p><strong>Do I need markers for the check?</strong> No.&nbsp;Without <code>markers</code>, <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_check.html">bn_check()</a></code> returns the bridges and the cells, and <code>noise</code> is <code>NULL</code>.</p>
 <p><strong>Why does the check not flag problems?</strong> The right limits depend on your assay, so the tables state facts and you decide.</p>
 <p><strong>What if every batch has a different donor?</strong> Then no batch is bridged and every batch stays raw. You need at least one donor that the anchor and the batch share.</p>
+<p><strong>What if a batch lacks one of several anchor reference IDs?</strong> When a batch does not share every <code>reference_id</code> present in the anchor, 2.0.1 gives that batch node shifts only (no quantile maps). In one multi-batch spectral cohort, this made 2.0.1 worse than a 3.0.0 prototype in 5 of 5 such batches; pooling the reference IDs made it better in 7 of 7 batches (post hoc, alignment off). Pool <code>reference_id</code> by assigning the same ID to equivalent bridge wells across batches when batches do not share every anchor reference ID.</p>
 <p><strong>Next:</strong> chapter 4 fits the model on the batches that pass the check.</p>
 
 

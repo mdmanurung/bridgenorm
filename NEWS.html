@@ -563,6 +563,57 @@ ul.task-list li input[type="checkbox"] {
 
 
 
+<section id="bridgenorm-2.1.0" class="level1">
+<h1>bridgenorm 2.1.0</h1>
+<section id="statistical-default-updates" class="level2">
+<h2 class="anchored" data-anchor-id="statistical-default-updates">Statistical &amp; default updates</h2>
+<ul>
+<li><strong>Default <code>align</code> changed to <code>"none"</code></strong> (<code>align = c("none", "auto", "full", "lambda")</code>): S2.2/S2.3 validation (<code>tools/sim-null-fpr.R</code>, 30 seeds) showed <code>align = "auto"</code> had balanced pure-null FPR <code>0.067</code> (vs <code>0.033</code> for <code>"none"</code>) and LOBO 95% coverage <code>0.867</code> at <code>lambda_true = 0.5, 1.5</code> (below the <code>0.90</code> gate). Pure frozen bridge correction is now the default; pass <code>align = "auto"</code>, <code>"lambda"</code>, or <code>"full"</code> to opt into study alignment.</li>
+<li><strong>Shared-donor equal-weighted quantile maps:</strong> <code>bn_fit()</code> and <code>bn_extend()</code> now build equal-weighted multi-donor quantile maps on each batch’s shared donor intersection with the anchor (storing shared-donor anchor targets in <code>model$target_quantiles</code> for partial-overlap batches). Only batches sharing zero donors with the anchor fall back to pass-2 node shifts.</li>
+<li><strong>Smooth EB <code>lambda</code> shrinkage, cluster-marker guard &amp; small-B <code>gamma</code>:</strong> <code>bn_apply()</code> now applies positive-part Empirical Bayes shrinkage toward <code>1</code> for <code>lambda</code>, locks <code>lambda_used = 1</code> on <code>cluster_markers</code> to avoid SOM attenuation, corrects the <code>(B - 1)/B</code> sum-to-zero downward bias on <code>gamma</code> <code>tau2</code>, and warns when <code>batch</code> is partially confounded with supplied <code>covariates</code> (max <code>R^2 &gt; 0.70</code>).</li>
+<li><strong>Per-marker <code>transform$cofactor</code>:</strong> <code>transform = list(name = "asinh", cofactor = c(M1 = 150, M2 = 6000))</code> now accepts named positive numeric vectors per marker alongside scalar cofactors.</li>
+</ul>
+</section>
+<section id="performance-diagnostics-ecosystem-adapters" class="level2">
+<h2 class="anchored" data-anchor-id="performance-diagnostics-ecosystem-adapters">Performance, diagnostics &amp; ecosystem adapters</h2>
+<ul>
+<li>Added C++ linear quantile interpolation (<code>src/quantile_interp.cpp</code>) matching <code>stats::approx(..., ties = mean)</code> with constant-shift tail extrapolation and exact tail-extrapolation tracking (<code>result$tail_extrapolation</code>).</li>
+<li>Added optional <code>donor</code> repeat-donor concordance (<code>ev$donor_concordance</code>), study OOD distance quantiles (<code>ev$ood</code>), and <code>ev$tail_extrapolation</code> to <code>bn_evaluate()</code>; added <code>quantile_eligible</code> to <code>bn_check()$bridges</code>; upgraded <code>autoplot(..., type = "alignment")</code> to a heatmap for <code>&gt; 12</code> markers; exposed <code>grid</code> and <code>align</code> in <code>bn_explore()</code>.</li>
+<li>Added <code>Suggests</code>-gated <code>bn_apply_fcs()</code> (two-pass streaming FCS apply preserving <code>lambda</code>/<code>gamma</code> study alignment via <code>flowCore</code>) and <code>bn_apply_sce()</code> (<code>SingleCellExperiment</code> adapter).</li>
+</ul>
+</section>
+</section>
+<section id="bridgenorm-2.0.1" class="level1">
+<h1>bridgenorm 2.0.1</h1>
+<section id="bug-fixes" class="level2">
+<h2 class="anchored" data-anchor-id="bug-fixes">Bug fixes</h2>
+<ul>
+<li>Abstained batches and abstained <code>(batch, node)</code> pairs in the bridge step are now excluded from study alignment (<code>lambda</code>, <code>gamma</code>, and subtraction) so raw batches stay bitwise unchanged and do not shift bridged batches (<code>H1</code>).</li>
+<li><code>bn_evaluate(..., holdout = ...)</code> now applies the refit with <code>align = "none"</code>, isolating held-out bridge scores from in-sample study alignment (<code>H2</code>).</li>
+<li>Sub-<code>min_cells</code> aliquots and non-anchor donors no longer enter quantile tables or batch-wide shrinkage curves in <code>bn_fit()</code> or <code>bn_extend()</code> (<code>C2</code>).</li>
+<li>Text <code>"NA"</code>, <code>"N/A"</code>, and <code>"NONE"</code> in the reference column now stop in <code>bn_apply()</code> and <code>bn_extend()</code> as well (<code>C4</code>).</li>
+<li><code>bn_apply(..., donor = ...)</code> warns when study samples have <code>NA</code> donor and retains samples when no donor is repeated across batches (<code>F5</code>).</li>
+<li><code>shrink_k = "eb"</code> now works with a single marker (<code>F7</code>).</li>
+<li>Fixed <code>min_batches = Inf</code> (now accepted; non-integers like <code>2.5</code> rejected), <code>seed</code> range check (<code>&lt;= .Machine$integer.max</code>), <code>bn_extend()</code> error message (<code>C6</code>), study-only fit batches not reported as unknown in <code>bn_apply()</code> (<code>F9</code>), <code>NA</code> batch error message (<code>F12</code>), non-estimable jackknife SE reason (<code>N11</code>), and fallback to global shift when all SOM node aliquots fall below <code>min_cells</code> (<code>N13</code>).</li>
+</ul>
+</section>
+<section id="study-alignment-safety-updates" class="level2">
+<h2 class="anchored" data-anchor-id="study-alignment-safety-updates">Study-alignment &amp; safety updates</h2>
+<ul>
+<li>Added <code>align = c("auto", "full", "lambda", "none")</code> to <code>bn_apply()</code>. Default <code>"auto"</code> runs <code>lambda</code> when <code>&gt;= min_batches</code> bridged study batches exist, and runs <code>gamma</code> only when <code>covariates</code> or repeated <code>donor</code>s protect biology (pass <code>align = "full"</code> to override) (<code>H3</code>).</li>
+<li>Added <code>lambda = NULL</code> to <code>bn_apply()</code> so a frozen <code>lambda</code> table from an earlier call can be reused on late batches (<code>M4</code>).</li>
+<li><code>gamma</code> now centres on the anchor batch when present in <code>x</code> (<code>N6</code>), and <code>lambda_used</code> is clamped to <code>[0, 2]</code> (<code>N9</code>).</li>
+<li>Added a SOM node-mix warning for both 1-donor and multi-donor bridges (<code>N1/N3</code>) and a double-application warning on <code>bn_apply()</code> (<code>N8</code>).</li>
+</ul>
+</section>
+<section id="diagnostics-performance-benchmarks" class="level2">
+<h2 class="anchored" data-anchor-id="diagnostics-performance-benchmarks">Diagnostics, performance &amp; benchmarks</h2>
+<ul>
+<li><code>autoplot()</code> adds <code>type = "density"</code> and <code>"alignment"</code> for <code>bn_result</code>, <code>type = "study"</code> for <code>bn_evaluation</code>, and supports <code>&gt; 6</code> batches in <code>type = "mad"</code>.</li>
+<li>Reduced peak copies inside <code>bn_apply()</code>; ported <code>tools/sim-compare.R</code>, <code>tools/sim-longitudinal.R</code>, and <code>tools/ext-spectral-eval.R</code> to 2.0.1 and added <code>tools/sim-extend.R</code>.</li>
+</ul>
+</section>
+</section>
 <section id="bridgenorm-2.0.0" class="level1">
 <h1>bridgenorm 2.0.0</h1>
 <ul>

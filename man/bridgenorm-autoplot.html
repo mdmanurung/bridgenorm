@@ -583,10 +583,20 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 autoplot(object, type = c("bridges", "noise", "cells"), ...)
 
 ## S3 method for class 'bn_result'
-autoplot(object, type = "coverage", ...)
+autoplot(
+  object,
+  type = c("coverage", "density", "alignment"),
+  raw = NULL,
+  markers = NULL,
+  ...
+)
 
 ## S3 method for class 'bn_evaluation'
-autoplot(object, type = c("emd", "variance", "coverage", "holdout", "mad"), ...)
+autoplot(
+  object,
+  type = c("emd", "variance", "coverage", "holdout", "mad", "study"),
+  ...
+)
 </code></pre>
 </section><section id="arguments" class="level3"><h3 class="anchored" data-anchor-id="arguments">Arguments</h3>
 <table role="presentation">
@@ -604,6 +614,22 @@ A <code>bn_check</code> from <code>bn_check</code>, a <code>bn_result</code> fro
 </td>
 <td>
 The plot to draw; see Details. The first value is the default.
+</td>
+</tr>
+<tr>
+<td style="white-space: collapse; font-family: monospace; vertical-align: top">
+<code id="raw">raw</code>
+</td>
+<td>
+Optional data frame of uncorrected cells for <code>autoplot.bn_result(…, type = “density”)</code>, with the same number of rows as <code>object$x</code>.
+</td>
+</tr>
+<tr>
+<td style="white-space: collapse; font-family: monospace; vertical-align: top">
+<code id="markers">markers</code>
+</td>
+<td>
+Optional character vector of marker names to plot in <code>autoplot.bn_result(…, type = “density”)</code>; defaults to the first 6 model markers.
 </td>
 </tr>
 <tr>
@@ -627,13 +653,13 @@ Not used.
 <code>bn_result</code>
 </dt>
 <dd>
-<code>“coverage”</code> (default): the share of each batch’s cells by final action; see <code>bn_evaluate</code>.
+<code>“coverage”</code> (default): the share of each batch’s cells by final action; see <code>bn_evaluate</code>. <code>“density”</code>: per-batch marker density, optionally comparing against <code>raw</code> and subsetting <code>markers</code>. <code>“alignment”</code>: study-alignment <code>lambda_used</code> scale factors or residual <code>gamma_used</code> shifts.
 </dd>
 <dt>
 <code>bn_evaluation</code>
 </dt>
 <dd>
-<code>“emd”</code> (default): bridge EMD per marker, batch pair and arm, one panel per reference id. <code>“variance”</code>: percent of variance per component, arm and feature set. <code>“coverage”</code>: as for a <code>bn_result</code>. <code>“holdout”</code>: M1 of the held-out reference ids, uncorrected and refit. <code>“mad”</code>: the MAD of each label, batch and marker before and after the correction, with the identity line.
+<code>“emd”</code> (default): bridge EMD per marker, batch pair and arm, one panel per reference id. <code>“variance”</code>: percent of variance per component, arm and feature set. <code>“coverage”</code>: as for a <code>bn_result</code>. <code>“holdout”</code>: M1 of the held-out reference ids, uncorrected and refit. <code>“mad”</code>: the MAD of each label, batch and marker before and after the correction, with the identity line. <code>“study”</code>: spread ratio of study cells per arm, batch, population and marker.
 </dd>
 </dl></section><section id="value" class="level3"><h3 class="anchored" data-anchor-id="value">Value</h3>
 <p>A ggplot object.</p>

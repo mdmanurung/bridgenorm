@@ -703,7 +703,7 @@ Not used. It catches removed or old arguments (such as <code>*_col</code>, <code
 <p>A batch effect can change the shape of a marker’s distribution within a cell state, not only its location. The fit uses reference cells only and works in four steps:</p>
 <ol>
 <li>
-<p>Pass 1 assigns cells to the nodes of a self-organising map (SOM) trained on <code>cluster_markers</code>. It fits a paired shift per batch and node and applies it to the reference cells.</p>
+<p>Pass 1 assigns cells to the nodes of a self-organising map (SOM) trained on <code>cluster_markers</code>. It fits a paired shift per batch and node and applies it to the reference cells. Pass 1 first fits a global paired shift across all reference cells before node assignment, which assumes the cell-state composition of the bridge samples is similar across batches; large differences in bridge cell-state shares across SOM nodes trigger a warning.</p>
 </li>
 <li>
 <p>Pass 2 repeats this on the pass-1 cells. Its node shifts cover cells that cannot be mapped by quantiles.</p>
@@ -715,7 +715,7 @@ Not used. It catches removed or old arguments (such as <code>*_col</code>, <code
 <p>Each non-anchor node table is pulled toward what the batch-wide map predicts for the node. The map comes from all the batch’s pass-1 reference cells and the anchor’s. The weight on the node’s own quantiles is <span class="math inline">\(n / (n + shrink_k)\)</span>, with <span class="math inline">\(n\)</span> the batch’s reference cells in the node (see <code>bn_control</code>). Each column of a shrunk table is then sorted, which is the rearrangement of Chernozhukov, Fernandez-Val and Galichon (2010).</p>
 </li>
 </ol>
-<p>At apply time, pass 1 is applied and each cell goes to its nearest pass-2 node. If the cell’s batch and the anchor both have quantiles there, each marker value is mapped by linear interpolation from the batch’s quantiles to the anchor’s. Beyond the outer quantiles it moves by the difference of the outer quantiles. Other cells take the pass-2 node shift. A batch whose reference donors differ from the anchor’s has no quantiles, because pooled distributions of different donors differ by biology. It takes the node shift if it is bridged and stays raw if not.</p>
+<p>When a reference sample has more than <code>control$train_cells</code> cells, <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_fit.html">bn_fit()</a></code> draws a seeded subsample of <code>train_cells</code> cells per sample, so the SOM training set depends on the within-sample row order of <code>x</code>. At apply time, pass 1 is applied and each cell goes to its nearest pass-2 node. If the cell’s batch and the anchor both have quantiles there, each marker value is mapped by linear interpolation from the batch’s quantiles to the anchor’s. Beyond the outer quantiles it moves by the difference of the outer quantiles. Other cells take the pass-2 node shift. A batch whose reference donors differ from the anchor’s has no quantiles, because pooled distributions of different donors differ by biology. It takes the node shift if it is bridged and stays raw if not.</p>
 <p><strong>Bridged batch.</strong> A batch is bridged when one of its reference samples with at least <code>min_cells</code> cells has a reference id that the anchor batch also measures. <code>bn_check</code> applies the same rule without <code>min_cells</code>. A bridged batch whose donors are not exactly the anchor’s gets node shifts only, and <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_fit.html">bn_fit()</a></code> warns which batch.</p>
 <p>Run <code>bn_check</code> before the fit. After it, <code>bn_apply</code> applies the bridge model and adapts it to study samples, <code>bn_evaluate</code> scores the correction and <code>bn_explore</code> lets you try settings on a subsample.</p>
 </section><section id="value" class="level3"><h3 class="anchored" data-anchor-id="value">Value</h3>
@@ -758,7 +758,7 @@ Not used. It catches removed or old arguments (such as <code>*_col</code>, <code
 <span><span class="op">)</span></span>
 <span><span class="va">model</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>&lt;bn_node_quantile_model&gt; | anchor: b1 | nodes per pass: 2 | quantile tables: 4 | digest: df13b98401517081954b514bc2459a08 
+<pre><code>&lt;bn_node_quantile_model&gt; | anchor: b1 | nodes per pass: 2 | quantile tables: 4 | digest: 39ee0262bb506c312cc174db5e13f3f5 
 Transform of the fitted data: asinh (cofactor 5) </code></pre>
 </div>
 </div>

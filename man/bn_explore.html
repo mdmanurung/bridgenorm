@@ -589,6 +589,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   columns = bn_columns(),
   control = bn_control(),
   covariates = NULL,
+  donor = NULL,
   cells_per_sample = 5000,
   seed = 473
 )
@@ -633,6 +634,14 @@ The starting values of the sidebar, from <code>bn_control</code>. In the sidebar
 </td>
 <td>
 <code>NULL</code> (default), or sample-level columns for the variance report; see <code>bn_evaluate</code>.
+</td>
+</tr>
+<tr>
+<td style="white-space: collapse; font-family: monospace; vertical-align: top">
+<code id="donor">donor</code>
+</td>
+<td>
+<code>NULL</code> (default), or study-donor column passed to <code>bn_apply</code> and <code>bn_evaluate</code>.
 </td>
 </tr>
 <tr>

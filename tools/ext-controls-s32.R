@@ -13,7 +13,7 @@ suppressPackageStartupMessages({
 # Knobs ------------------------------------------------------------------------
 CELLS_FILE <- Sys.getenv(
   "EXT_CELLS_FILE",
-  "experiments/prototype_v3/data/zenodo_15388817/prepared/ext_spectral_cells.rds"
+  "prepared/ext_spectral_cells.rds"
 )
 OUT_DIR <- "tools/sim-v2.1"
 MAX_CELLS_FILE <- 3000L
@@ -43,7 +43,7 @@ b0 <- sort(unique(cells$batch))[1]
 sub_neg <- cells |>
   filter(.data$batch == b0, .data$reference_id %in% c("tcu1", "tcu2")) |>
   mutate(
-    pseudo_batch = paste0("pb", sample(1:4, n(), replace = TRUE)),
+    pseudo_batch = paste0("pseudo", sample(1:4, n(), replace = TRUE)),
     is_bridge = .data$reference_id == "tcu1",
     sample_id = paste0(
       .data$pseudo_batch,
@@ -66,7 +66,7 @@ cols <- bn_columns(aliquot = "aliquot")
 m_neg <- suppressWarnings(bn_fit(
   sub_neg,
   markers = markers,
-  anchor = "pb1",
+  anchor = "pseudo1",
   transform = list(name = "asinh", cofactor = cof),
   cluster_markers = markers,
   grid = c(4, 4),
@@ -81,7 +81,7 @@ r_neg <- suppressWarnings(suppressMessages(bn_apply(
 )))
 st_neg <- is.na(sub_neg$reference_id)
 neg_tbl <- tibble(
-  marker = markers,
+  marker = sprintf("M%02d", seq_along(markers)),
   median_abs_shift = vapply(
     markers,
     \(mk) {
@@ -148,7 +148,7 @@ st_pos <- is.na(sub_pos$reference_id)
 stim_i <- st_pos & sub_pos$condition == "stim"
 unstim_i <- st_pos & sub_pos$condition == "unstim"
 pos_tbl <- tibble(
-  marker = markers,
+  marker = sprintf("M%02d", seq_along(markers)),
   delta_raw = vapply(
     markers,
     \(mk) {
@@ -174,7 +174,7 @@ utils::write.csv(
 )
 
 cat(sprintf(
-  "\nS3.2 Negative control (median across markers): median_abs_shift = %.4f, p95 = %.4f\n",
+  "S3.2 Negative control (median across markers): median_abs_shift = %.4f, p95 = %.4f\n",
   stats::median(neg_tbl$median_abs_shift),
   stats::median(neg_tbl$p95_abs_shift)
 ))

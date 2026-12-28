@@ -36,11 +36,12 @@ add donor fixed effects.}
 corrected and reports them. \code{"error"} stops when any action is an
 abstention.}
 
-\item{align}{Study-alignment mode: \code{"auto"} (default) runs Step 1
-(\code{lambda}) and Step 2 (\code{gamma}), or reuses a supplied
-\code{lambda} with Step 2; \code{"full"} runs both steps; \code{"lambda"}
-runs Step 1 only; \code{"none"} skips study alignment and returns the bridge
-correction only.}
+\item{align}{Study-alignment mode: \code{"none"} (default) skips study
+alignment and returns the frozen bridge correction only; \code{"auto"} runs
+Step 1 (\code{lambda}, positive-part EB shrunk toward 1 and locked to 1 on
+\code{cluster_markers}) and runs Step 2 (\code{gamma}) only when
+\code{covariates} or repeated \code{donor}s protect biology; \code{"full"}
+runs both steps; \code{"lambda"} runs Step 1 only.}
 
 \item{lambda}{\code{NULL} (default) or a frozen \code{lambda} (for example,
 from an earlier \code{bn_apply()$lambda} table or a named numeric vector)

@@ -45,7 +45,13 @@ bn_apply_fcs <- function(
     )
   }
   # nocov start
-  align <- match.arg(align)
+  .bn_check_model(model)
+  align <- .bn_check_choice(
+    if (missing(align)) "none" else align,
+    "align",
+    c("none", "auto", "full", "lambda"),
+    what = "bn_apply_fcs"
+  )
   if (!is.character(files) || length(files) == 0 || !all(file.exists(files))) {
     stop(
       "'files' must be a non-empty character vector of existing FCS paths.",
@@ -249,6 +255,7 @@ bn_apply_sce <- function(
     )
   }
   # nocov start
+  .bn_check_model(model)
   mat <- t(as.matrix(SummarizedExperiment::assay(sce, assay)))
   cd <- as.data.frame(SummarizedExperiment::colData(sce))
   miss <- setdiff(model$markers, colnames(mat))

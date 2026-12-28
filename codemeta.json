@@ -14,7 +14,7 @@
     "name": "R",
     "url": "https://r-project.org"
   },
-  "runtimePlatform": "R >= 4.1.0",
+  "runtimePlatform": "R >= 4.2.0",
   "applicationCategory": "Flow cytometry",
   "keywords": [
     "flow cytometry",

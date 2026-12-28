@@ -96,6 +96,8 @@
 #'   evenly spaced probabilities between 0.025 and 0.975.
 #' @param covariates \code{NULL} (default), or sample-level columns for the
 #'   variance report; see \code{\link{bn_evaluate}}.
+#' @param donor \code{NULL} (default), or study-donor column passed to
+#'   \code{\link{bn_apply}} and \code{\link{bn_evaluate}}.
 #' @param cells_per_sample Most cells kept per sample. Default 5000.
 #' @param seed Seed of the subsample, of the fit's SOM and of the evaluation's SOM.
 #'   Default 473.
@@ -129,6 +131,7 @@ bn_explore <- function(
   columns = bn_columns(),
   control = bn_control(),
   covariates = NULL,
+  donor = NULL,
   cells_per_sample = 5000,
   seed = 473
 ) {
@@ -157,6 +160,7 @@ bn_explore <- function(
       columns = cols,
       control = control,
       covariates = covariates,
+      donor = donor,
       cells_per_sample = cells_per_sample,
       seed = seed
     )
@@ -270,6 +274,7 @@ bn_explore <- function(
   columns,
   control = bn_control(),
   covariates = NULL,
+  donor = NULL,
   cells_per_sample = 5000,
   seed = 473
 ) {
@@ -356,12 +361,14 @@ bn_explore <- function(
               model,
               sub,
               covariates = covariates,
+              donor = donor,
               align = cur_align
             ))
             ev <- suppressMessages(bn_evaluate(
               sub,
               res,
               covariates = covariates,
+              donor = donor,
               seed = seed
             ))
             list(

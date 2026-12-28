@@ -332,6 +332,19 @@ bn_fit <- function(
     stop("'control' must come from bn_control().", call. = FALSE)
   }
   cols <- .bn_check_columns(columns)
+  tf_chk <- .bn_check_transform(transform)
+  if (!is.null(names(tf_chk$cofactor))) {
+    miss_cf <- setdiff(markers, names(tf_chk$cofactor))
+    if (length(miss_cf) > 0) {
+      stop(
+        sprintf(
+          "Per-marker 'transform$cofactor' is missing marker(s): %s.",
+          paste(miss_cf, collapse = ", ")
+        ),
+        call. = FALSE
+      )
+    }
+  }
   inp <- .bn_input(x, cols, markers)
   model <- .bn_fit_quantile(
     x,
@@ -448,11 +461,12 @@ bn_fit <- function(
 #' @param unsupported \code{"abstain"} (default) keeps values that cannot be
 #'   corrected and reports them. \code{"error"} stops when any action is an
 #'   abstention.
-#' @param align Study-alignment mode: \code{"auto"} (default) runs Step 1
-#'   (\code{lambda}) and Step 2 (\code{gamma}), or reuses a supplied
-#'   \code{lambda} with Step 2; \code{"full"} runs both steps; \code{"lambda"}
-#'   runs Step 1 only; \code{"none"} skips study alignment and returns the bridge
-#'   correction only.
+#' @param align Study-alignment mode: \code{"none"} (default) skips study
+#'   alignment and returns the frozen bridge correction only; \code{"auto"} runs
+#'   Step 1 (\code{lambda}, positive-part EB shrunk toward 1 and locked to 1 on
+#'   \code{cluster_markers}) and runs Step 2 (\code{gamma}) only when
+#'   \code{covariates} or repeated \code{donor}s protect biology; \code{"full"}
+#'   runs both steps; \code{"lambda"} runs Step 1 only.
 #' @param lambda \code{NULL} (default) or a frozen \code{lambda} (for example,
 #'   from an earlier \code{bn_apply()$lambda} table or a named numeric vector)
 #'   to reuse instead of re-estimating \code{lambda} from \code{x}.
@@ -527,9 +541,9 @@ bn_apply <- function(
     .bn_check_model(model)
     inp <- .bn_input(x, model$columns, model$markers, fitted = TRUE)
     align <- .bn_check_choice(
-      if (missing(align)) "auto" else align,
+      if (missing(align)) "none" else align,
       "align",
-      c("auto", "full", "lambda", "none"),
+      c("none", "auto", "full", "lambda"),
       what = "bn_apply"
     )
     tr_args <- .bn_check_transfer_args(

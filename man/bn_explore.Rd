@@ -14,6 +14,7 @@ bn_explore(
   columns = bn_columns(),
   control = bn_control(),
   covariates = NULL,
+  donor = NULL,
   cells_per_sample = 5000,
   seed = 473
 )
@@ -32,6 +33,9 @@ evenly spaced probabilities between 0.025 and 0.975.}
 
 \item{covariates}{\code{NULL} (default), or sample-level columns for the
 variance report; see \code{\link{bn_evaluate}}.}
+
+\item{donor}{\code{NULL} (default), or study-donor column passed to
+\code{\link{bn_apply}} and \code{\link{bn_evaluate}}.}
 
 \item{cells_per_sample}{Most cells kept per sample. Default 5000.}
 

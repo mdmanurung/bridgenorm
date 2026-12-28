@@ -179,7 +179,7 @@ test_that("end-to-end 2.1.0 lifecycle: check -> fit -> apply -> extend -> evalua
     ggplot2::autoplot(res_auto, type = "density", raw = early),
     "ggplot"
   )
-  expect_s3_class(ggplot2::autoplot(ev, type = "m1"), "ggplot")
+  expect_s3_class(ggplot2::autoplot(ev, type = "emd"), "ggplot")
   expect_s3_class(ggplot2::autoplot(ev, type = "study"), "ggplot")
   expect_output(print(chk))
   expect_output(print(model))

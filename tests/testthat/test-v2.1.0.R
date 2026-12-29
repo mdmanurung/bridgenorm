@@ -11,6 +11,18 @@ test_that("bn_quantile_interp matches stats::approx with ties and constant-shift
   expect_equal(got$y, want, tolerance = 1e-12)
   expect_equal(got$n_tail, 2)
   expect_equal(got$n_valid, 9)
+
+  # PCHIP monotonic spline preserves monotonicity, exact knots, and constant-shift tails
+  sp <- bridgenorm:::bn_quantile_interp(v, qb, qa, spline = TRUE)
+  expect_equal(sp$n_tail, 2)
+  expect_equal(sp$n_valid, 9)
+  expect_equal(
+    sp$y[c(1, 2, 4, 6, 8, 9)],
+    want[c(1, 2, 4, 6, 8, 9)],
+    tolerance = 1e-12
+  )
+  expect_true(all(diff(sp$y[!is.na(sp$y)]) >= 0))
+  expect_true(is.na(sp$y[10]))
 })
 
 test_that("per-marker named transform cofactors validate and format cleanly", {

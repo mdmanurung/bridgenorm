@@ -11,14 +11,15 @@ Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
 #endif
 
 // bn_quantile_interp
-Rcpp::List bn_quantile_interp(const Rcpp::NumericVector& v, const Rcpp::NumericVector& qb, const Rcpp::NumericVector& qa);
-RcppExport SEXP _bridgenorm_bn_quantile_interp(SEXP vSEXP, SEXP qbSEXP, SEXP qaSEXP) {
+Rcpp::List bn_quantile_interp(const Rcpp::NumericVector& v, const Rcpp::NumericVector& qb, const Rcpp::NumericVector& qa, const bool spline);
+RcppExport SEXP _bridgenorm_bn_quantile_interp(SEXP vSEXP, SEXP qbSEXP, SEXP qaSEXP, SEXP splineSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type v(vSEXP);
     Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type qb(qbSEXP);
     Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type qa(qaSEXP);
-    rcpp_result_gen = Rcpp::wrap(bn_quantile_interp(v, qb, qa));
+    Rcpp::traits::input_parameter< const bool >::type spline(splineSEXP);
+    rcpp_result_gen = Rcpp::wrap(bn_quantile_interp(v, qb, qa, spline));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -35,7 +36,7 @@ END_RCPP
 }
 
 static const R_CallMethodDef CallEntries[] = {
-    {"_bridgenorm_bn_quantile_interp", (DL_FUNC) &_bridgenorm_bn_quantile_interp, 3},
+    {"_bridgenorm_bn_quantile_interp", (DL_FUNC) &_bridgenorm_bn_quantile_interp, 4},
     {"_bridgenorm_bn_sorted_means", (DL_FUNC) &_bridgenorm_bn_sorted_means, 2},
     {NULL, NULL, 0}
 };

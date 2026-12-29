@@ -508,8 +508,10 @@
       ids
     )
     nodes <- model$map$labels[.bn_node_nearest(mapping$x, model$map)]
+    mapping$x <- NULL
     # The mapping applied the global model to these same cells with the same arguments: keep that result.
     global <- mapping$global
+    mapping$global <- NULL
   } else {
     # The fit of this model on these same cells already applied the global model and found the nodes.
     stopifnot("kept nodes match the rows of x" = length(keep$nodes) == nrow(x))
@@ -535,13 +537,16 @@
     }
   }
   out <- get_xm(local)
-  global_xm <- get_xm(global)
+  local$x <- NULL
 
   # Cells whose (batch, node, marker) has no local effect take the global value (fallback "global").
   actions <- local$actions
   abstained <- actions$action == "abstain"
+  need_global <- model$settings$fallback == "global" && any(abstained)
+  global_xm <- if (need_global) get_xm(global) else NULL
+  global$x <- NULL
   n_markers <- length(model$markers)
-  if (model$settings$fallback == "global") {
+  if (need_global) {
     # Action rows are grouped by (batch, population) with markers in model order (see .bn_apply_effects), so one
     # integer group index per cell gives the row of every marker.
     stopifnot(

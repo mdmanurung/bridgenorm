@@ -682,29 +682,38 @@
   .bn_validate_node_quantile(model)
   d <- .bn_cells(x, samples, population, model$markers, sample_ids)
   ids <- d$cells$sample_id
+  batch_vec <- d$cells$batch
+  aliquot_src <- d$aliquot_source
+  rm(d)
+
+  # Work on a numeric marker matrix through pass 1 and pass 2 to avoid duplicating
+  # non-marker columns and extra matrix copies (keeps peak RAM minimal).
+  xm <- .bn_marker_matrix(x, model$markers)
   r1 <- .bn_apply(
     model$pass1,
-    x,
+    xm,
     samples,
     population,
     transform,
     "abstain",
     sample_ids = ids
   )
-  r2 <- .bn_apply(
-    model$pass2,
-    r1$x,
-    samples,
-    population,
-    transform,
-    "abstain",
-    sample_ids = ids
-  )
-  v <- .bn_marker_matrix(r1$x, model$markers)
+  rm(xm)
+  v <- r1$x
   a1 <- r1$actions
   m1 <- r1$model
   rm(r1)
-  out <- .bn_marker_matrix(r2$x, model$markers)
+
+  r2 <- .bn_apply(
+    model$pass2,
+    v,
+    samples,
+    population,
+    transform,
+    "abstain",
+    sample_ids = ids
+  )
+  out <- r2$x
   a2 <- r2$actions
   m2 <- r2$model
   r2_nodes <- r2$nodes
@@ -713,12 +722,14 @@
 
   # Quantile map where the cell's batch and the anchor both have quantiles in its pass-2 node.
   target <- model$anchor
-  key <- paste(d$cells$batch, r2_nodes, sep = "\r")
+  use_spline <- identical(model$settings$interp, "spline")
+  key <- paste(batch_vec, r2_nodes, sep = "\r")
   mapped_keys <- character(0)
   tied <- list()
   tail_rows <- list()
   rows_of <- split(seq_along(key), key)
-  for (g in intersect(unique(key), names(model$quantiles))) {
+  rm(key)
+  for (g in intersect(names(rows_of), names(model$quantiles))) {
     qa <- if (!is.null(model$target_quantiles[[g]])) {
       model$target_quantiles[[g]]
     } else {
@@ -736,7 +747,12 @@
         tied[[g]] <- c(tied[[g]], m)
         next
       }
-      interp <- bn_quantile_interp(v[i, m], qb[, m], qa[, m])
+      interp <- bn_quantile_interp(
+        v[i, m],
+        qb[, m],
+        qa[, m],
+        spline = use_spline
+      )
       out[i, m] <- interp$y
       tail_rows[[length(tail_rows) + 1L]] <- list(
         batch = b_g,
@@ -747,6 +763,7 @@
     }
     mapped_keys <- c(mapped_keys, g)
   }
+  rm(v, rows_of)
 
   # Actions: pass 1 and pass 2 rows; pass-2 rows of quantile-mapped (batch, node) read node_quantile.
   a1$pass <- 1L
@@ -825,7 +842,7 @@
       model = updated,
       nodes = r2_nodes,
       excluded = r2_exc,
-      aliquot_source = d$aliquot_source,
+      aliquot_source = aliquot_src,
       tail_extrapolation = tail_extrapolation
     ),
     class = "bn_result"

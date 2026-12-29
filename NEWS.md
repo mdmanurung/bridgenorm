@@ -1,3 +1,14 @@
+# bridgenorm 2.1.1
+
+## Performance & quantile interpolation
+
+* **Monotone PCHIP spline option (`bn_control(interp = "spline")`):** Added Fritsch–Carlson monotone cubic Hermite (PCHIP) spline interpolation in `src/quantile_interp.cpp` alongside the default piecewise linear mode (`interp = "linear"`). Stored in `model$settings$interp`, covered by the frozen digest, preserved by `bn_extend()`, and exposed in `bn_explore()`.
+* **Apply-time peak memory reduction:** `.bn_apply_node_quantile()` and `.bn_apply_nodes()` now pass numeric marker matrices through both SOM passes and free intermediate copies early, cutting R heap peak memory by 22.4% (`834 MB -> 647 MB`) and process RSS by 17.1% (`956 MB -> 792 MB`) on 500,000 cells with bitwise-identical outputs (`tools/bench-apply-memory.R`).
+
+## Benchmarks & documentation
+
+* Added head-to-head `4x4` vs `8x8` benchmarks against `CytoNorm` and `cyCombine` (`tools/bench-vs-competitors.R`, `tools/sim-v2.1/vs_competitors_{sim,zenodo}.csv`) and updated `paper/paper.Rmd` Section 4.8 and Discussion.
+
 # bridgenorm 2.1.0
 
 ## Statistical & default updates

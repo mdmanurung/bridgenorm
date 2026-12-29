@@ -51,7 +51,7 @@ bn_evaluate(cells, res) # 4. score before and after
 |---|---|---|
 | Check | `bn_check()` | Report bridges (`quantile_eligible`), reference cells and bridge noise |
 | Fit | `bn_fit()` | Fit a frozen model from bridge cells (equal-weighted shared-donor quantile maps) |
-| Apply | `bn_apply()` | S3 generic for data frames and `SingleCellExperiment` objects (`align = "none"` default; optional EB study alignment) |
+| Apply | `bn_apply()` | Dispatches via S3 on data frames and `SingleCellExperiment` objects (`align = "none"` default; optional EB study alignment) |
 | Extend | `bn_extend()` | Add quantile maps for late batches |
 | Evaluate | `bn_evaluate()` | Score the correction (held-out bridges, donor concordance, OOD, tail extrapolation) |
 

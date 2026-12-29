@@ -4,7 +4,7 @@
 
 * **Five exported functions only:** `bn_check()`, `bn_fit()`, `bn_apply()`, `bn_extend()`, and `bn_evaluate()` (plus S3 `print()` and `autoplot()` methods).
 * **Removed `bn_columns()` and `bn_control()`:** Pass column names (`batch = "batch"`, `sample = "sample_id"`, `reference = "reference_id"`, `aliquot = NULL`, `population = NULL`) and `min_cells = 50L` directly to `bn_fit()` and `bn_check()`. `bn_fit()` now defaults to `cluster_markers = markers`, `grid = c(4L, 4L)`, and `seed = 473L`; `transform` has been removed (cells are expected on a transformed scale, and `bn_fit()` still warns if values look untransformed). Internal tuning knobs (`shrink_k = 1000`, `quantile_probs`, `rlen = 100L`, `train_cells = 500L`, `min_batches = 3`, `max_se = 0.25`, `min_d_ratio = 0.05`, `emd_limit = 2`) are locked to their validated defaults.
-* **S3 `bn_apply()` generic:** `bn_apply()` now dispatches on `data.frame` (`bn_apply.default`) and `SingleCellExperiment` (`bn_apply.SingleCellExperiment`, with `assay = "exprs"` and `output_assay = "bridgenorm"`).
+* **Generic `bn_apply()` dispatch (S3):** `bn_apply()` now dispatches on `data.frame` (`bn_apply.default`) and `SingleCellExperiment` (`bn_apply.SingleCellExperiment`, with `assay = "exprs"` and `output_assay = "bridgenorm"`).
 * **Removed `bn_explore()`, `bn_apply_fcs()`, and `bn_apply_sce()`.**
 
 # bridgenorm 2.1.1

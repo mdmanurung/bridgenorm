@@ -29,12 +29,11 @@ eval_toy_fit <- function(cells, ...) {
     cells,
     markers = c("Lin", "M"),
     anchor = "b1",
-    transform = list(name = "asinh", cofactor = 5),
     cluster_markers = "Lin",
     grid = c(2, 1),
     seed = 1,
-    columns = bn_columns(aliquot = "aliquot"),
-    control = bn_control(min_cells = 50, train_cells = 300, rlen = 20),
+    aliquot = "aliquot",
+    min_cells = 50L,
     ...
   )
 }

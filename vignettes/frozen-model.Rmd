@@ -70,7 +70,7 @@ early <- cells$batch %in% c("b1", "b2", "b3")
 
 ### 6.2.1 Fit and save the model
 
-We fit the model on the early batches with `fit_model()`, which we reuse for the refit. We use `train_cells = 300` and `rlen = 50` for the small data, correct the early batches to get the interim result, and save the model.
+We fit the model on the early batches with `fit_model()`, which we reuse for the refit, correct the early batches to get the interim result, and save the model.
 
 ```{r fit}
 fit_model <- function(x) {
@@ -78,12 +78,10 @@ fit_model <- function(x) {
     x,
     markers = c("Lin", "M"),
     anchor = "b1",
-    transform = list(name = "asinh", cofactor = 5),
     cluster_markers = "Lin",
     grid = c(2, 1),
     seed = 1,
-    columns = bn_columns(aliquot = "aliquot"),
-    control = bn_control(train_cells = 300, rlen = 50)
+    aliquot = "aliquot"
   )
 }
 model <- fit_model(cells[early, ])
@@ -101,11 +99,11 @@ identical(readRDS(path), model)
 
 ### 6.2.2 Apply the model to later batches
 
-We apply the saved model to the late batches b4 and b5. It has no effect for b4 and b5, so `bn_apply()` estimates their node shifts from the bridge wells against the anchor summaries, without shrinkage. With the default `align = "none"`, applying to all batches together keeps every earlier number bitwise identical. When applying to fewer than `min_batches` (default 3) late batches after an earlier study-aligned run, pass `align = "lambda"` with `lambda = interim$lambda` to reuse the frozen sensitivity table.
+We apply the saved model to the late batches b4 and b5. It has no effect for b4 and b5, so `bn_apply()` estimates their node shifts from the bridge wells against the anchor summaries, without shrinkage. With the default `align = "none"`, applying to all batches together keeps every earlier number bitwise identical.
 
 ```{r later}
 model <- readRDS(path)
-later_new <- bn_apply(model, cells[!early, ], align = "lambda", lambda = interim$lambda)
+later_new <- bn_apply(model, cells[!early, ])
 later_frozen <- bn_apply(model, cells, align = "none")
 
 later_frozen$actions |>
@@ -114,7 +112,7 @@ later_frozen$actions |>
 identical(later_frozen$x$M[early], interim$x$M)
 ```
 
-b4 and b5 get the reason `estimated_new_batch`, and `TRUE` shows that the early batches keep their interim values when applied with `align = "none"` (and `later_new` leaves the early batches untouched while reusing `interim$lambda`). `later_frozen$model` holds the new effects under a new digest and records the old one as `parent_digest`.
+b4 and b5 get the reason `estimated_new_batch`, and `TRUE` shows that the early batches keep their interim values when applied with `align = "none"` (and `later_new` corrects only the new batches without touching earlier ones). `later_frozen$model` holds the new effects under a new digest and records the old one as `parent_digest`.
 
 ### 6.2.3 Add quantile maps with bn_extend()
 

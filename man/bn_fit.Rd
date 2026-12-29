@@ -8,57 +8,53 @@ bn_fit(
   x,
   markers,
   anchor,
-  transform,
-  cluster_markers,
-  grid,
-  seed,
-  columns = bn_columns(),
-  control = bn_control(),
-  ...
+  cluster_markers = markers,
+  grid = c(4L, 4L),
+  seed = 473L,
+  batch = "batch",
+  sample = "sample_id",
+  reference = "reference_id",
+  aliquot = NULL,
+  population = NULL,
+  min_cells = 50L
 )
 }
 \arguments{
-\item{x}{Data frame with one row per cell. It holds the transformed marker
-values, the sample id, the batch, the reference id (the bridge donor;
-\code{NA} for study cells) and optionally the aliquot and the population.
-Batch, reference id and aliquot must be constant within a sample.}
+\item{x}{Data frame with one row per cell, on a transformed (e.g. asinh)
+scale. Reference cells have a non-\code{NA} \code{reference} id; study
+cells have \code{NA}.}
 
 \item{markers}{Marker columns to correct.}
 
-\item{anchor}{The batch that sets the target scale and the bridges. Its own
-batch effect stays in the corrected data, so choose a batch from a typical
-run.}
+\item{anchor}{Anchor batch name. Every other batch is mapped onto its scale.}
 
-\item{transform}{\code{list(name = "asinh", cofactor = <number>)} or a named
-positive numeric vector per marker (for example,
-\code{list(name = "asinh", cofactor = c(Lin = 150, M = 6000))}): the scale
-that \code{x} is on. It is recorded and never applied.}
+\item{cluster_markers}{Marker columns used to train the SOM. Defaults to
+\code{markers}.}
 
-\item{cluster_markers}{Markers that define cell states on the SOM. Each must be
-one of \code{markers}, so the map sees shifted values. Required, with no
-default.}
+\item{grid}{Two positive integers \code{c(rows, cols)} for the SOM grid.
+Default \code{c(4L, 4L)}.}
 
-\item{grid}{SOM size as \code{c(xdim, ydim)}. Required, with no default.}
+\item{seed}{Random seed for SOM training. Default \code{473L}.}
 
-\item{seed}{Whole number that seeds the training-cell draw and the SOM.
-Required, with no default.}
+\item{batch}{Column name holding the batch label. Default \code{"batch"}.}
 
-\item{columns}{Names of the columns of \code{x}, from \code{\link{bn_columns}}.}
+\item{sample}{Column name holding the sample id. Default \code{"sample_id"}.}
 
-\item{control}{Tuning settings from \code{\link{bn_control}}.}
+\item{reference}{Column name holding the bridge donor id (\code{NA} for
+study cells). Default \code{"reference_id"}.}
 
-\item{...}{Not used. It catches removed or old arguments (such as
-\code{*_col}, \code{method}, \code{target}, \code{goal_batches}) and stops
-with a hint.}
+\item{aliquot}{Optional column name holding the bridge aliquot/well label.
+Default \code{NULL}.}
+
+\item{population}{Optional column name holding fixed pre-correction
+population labels. Default \code{NULL}.}
+
+\item{min_cells}{Minimum number of cells required for a reference aliquot
+summary and for a (batch, node) quantile map. Default \code{50L}.}
 }
 \value{
-A frozen model of class \code{bn_node_quantile_model} and
-  \code{bn_model} with \code{columns}, \code{refit}, \code{settings},
-  \code{markers}, \code{transform}, \code{anchor}, \code{pass1}, \code{pass2},
-  \code{quantiles}, \code{target_curve}, optional \code{target_quantiles}
-  (shared-donor anchor targets for partial-overlap batches or nodes),
-  \code{software}, \code{created}, \code{parent_digest} and \code{digest}.
-  Save a model with \code{saveRDS()}.
+A frozen \code{bn_node_quantile_model} object with a \code{digest}.
+  Pass it to \code{\link{bn_apply}} or \code{\link{bn_extend}}.
 }
 \description{
 \code{bn_fit()} estimates each batch's technical effect from its bridge cells
@@ -68,62 +64,19 @@ never enter the fit. The returned model is frozen: \code{\link{bn_apply}}
 corrects cells with it and checks its digest.
 }
 \details{
-A batch effect can change the shape of a marker's distribution within a cell
-state, not only its location. The fit uses reference cells only and works in
-four steps:
+The fit uses reference cells only and works in four steps:
 \enumerate{
   \item Pass 1 assigns cells to the nodes of a self-organising map (SOM)
-    trained on \code{cluster_markers}. It fits a paired shift per batch and
-    node and applies it to the reference cells. Pass 1 first fits a global
-    paired shift across all reference cells before node assignment, which
-    assumes the cell-state composition of the bridge samples is similar
-    across batches; large differences in bridge cell-state shares across SOM
-    nodes trigger a warning.
+    trained on \code{cluster_markers}, fits a paired shift per batch and
+    node, and applies it to the reference cells.
   \item Pass 2 repeats this on the pass-1 cells. Its node shifts cover cells
     that cannot be mapped by quantiles.
   \item For each (batch, pass-2 node) with at least \code{min_cells}
-    shared-donor reference cells, in any batch sharing at least one reference
-    donor (passing \code{min_cells}) with the anchor, the fit builds
-    equal-weighted multi-donor quantile maps at \code{quantile_probs}
-    (\code{stats::quantile()}, type 7) on the shared donor intersection with
-    the anchor. Whenever a node's shared donors are a proper subset of the
-    anchor's donors in that node, the corresponding shared-donor anchor table
-    is stored in \code{target_quantiles}.
-  \item Each non-anchor node table is pulled toward what the batch-wide map
-    predicts for the node. The map comes from the batch's shared-donor pass-1
-    reference cells and the anchor's matching shared-donor reference cells. The
-    weight on the node's own quantiles is \eqn{n / (n + shrink_k)}, with
-    \eqn{n} the batch's shared-donor reference cells in the node (see
-    \code{\link{bn_control}}). Each column of a shrunk table is then sorted,
-    which is the rearrangement of Chernozhukov, Fernandez-Val and Galichon
-    (2010).
+    shared-donor reference cells, the fit builds equal-weighted multi-donor
+    quantile maps on the shared donor intersection with the anchor.
+  \item Each non-anchor node table is shrunk toward the batch-wide curve and
+    sorted to preserve monotonicity.
 }
-When a reference sample has more than \code{control$train_cells} cells,
-\code{bn_fit()} draws a seeded subsample of \code{train_cells} cells per
-sample, so the SOM training set depends on the within-sample row order of
-\code{x}.
-At apply time, pass 1 is applied and each cell goes to its nearest pass-2 node.
-If the cell's batch and the anchor both have quantiles there, each marker value
-is mapped by linear interpolation from the batch's quantiles to the anchor's
-(or to the node's shared-donor \code{target_quantiles} entry when present).
-Beyond the outer quantiles it moves by the difference of the outer quantiles.
-Other cells take the pass-2 node shift. A batch sharing no reference donor
-passing \code{min_cells} with the anchor has no quantiles; it takes the node
-shift if bridged and stays raw if unbridged.
-
-\strong{Bridged batch.} A batch is bridged when one of its reference samples
-with at least \code{min_cells} cells has a reference id that the anchor batch
-also measures. \code{\link{bn_check}} applies the same rule without
-\code{min_cells} (and reports \code{bridged_after_min_cells} and
-\code{quantile_eligible}). Any batch sharing at least one reference donor
-passing \code{min_cells} with the anchor gets equal-weighted quantile maps on
-its shared donor intersection; batches sharing zero donors with the anchor
-get no quantile maps, and \code{bn_fit()} warns which batches.
-
-Run \code{\link{bn_check}} before the fit. After it, \code{\link{bn_apply}}
-applies the bridge model and adapts it to study samples,
-\code{\link{bn_evaluate}} scores the correction and \code{\link{bn_explore}}
-lets you try settings on a subsample.
 }
 \examples{
 # Two batches, each with two bridge wells (aliquots) of one reference donor and one study
@@ -146,25 +99,21 @@ model <- bn_fit(
   cells,
   markers = c("Lin", "M"),
   anchor = "b1",
-  transform = list(name = "asinh", cofactor = 5),
   cluster_markers = "Lin",
   grid = c(2, 1),
-  seed = 1,
-  columns = bn_columns(aliquot = "aliquot"),
-  control = bn_control(rlen = 20)
+  aliquot = "aliquot"
 )
 model
 }
 \references{
 Chernozhukov V, Fernandez-Val I, Galichon A. 2010. Quantile and probability
 curves without crossing. Econometrica 78:1093-1125.
+\doi{10.3982/ECTA7880}
 
 Van Gassen S et al. 2020. CytoNorm: a normalization algorithm for cytometry
-data. Cytometry A. \doi{10.1002/cyto.a.23904}
+data. Cytometry A 97:268-278. \doi{10.1002/cyto.a.23904}
 }
 \seealso{
-\code{\link{bn_columns}} and \code{\link{bn_control}} to set up,
-  \code{\link{bn_check}} before the fit, \code{\link{bn_apply}} to correct
-  cells, \code{\link{bn_extend}} for late batches and
-  \code{\link{bn_evaluate}} to score the result.
+\code{\link{bn_check}}, \code{\link{bn_apply}},
+  \code{\link{bn_extend}}, \code{\link{bn_evaluate}}.
 }

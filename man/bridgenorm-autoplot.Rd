@@ -88,7 +88,7 @@ cells <- samples |>
     .by = c(sample_id, batch, reference_id, aliquot)
   )
 if (requireNamespace("ggplot2", quietly = TRUE)) {
-  chk <- bn_check(cells, anchor = "b1", columns = bn_columns(aliquot = "aliquot"))
+  chk <- bn_check(cells, anchor = "b1", aliquot = "aliquot")
   ggplot2::autoplot(chk, type = "bridges")
 }
 }

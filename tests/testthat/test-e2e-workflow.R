@@ -81,30 +81,26 @@ test_that("end-to-end 2.1.0 lifecycle: check -> fit -> apply -> extend -> evalua
   )
   all_df <- rbind(early, late)
 
-  cols <- bn_columns(aliquot = "aliquot")
-  tf <- list(name = "asinh", cofactor = c(Lin = 150, M1 = 6000, M2 = 3000))
-
   # 1. bn_check()
   chk <- bn_check(
     early,
     anchor = "b1",
     markers = c("Lin", "M1", "M2"),
-    columns = cols
+    aliquot = "aliquot"
   )
   expect_s3_class(chk, "bn_check")
   expect_true(all(chk$bridges$quantile_eligible))
 
-  # 2. bn_fit() with per-marker cofactors + 4x4 grid
+  # 2. bn_fit() with 2x2 grid
   model <- bn_fit(
     early,
     markers = c("Lin", "M1", "M2"),
     anchor = "b1",
-    transform = tf,
     cluster_markers = "Lin",
     grid = c(2, 2),
     seed = 11,
-    columns = cols,
-    control = bn_control(rlen = 20, min_cells = 20)
+    aliquot = "aliquot",
+    min_cells = 20L
   )
   expect_s3_class(model, "bn_node_quantile_model")
 
@@ -185,23 +181,4 @@ test_that("end-to-end 2.1.0 lifecycle: check -> fit -> apply -> extend -> evalua
   expect_output(print(model))
   expect_output(print(res_auto))
   expect_output(print(ev))
-})
-
-test_that("harmonized API guards: named cofactor coverage and partial batch-covariate confounding", {
-  source(system.file("examples/bn-toy.R", package = "bridgenorm"), local = TRUE)
-  cols <- bn_columns(aliquot = "aliquot")
-  expect_error(
-    bn_fit(
-      cells,
-      markers = c("Lin", "M"),
-      anchor = "b1",
-      transform = list(name = "asinh", cofactor = c(Lin = 150)),
-      cluster_markers = "Lin",
-      grid = c(2, 1),
-      seed = 1,
-      columns = cols,
-      control = bn_control(rlen = 20)
-    ),
-    "missing marker\\(s\\): M"
-  )
 })

@@ -60,8 +60,12 @@ test_that("shared-donor intersection gives quantile maps to partial-overlap batc
     mk_donor("b2", "D1", 120, 1.5), # partial overlap: D1 only
     mk_donor("b2", NA_character_, 120, 1.5)
   )
-  cols <- bn_columns(aliquot = "aliquot")
-  chk <- bn_check(df, anchor = "b1", markers = c("Lin", "M"), columns = cols)
+  chk <- bn_check(
+    df,
+    anchor = "b1",
+    markers = c("Lin", "M"),
+    aliquot = "aliquot"
+  )
   expect_true("quantile_eligible" %in% names(chk$bridges))
   expect_true(all(chk$bridges$quantile_eligible))
 
@@ -69,12 +73,11 @@ test_that("shared-donor intersection gives quantile maps to partial-overlap batc
     df,
     markers = c("Lin", "M"),
     anchor = "b1",
-    transform = list(name = "asinh", cofactor = c(Lin = 150, M = 6000)),
     cluster_markers = "Lin",
     grid = c(2, 1),
     seed = 1,
-    columns = cols,
-    control = bn_control(rlen = 20, min_cells = 20)
+    aliquot = "aliquot",
+    min_cells = 20L
   )
   expect_true(any(startsWith(names(model$quantiles), "b2\r")))
   expect_true(length(model$target_quantiles) > 0)
@@ -105,17 +108,15 @@ test_that("bn_evaluate reports repeat-donor concordance, OOD distances, and tail
     mk("b1", "b1_s1", NA_character_, "P1", 0),
     mk("b2", "b2_s1", NA_character_, "P1", 2)
   )
-  cols <- bn_columns(aliquot = "aliquot")
   model <- bn_fit(
     df,
     markers = c("Lin", "M"),
     anchor = "b1",
-    transform = list(name = "asinh", cofactor = 5),
     cluster_markers = "Lin",
     grid = c(2, 1),
     seed = 1,
-    columns = cols,
-    control = bn_control(rlen = 20, min_cells = 20)
+    aliquot = "aliquot",
+    min_cells = 20L
   )
   res <- bn_apply(model, df, align = "none")
   ev <- bn_evaluate(df, res, donor = "donor")
@@ -223,17 +224,15 @@ test_that("H2: .bn_study_ood maps study cells into pass-2 SOM coordinate space",
     mk_state("b3", "b3_r", "R1", 0),
     mk_state("b3", "b3_s", NA_character_, 0, extra_ood = 8.0)
   )
-  cols <- bn_columns(aliquot = "aliquot")
   model <- bn_fit(
     df,
     markers = c("Lin", "M"),
     anchor = "b1",
-    transform = list(name = "asinh", cofactor = 5),
     cluster_markers = "Lin",
     grid = c(2, 1),
     seed = 1,
-    columns = cols,
-    control = bn_control(rlen = 20, min_cells = 20)
+    aliquot = "aliquot",
+    min_cells = 20L
   )
   res <- bn_apply(model, df, align = "none")
   ev <- bn_evaluate(df, res)
@@ -263,34 +262,26 @@ test_that("H3: superset batches with extra unshared donors do not pollute shrink
   )
   # Add extreme unshared donor D_extra (+50 on M) to superset batch b2.
   with_extra <- rbind(base, mk_d("b2", "D_extra", 120, 50))
-  cols <- bn_columns(aliquot = "aliquot")
-  ctl <- bn_control(
-    rlen = 20,
-    min_cells = 20,
-    shrink_k = 1000,
-    shrink_target = "value"
-  )
+  cols <- .bn_columns(aliquot = "aliquot")
   m_clean <- bn_fit(
     base,
     markers = c("Lin", "M"),
     anchor = "b1",
-    transform = list(name = "asinh", cofactor = 5),
     cluster_markers = "Lin",
     grid = c(2, 1),
     seed = 1,
-    columns = cols,
-    control = ctl
+    aliquot = "aliquot",
+    min_cells = 20L
   )
   m_extra <- suppressWarnings(bn_fit(
     with_extra,
     markers = c("Lin", "M"),
     anchor = "b1",
-    transform = list(name = "asinh", cofactor = 5),
     cluster_markers = "Lin",
     grid = c(2, 1),
     seed = 1,
-    columns = cols,
-    control = ctl
+    aliquot = "aliquot",
+    min_cells = 20L
   ))
   # Verify m_extra's b2 tables match the exact D1-only shrunk table (D_extra +50 never polluted batch_q).
   r1_ex <- bridgenorm:::.bn_apply(
@@ -374,29 +365,27 @@ test_that("H4: shrink_k = 'eb' uses matched partial-donor targets and handles mi
   df_shifted_d2 <- df_base
   df_shifted_d2$M[df_shifted_d2$reference_id == "D2"] <-
     df_shifted_d2$M[df_shifted_d2$reference_id == "D2"] + 15
-  cols <- bn_columns(aliquot = "aliquot")
-  m_eb1 <- bn_fit(
-    df_base,
-    markers = c("Lin", "M"),
-    anchor = "b1",
-    transform = list(name = "asinh", cofactor = 5),
-    cluster_markers = "Lin",
-    grid = c(2, 1),
-    seed = 1,
-    columns = cols,
-    control = bn_control(rlen = 20, min_cells = 20, shrink_k = "eb")
-  )
-  m_eb2 <- bn_fit(
-    df_shifted_d2,
-    markers = c("Lin", "M"),
-    anchor = "b1",
-    transform = list(name = "asinh", cofactor = 5),
-    cluster_markers = "Lin",
-    grid = c(2, 1),
-    seed = 1,
-    columns = cols,
-    control = bn_control(rlen = 20, min_cells = 20, shrink_k = "eb")
-  )
+  cols <- .bn_columns(aliquot = "aliquot")
+  fit_eb <- function(df, min_cells = 20L) {
+    inp <- .bn_input(df, cols, c("Lin", "M"))
+    .bn_fit_quantile(
+      df,
+      inp$samples,
+      inp$population,
+      markers = c("Lin", "M"),
+      transform = list(name = "none"),
+      anchor = "b1",
+      grid = c(2, 1),
+      cluster_markers = "Lin",
+      seed = 1,
+      min_cells = min_cells,
+      rlen = 20,
+      shrink_k = "eb",
+      sample_ids = inp$sample_ids
+    )
+  }
+  m_eb1 <- fit_eb(df_base)
+  m_eb2 <- fit_eb(df_shifted_d2)
   expect_true(all(is.finite(m_eb1$settings$shrink_k_marker)))
   expect_true(all(m_eb1$settings$shrink_k_marker >= 300))
   # Shifting unshared donor D2 in anchor must not alter D1-matched EB k_marker for M.
@@ -427,17 +416,7 @@ test_that("H4: shrink_k = 'eb' uses matched partial-donor targets and handles mi
       stringsAsFactors = FALSE
     )
   )
-  m_min1 <- suppressWarnings(bn_fit(
-    one_cell,
-    markers = c("Lin", "M"),
-    anchor = "b1",
-    transform = list(name = "asinh", cofactor = 5),
-    cluster_markers = "Lin",
-    grid = c(2, 1),
-    seed = 1,
-    columns = cols,
-    control = bn_control(rlen = 20, min_cells = 1, shrink_k = "eb")
-  ))
+  m_min1 <- suppressWarnings(fit_eb(one_cell, min_cells = 1L))
   expect_true(all(is.finite(m_min1$settings$shrink_k_marker)))
   expect_true(all(m_min1$settings$shrink_k_marker >= 300))
 })
@@ -465,18 +444,27 @@ test_that("M1 & L3: node-level donor intersection skips disjoint nodes, subsets 
     mk_node_d("b2", "D1", c(rnorm(60, 1, 0.1), rnorm(60, 4, 0.1)), 0.5),
     mk_node_d("b2", "D2", rnorm(60, 1, 0.1), 10.5)
   )
-  cols <- bn_columns(aliquot = "aliquot")
-  m_sub <- suppressWarnings(bn_fit(
-    df_sub,
-    markers = c("Lin", "M"),
-    anchor = "b1",
-    transform = list(name = "asinh", cofactor = 5),
-    cluster_markers = "Lin",
-    grid = c(2, 1),
-    seed = 1,
-    columns = cols,
-    control = bn_control(rlen = 20, min_cells = 20, shrink_k = 0)
-  ))
+  cols <- .bn_columns(aliquot = "aliquot")
+  fit_k0 <- function(df) {
+    inp <- .bn_input(df, cols, c("Lin", "M"))
+    m <- .bn_fit_quantile(
+      df,
+      inp$samples,
+      inp$population,
+      markers = c("Lin", "M"),
+      transform = list(name = "none"),
+      anchor = "b1",
+      grid = c(2, 1),
+      cluster_markers = "Lin",
+      seed = 1,
+      min_cells = 20,
+      rlen = 20,
+      shrink_k = 0,
+      sample_ids = inp$sample_ids
+    )
+    .bn_set_columns(m, cols)
+  }
+  m_sub <- suppressWarnings(fit_k0(df_sub))
   # Identify which SOM node holds high Lin (~4).
   r_sub <- bn_apply(m_sub, df_sub, align = "none")
   hi_node <- names(which.max(tapply(df_sub$Lin, r_sub$nodes, mean)))
@@ -492,17 +480,7 @@ test_that("M1 & L3: node-level donor intersection skips disjoint nodes, subsets 
     mk_node_d("b2", "D1", rnorm(60, 1, 0.1), 0.5),
     mk_node_d("b2", "D2", c(rnorm(60, 1, 0.1), rnorm(60, 4, 0.1)), 0.5)
   )
-  m_disj <- suppressWarnings(bn_fit(
-    df_disj,
-    markers = c("Lin", "M"),
-    anchor = "b1",
-    transform = list(name = "asinh", cofactor = 5),
-    cluster_markers = "Lin",
-    grid = c(2, 1),
-    seed = 1,
-    columns = cols,
-    control = bn_control(rlen = 20, min_cells = 20, shrink_k = 0)
-  ))
+  m_disj <- suppressWarnings(fit_k0(df_disj))
   r_disj <- bn_apply(m_disj, df_disj, align = "none")
   hi_nd2 <- names(which.max(tapply(df_disj$Lin, r_disj$nodes, mean)))
   expect_false(paste("b2", hi_nd2, sep = "\r") %in% names(m_disj$quantiles))
@@ -615,17 +593,16 @@ test_that("M5: bn_evaluate validates donor unconditionally and filters non-finit
     mk_b("b1", "r1", "R1", NA_character_, rnorm(60, 2, 0.2)),
     mk_b("b2", "r2", "R1", NA_character_, rnorm(60, 2.5, 0.2))
   )
-  cols <- bn_columns(aliquot = "aliquot")
+  cols <- .bn_columns(aliquot = "aliquot")
   m_br <- bn_fit(
     br_only,
     markers = c("Lin", "M"),
     anchor = "b1",
-    transform = list(name = "asinh", cofactor = 5),
     cluster_markers = "Lin",
     grid = c(2, 1),
     seed = 1,
-    columns = cols,
-    control = bn_control(rlen = 20, min_cells = 10)
+    aliquot = "aliquot",
+    min_cells = 10L
   )
   r_br <- bn_apply(m_br, br_only, align = "none")
   expect_error(bn_evaluate(br_only, r_br, donor = "missing_col"), "not in 'x'")
@@ -665,22 +642,18 @@ test_that("M5: bn_evaluate validates donor unconditionally and filters non-finit
   expect_gt(row_na$median_abs_diff, 0.5)
 })
 
-test_that("M6 & L2: explore fallback aligns with none, empty result has tail_extrapolation, lambda warns under align = 'none'", {
+test_that("L2: empty result has tail_extrapolation and default align = 'none'", {
   source(system.file("examples/bn-toy.R", package = "bridgenorm"), local = TRUE)
-  cols <- bn_columns(aliquot = "aliquot")
   model <- bn_fit(
     cells,
     markers = c("Lin", "M"),
     anchor = "b1",
-    transform = list(name = "asinh", cofactor = 5),
     cluster_markers = "Lin",
     grid = c(2, 1),
     seed = 1,
-    columns = cols,
-    control = bn_control(rlen = 20)
+    aliquot = "aliquot"
   )
 
-  # L2: empty result has tail_extrapolation and default align = "none"
   empty_res <- bn_apply(model, cells[0, ])
   expect_true(is.data.frame(empty_res$tail_extrapolation))
   expect_named(
@@ -690,154 +663,51 @@ test_that("M6 & L2: explore fallback aligns with none, empty result has tail_ext
   expect_equal(nrow(empty_res$tail_extrapolation), 0L)
   expect_identical(empty_res$transfer$align, "none")
   expect_false(empty_res$transfer$frozen_lambda)
-
-  # L2: supplying lambda with align = "none" warns and sets frozen_lambda = FALSE.
-  lam_df <- data.frame(population = "all", marker = "M", lambda_used = 0.5)
-  expect_warning(
-    res_ign <- bn_apply(model, cells, lambda = lam_df, align = "none"),
-    "ignored when align = \"none\""
-  )
-  expect_false(res_ign$transfer$frozen_lambda)
-  expect_warning(
-    res_ign0 <- bn_apply(model, cells[0, ], lambda = lam_df, align = "none"),
-    "ignored when align = \"none\""
-  )
-  expect_false(res_ign0$transfer$frozen_lambda)
-  res_use <- bn_apply(model, cells, lambda = lam_df, align = "lambda")
-  expect_true(res_use$transfer$frozen_lambda)
-
-  # M6: bn_explore server uses "none" fallback when input$align is NULL.
-  skip_if_not_installed("shiny")
-  skip_if_not_installed("bslib")
-  skip_if_not_installed("ggplot2")
-  srv <- bridgenorm:::.bn_explore_server(
-    x = cells,
-    markers = c("Lin", "M"),
-    anchor = "b1",
-    transform = list(name = "asinh", cofactor = 5),
-    cluster_markers = "Lin",
-    grid = c(2, 1),
-    columns = cols,
-    control = bn_control(rlen = 20)
-  )
-  shiny::testServer(srv, {
-    session$flushReact()
-    expect_identical(fit()$result$transfer$align, "none")
-  })
 })
 
-test_that("M8: bn_apply_fcs and bn_apply_sce enforce missing-package and input guards", {
+test_that("M8: bn_apply.SingleCellExperiment enforces missing-package and input guards", {
   source(system.file("examples/bn-toy.R", package = "bridgenorm"), local = TRUE)
-  cols <- bn_columns(aliquot = "aliquot")
   model <- bn_fit(
     cells,
     markers = c("Lin", "M"),
     anchor = "b1",
-    transform = list(name = "asinh", cofactor = 5),
     cluster_markers = "Lin",
     grid = c(2, 1),
     seed = 1,
-    columns = cols,
-    control = bn_control(rlen = 20)
+    aliquot = "aliquot"
   )
+  fake_sce <- structure(list(), class = "SingleCellExperiment")
 
   # Missing-package guards via mocked .bn_has_pkg
-  withr_fcs <- function() {
+  withr_sce <- function() {
     testthat::local_mocked_bindings(
       .bn_has_pkg = function(pkg) FALSE,
       .package = "bridgenorm"
     )
     expect_error(
-      bn_apply_fcs(model, "a.fcs", "b1", tempdir()),
-      "requires the 'flowCore'"
-    )
-    expect_error(
-      bn_apply_sce(model, list()),
+      bn_apply(model, fake_sce),
       "requires 'SingleCellExperiment', 'SummarizedExperiment', and 'S4Vectors'"
     )
   }
-  withr_fcs()
+  withr_sce()
 
-  # Specifically missing S4Vectors alone must stop in bn_apply_sce()
+  # Specifically missing S4Vectors alone must stop in bn_apply.SingleCellExperiment()
   withr_s4 <- function() {
     testthat::local_mocked_bindings(
       .bn_has_pkg = function(pkg) pkg != "S4Vectors",
       .package = "bridgenorm"
     )
     expect_error(
-      bn_apply_sce(model, list()),
+      bn_apply(model, fake_sce),
       "S4Vectors"
     )
   }
   withr_s4()
 
-  # Input guards for bn_apply_fcs()
-  skip_if_not_installed("flowCore")
-  cells_pop <- cells
-  cells_pop$pop <- "T"
-  m_pop <- bn_fit(
-    cells_pop,
-    markers = c("Lin", "M"),
-    anchor = "b1",
-    transform = list(name = "asinh", cofactor = 5),
-    cluster_markers = "Lin",
-    grid = c(2, 1),
-    seed = 1,
-    columns = bn_columns(aliquot = "aliquot", population = "pop"),
-    control = bn_control(rlen = 20)
-  )
-  f1 <- tempfile(fileext = ".fcs")
-  file.create(f1)
-  on.exit(unlink(f1), add = TRUE)
-  expect_error(
-    bn_apply_fcs(m_pop, f1, "b1", tempdir()),
-    "population column"
-  )
-  expect_error(
-    bn_apply_fcs(model, character(0), character(0), tempdir()),
-    "non-empty character vector"
-  )
-  # Duplicate basename across two directories must stop
-  d1 <- tempfile("dir1_")
-  d2 <- tempfile("dir2_")
-  dir.create(d1)
-  dir.create(d2)
-  on.exit(unlink(c(d1, d2), recursive = TRUE), add = TRUE)
-  dup1 <- file.path(d1, "same.fcs")
-  dup2 <- file.path(d2, "same.fcs")
-  file.create(dup1, dup2)
-  expect_error(
-    bn_apply_fcs(model, c(dup1, dup2), c("b1", "b2"), tempdir()),
-    "unique basenames"
-  )
-  expect_error(
-    bn_apply_fcs(model, f1, c("b1", "b2"), tempdir()),
-    "same length as 'files'"
-  )
-  expect_error(
-    bn_apply_fcs(model, f1, "b1", tempdir(), reference_id = c("R1", "R2")),
-    "same length as 'files'"
-  )
-  expect_error(
-    bn_apply_fcs(model, f1, "b1", tempdir(), donor = c("D1", "D2")),
-    "same length as 'files'"
-  )
-  expect_error(
-    bn_apply_fcs(
-      model,
-      f1,
-      "b1",
-      tempdir(),
-      covariates = data.frame(c = c("a", "b"))
-    ),
-    "one row per file"
-  )
-
-  # Input guards for bn_apply_sce()
+  # Input guards for bn_apply.SingleCellExperiment()
   skip_if_not_installed("SingleCellExperiment")
   skip_if_not_installed("SummarizedExperiment")
   skip_if_not_installed("S4Vectors")
-  expect_error(bn_apply_sce(model, list()), "SingleCellExperiment")
   sce_bad <- SingleCellExperiment::SingleCellExperiment(
     assays = list(exprs = rbind(Lin = cells$Lin)),
     colData = S4Vectors::DataFrame(cells[, c(
@@ -848,23 +718,22 @@ test_that("M8: bn_apply_fcs and bn_apply_sce enforce missing-package and input g
     )])
   )
   expect_error(
-    bn_apply_sce(model, sce_bad, assay = "nope"),
-    "not found in 'sce'"
+    bn_apply(model, sce_bad, assay = "nope"),
+    "not found in 'x'"
   )
   expect_error(
-    bn_apply_sce(model, sce_bad, assay = "exprs"),
+    bn_apply(model, sce_bad, assay = "exprs"),
     "missing marker\\(s\\): M"
   )
 })
 
-test_that("H1 & M8: bn_apply_fcs matches in-memory bn_apply (including unseen batch & study alignment) and bn_apply_sce works end-to-end", {
-  skip_if_not_installed("flowCore")
+test_that("M8: bn_apply() works end-to-end on SingleCellExperiment", {
   skip_if_not_installed("SingleCellExperiment")
   skip_if_not_installed("SummarizedExperiment")
   skip_if_not_installed("S4Vectors")
 
   set.seed(808)
-  shifts <- c(b1 = 0, b2 = 1.0, b3 = -0.8, b4 = 0.7, b5 = 1.2)
+  shifts <- c(b1 = 0, b2 = 1.0, b3 = -0.8, b4 = 0.7)
   mk_f <- function(batch, sid, ref, don, cond, n = 120, lam = 0.5) {
     sh <- shifts[[batch]]
     st <- rep(c(0, 1), length.out = n)
@@ -886,13 +755,12 @@ test_that("H1 & M8: bn_apply_fcs matches in-memory bn_apply (including unseen ba
     )
   }
 
-  # 4 fitted batches (b1..b4) + 1 unseen late batch (b5)
   rows <- list()
-  for (b in c("b1", "b2", "b3", "b4", "b5")) {
-    rows[[length(rows) + 1L]] <- mk_f(b, paste0(b, "_r.fcs"), "R1", NA, NA, 120)
+  for (b in c("b1", "b2", "b3", "b4")) {
+    rows[[length(rows) + 1L]] <- mk_f(b, paste0(b, "_r"), "R1", NA, NA, 120)
     rows[[length(rows) + 1L]] <- mk_f(
       b,
-      paste0(b, "_s1.fcs"),
+      paste0(b, "_s1"),
       NA,
       "P1",
       "ctrl",
@@ -900,181 +768,25 @@ test_that("H1 & M8: bn_apply_fcs matches in-memory bn_apply (including unseen ba
     )
     rows[[length(rows) + 1L]] <- mk_f(
       b,
-      paste0(b, "_s2.fcs"),
+      paste0(b, "_s2"),
       NA,
       "P2",
       "treat",
       100
     )
   }
-  full_df <- do.call(rbind, rows)
-  early_df <- full_df[full_df$batch != "b5", ]
+  early_df <- do.call(rbind, rows)
 
   model <- bn_fit(
     early_df,
     markers = c("Lin", "M"),
     anchor = "b1",
-    transform = list(name = "asinh", cofactor = 5),
     cluster_markers = "Lin",
     grid = c(2, 1),
     seed = 7,
-    columns = bn_columns(),
-    control = bn_control(rlen = 20, min_cells = 20)
+    min_cells = 20L
   )
 
-  # Write FCS files with b5 study files deliberately ordered BEFORE b5's bridge file!
-  in_dir <- tempfile("fcs_in_")
-  out_auto <- tempfile("fcs_auto_")
-  out_none <- tempfile("fcs_none_")
-  out_lam <- tempfile("fcs_lam_")
-  dir.create(in_dir)
-  on.exit(
-    unlink(c(in_dir, out_auto, out_none, out_lam), recursive = TRUE),
-    add = TRUE
-  )
-
-  sample_meta <- unique(full_df[, c(
-    "sample_id",
-    "batch",
-    "reference_id",
-    "donor",
-    "condition"
-  )])
-  # Move b5_r.fcs to the very end so b5 study files appear BEFORE b5 bridge file in `files`.
-  ord <- c(
-    which(sample_meta$sample_id != "b5_r.fcs"),
-    which(sample_meta$sample_id == "b5_r.fcs")
-  )
-  sample_meta <- sample_meta[ord, ]
-  fcs_paths <- file.path(in_dir, sample_meta$sample_id)
-  for (i in seq_len(nrow(sample_meta))) {
-    sub_df <- full_df[full_df$sample_id == sample_meta$sample_id[i], ]
-    mat <- as.matrix(sub_df[, c("Lin", "M", "Extra")])
-    storage.mode(mat) <- "double"
-    ff <- flowCore::flowFrame(mat)
-    suppressWarnings(flowCore::write.FCS(ff, fcs_paths[i]))
-  }
-
-  # Read back exact float32 input from FCS so in-memory comparison uses identical input precision.
-  fcs_in_df <- do.call(
-    rbind,
-    lapply(seq_len(nrow(sample_meta)), function(i) {
-      ff <- flowCore::read.FCS(
-        fcs_paths[i],
-        transformation = FALSE,
-        truncate_max_range = FALSE
-      )
-      d <- as.data.frame(flowCore::exprs(ff))
-      d$sample_id <- sample_meta$sample_id[i]
-      d$batch <- sample_meta$batch[i]
-      d$reference_id <- sample_meta$reference_id[i]
-      d$donor <- sample_meta$donor[i]
-      d$condition <- sample_meta$condition[i]
-      d
-    })
-  )
-
-  # Compare align = "auto" (with covariates + donor + unseen batch b5)
-  ref_auto <- suppressMessages(bn_apply(
-    model,
-    fcs_in_df,
-    covariates = "condition",
-    donor = "donor",
-    align = "auto"
-  ))
-  fcs_auto <- suppressMessages(bn_apply_fcs(
-    model,
-    files = fcs_paths,
-    batch = sample_meta$batch,
-    output_dir = out_auto,
-    reference_id = sample_meta$reference_id,
-    covariates = sample_meta["condition"],
-    donor = sample_meta$donor,
-    align = "auto"
-  ))
-  expect_equal(fcs_auto$lambda, ref_auto$lambda, tolerance = 1e-12)
-  expect_equal(fcs_auto$residual, ref_auto$residual, tolerance = 1e-12)
-  expect_equal(
-    fcs_auto$lambda$lambda_used[fcs_auto$lambda$marker == "Lin"],
-    1
-  )
-
-  # Check every written FCS file (including unseen batch b5 study files!) matches in-memory bn_apply()
-  for (i in seq_len(nrow(sample_meta))) {
-    ff_out <- flowCore::read.FCS(
-      fcs_auto$files[i],
-      transformation = FALSE,
-      truncate_max_range = FALSE
-    )
-    mat_out <- flowCore::exprs(ff_out)
-    want_rows <- fcs_in_df$sample_id == sample_meta$sample_id[i]
-    expect_equal(
-      unname(mat_out[, "M"]),
-      ref_auto$x$M[want_rows],
-      tolerance = 1e-5
-    )
-    expect_equal(
-      unname(mat_out[, "Lin"]),
-      ref_auto$x$Lin[want_rows],
-      tolerance = 1e-5
-    )
-    # Untouched marker column Extra is preserved
-    expect_equal(
-      unname(mat_out[, "Extra"]),
-      fcs_in_df$Extra[want_rows],
-      tolerance = 1e-5
-    )
-  }
-
-  # Also test align = "none" (unseen b5 study file must still be corrected!) and align = "lambda"
-  ref_none <- suppressMessages(bn_apply(model, fcs_in_df, align = "none"))
-  fcs_none <- suppressMessages(bn_apply_fcs(
-    model,
-    files = fcs_paths,
-    batch = sample_meta$batch,
-    output_dir = out_none,
-    reference_id = sample_meta$reference_id,
-    align = "none"
-  ))
-  b5_s1_i <- which(sample_meta$sample_id == "b5_s1.fcs")
-  b5_out <- flowCore::exprs(flowCore::read.FCS(
-    fcs_none$files[b5_s1_i],
-    transformation = FALSE,
-    truncate_max_range = FALSE
-  ))
-  expect_equal(
-    unname(b5_out[, "M"]),
-    ref_none$x$M[fcs_in_df$sample_id == "b5_s1.fcs"],
-    tolerance = 1e-5
-  )
-
-  fcs_lam <- suppressMessages(bn_apply_fcs(
-    model,
-    files = fcs_paths,
-    batch = sample_meta$batch,
-    output_dir = out_lam,
-    reference_id = sample_meta$reference_id,
-    covariates = sample_meta["condition"],
-    align = "lambda"
-  ))
-  expect_true(all(fcs_lam$residual$gamma_used == 0))
-
-  # align = "full" without covariates/donor matches in-memory bn_apply(align = "full")
-  out_full <- tempfile("fcs_full_")
-  on.exit(unlink(out_full, recursive = TRUE), add = TRUE)
-  ref_full <- suppressMessages(bn_apply(model, fcs_in_df, align = "full"))
-  fcs_full <- suppressMessages(bn_apply_fcs(
-    model,
-    files = fcs_paths,
-    batch = sample_meta$batch,
-    output_dir = out_full,
-    reference_id = sample_meta$reference_id,
-    align = "full"
-  ))
-  expect_equal(fcs_full$lambda, ref_full$lambda, tolerance = 1e-12)
-  expect_equal(fcs_full$residual, ref_full$residual, tolerance = 1e-12)
-
-  # Functional test for bn_apply_sce()
   sce_mat <- t(as.matrix(early_df[, c("Lin", "M", "Extra")]))
   sce <- SingleCellExperiment::SingleCellExperiment(
     assays = list(exprs = sce_mat),
@@ -1087,14 +799,14 @@ test_that("H1 & M8: bn_apply_fcs matches in-memory bn_apply (including unseen ba
     )]),
     reducedDims = list(PCA = matrix(0, nrow = nrow(early_df), ncol = 2))
   )
-  sce_out <- suppressMessages(bn_apply_sce(
+  sce_out <- suppressMessages(bn_apply(
     model,
     sce,
-    assay = "exprs",
-    output_assay = "bridgenorm",
+    align = "auto",
     covariates = "condition",
     donor = "donor",
-    align = "auto"
+    assay = "exprs",
+    output_assay = "bridgenorm"
   ))
   ref_sce <- suppressMessages(bn_apply(
     model,
@@ -1114,7 +826,7 @@ test_that("H1 & M8: bn_apply_fcs matches in-memory bn_apply (including unseen ba
   expect_equal(meta_bn$residual, ref_sce$residual)
 })
 
-test_that("bn_control(interp = 'spline') threads through bn_fit, bn_apply, and bn_extend", {
+test_that("internal interp = 'spline' threads through .bn_fit_quantile, bn_apply, and bn_extend", {
   set.seed(2026)
   mk_batch <- function(b, shift, stretch) {
     n <- 160
@@ -1135,26 +847,28 @@ test_that("bn_control(interp = 'spline') threads through bn_fit, bn_apply, and b
   )
   df_late <- rbind(df_early, mk_batch("b3", -0.4, 0.8))
 
-  m_lin <- bn_fit(
-    df_early,
-    markers = c("Lin", "M"),
-    anchor = "b1",
-    transform = list(name = "asinh", cofactor = 5),
-    cluster_markers = "Lin",
-    grid = c(2, 1),
-    seed = 11,
-    control = bn_control(rlen = 20, min_cells = 20, interp = "linear")
-  )
-  m_spl <- bn_fit(
-    df_early,
-    markers = c("Lin", "M"),
-    anchor = "b1",
-    transform = list(name = "asinh", cofactor = 5),
-    cluster_markers = "Lin",
-    grid = c(2, 1),
-    seed = 11,
-    control = bn_control(rlen = 20, min_cells = 20, interp = "spline")
-  )
+  cols <- .bn_columns()
+  inp <- .bn_input(df_early, cols, c("Lin", "M"))
+  fit_interp <- function(interp) {
+    m <- .bn_fit_quantile(
+      df_early,
+      inp$samples,
+      inp$population,
+      markers = c("Lin", "M"),
+      transform = list(name = "none"),
+      anchor = "b1",
+      grid = c(2, 1),
+      cluster_markers = "Lin",
+      seed = 11,
+      min_cells = 20,
+      rlen = 20,
+      sample_ids = inp$sample_ids,
+      interp = interp
+    )
+    .bn_set_columns(m, cols)
+  }
+  m_lin <- fit_interp("linear")
+  m_spl <- fit_interp("spline")
 
   expect_identical(m_lin$settings$interp, "linear")
   expect_identical(m_spl$settings$interp, "spline")

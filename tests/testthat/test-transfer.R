@@ -31,8 +31,7 @@ test_that("lambda_true = 0.5 is recovered and beats bridge-only on study cells w
   bridge_only <- suppressMessages(bn_apply(
     run$model,
     run$sim$cells,
-    covariates = "condition",
-    min_batches = 99
+    align = "none"
   ))
   res <- suppressMessages(bn_apply(
     run$model,
@@ -60,8 +59,7 @@ test_that("a condition aliased with batch falls back to lambda = 1 and gamma = 0
   bridge_only <- suppressMessages(bn_apply(
     run$model,
     run$sim$cells,
-    covariates = "condition",
-    min_batches = 99
+    align = "none"
   ))
   res <- suppressMessages(bn_apply(
     run$model,
@@ -78,12 +76,11 @@ test_that("a condition aliased with batch falls back to lambda = 1 and gamma = 0
 })
 
 test_that("fewer than min_batches batches falls back to lambda = 1 and gamma = 0", {
-  run <- transfer_run(lambda_true = 0.5)
+  run <- transfer_run(lambda_true = 0.5, batches = c("b1", "b2"))
   res <- suppressMessages(bn_apply(
     run$model,
     run$sim$cells,
     covariates = "condition",
-    min_batches = 7,
     align = "auto"
   ))
   expect_true(all(res$lambda$lambda_used == 1))
@@ -121,12 +118,12 @@ test_that("bad transfer arguments stop clearly", {
     "donor"
   )
   expect_error(
-    bn_apply(run$model, run$sim$cells, min_d_ratio = -1),
-    "min_d_ratio"
+    bn_apply(run$model, run$sim$cells, align = "bogus"),
+    "align"
   )
   expect_error(
-    bn_apply(run$model, run$sim$cells, max_se = 0),
-    "max_se"
+    bn_apply(run$model, run$sim$cells, min_d_ratio = -1),
+    "Unused argument"
   )
 })
 
@@ -225,8 +222,7 @@ test_that("EB residual alignment removes batch-specific study residuals and keep
   bridge_only <- suppressMessages(bn_apply(
     model_noisy,
     cells_noisy,
-    covariates = "condition",
-    min_batches = 99
+    align = "none"
   ))
   res_eb <- suppressMessages(bn_apply(
     model_noisy,

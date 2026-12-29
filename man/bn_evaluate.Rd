@@ -9,11 +9,8 @@ bn_evaluate(
   result,
   markers = NULL,
   covariates = NULL,
-  holdout = NULL,
-  columns = NULL,
-  seed = 473,
-  emd_limit = 2,
-  donor = NULL
+  donor = NULL,
+  holdout = NULL
 )
 }
 \arguments{
@@ -24,31 +21,16 @@ corrected cell tables with the same rows and columns as \code{x}.}
 
 \item{markers}{\code{NULL} (default), or marker columns to score. \code{NULL}
 means the model's markers for a \code{bn_result}, and the numeric columns of
-\code{x} not named in \code{columns} for a list.}
+\code{x} not named in the metadata columns for a list.}
 
-\item{covariates}{\code{NULL} (default), or columns of \code{x}, constant within
-a sample, that enter the variance model next to the batch. Each is treated as
-a factor. Without covariates the model is \code{~ batch}. Note that
-\code{bn_evaluate()} converts every covariate to a factor for Type II ANOVA,
-whereas \code{\link{bn_apply}} treats numeric covariates as linear slopes.}
-
-\item{holdout}{\code{NULL} (default), or the reference ids to hold out; see
-Details. Only with a \code{bn_result}.}
-
-\item{columns}{\code{\link{bn_columns}} for the columns of \code{x}. Required
-when \code{result} is a list. A \code{bn_result} brings its model's columns,
-and \code{columns} is ignored.}
-
-\item{seed}{Seed of the shared SOM of the variance report. Default 473.}
-
-\item{emd_limit}{Batch pairs with an EMD below this limit, both before and after
-the correction, are left out of \code{emd_reduction}. Default 2, the
-\code{filter_limit} of \code{cyCombine::evaluate_emd()}.}
+\item{covariates}{\code{NULL} (default), or sample-level biological covariate
+columns in \code{x} that enter the variance model next to batch.}
 
 \item{donor}{\code{NULL} (default), or the name of a study-donor column in
-\code{x}. When supplied, \code{donor_concordance} reports the median
-absolute difference of study-sample marker medians across between-batch
-pairs of repeated study donors.}
+\code{x} for repeat-donor concordance across batches.}
+
+\item{holdout}{\code{NULL} (default), or the reference ids to hold out of a
+refit; only with a \code{bn_result}.}
 }
 \value{
 A \code{bn_evaluation}, a list of tibbles.
@@ -240,26 +222,15 @@ model <- bn_fit(
   cells,
   markers = c("Lin", "M"),
   anchor = "b1",
-  transform = list(name = "asinh", cofactor = 5),
   cluster_markers = "Lin",
   grid = c(2, 1),
-  seed = 1,
-  columns = bn_columns(aliquot = "aliquot"),
-  control = bn_control(rlen = 20)
+  aliquot = "aliquot"
 )
 res <- bn_apply(model, cells)
 ev <- bn_evaluate(cells, res)
 ev
 ev$m1
 ev$cycombine
-
-# Compare tools: a named list of corrected tables with the rows of `cells`.
-bridge_only <- bn_apply(model, cells, min_batches = 99)$x
-bn_evaluate(
-  cells,
-  list(bridgenorm = res$x, bridge_only = bridge_only),
-  columns = bn_columns(aliquot = "aliquot")
-)$m1
 }
 \references{
 Van Gassen S et al. 2020. CytoNorm: a normalization algorithm for cytometry
@@ -270,7 +241,6 @@ single-cell cytometry datasets within and across technologies. Nat Commun.
 \doi{10.1038/s41467-022-29383-5}
 }
 \seealso{
-\code{\link{bn_apply}} for the result to score,
-  \code{\link{bn_fit}} for the model, \code{\link{bn_explore}} to try settings,
-  \code{\link{bridgenorm-autoplot}} to plot the parts.
+\code{\link{bn_apply}}, \code{\link{bn_fit}},
+  \code{\link{bridgenorm-autoplot}}.
 }

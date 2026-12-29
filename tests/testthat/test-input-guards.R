@@ -5,17 +5,16 @@ toy <- function() {
   source(system.file("examples/bn-toy.R", package = "bridgenorm"), local = e)
   e$cells
 }
-toy_fit <- function(x, ..., columns = bn_columns(aliquot = "aliquot")) {
+toy_fit <- function(x, ..., aliquot = "aliquot") {
   bn_fit(
     x,
     markers = c("Lin", "M"),
     anchor = "b1",
-    transform = list(name = "asinh", cofactor = 5),
     cluster_markers = "Lin",
     grid = c(2, 1),
     seed = 1,
-    columns = columns,
-    control = bn_control(rlen = 20, ...)
+    aliquot = aliquot,
+    ...
   )
 }
 
@@ -30,18 +29,15 @@ test_that("a reference id written as text NA stops the fit", {
   cells <- toy()
   cells$reference_id[is.na(cells$reference_id)] <- "N/A"
   expect_error(
-    toy_fit(cells, columns = bn_columns()),
+    toy_fit(cells, aliquot = NULL),
     "Use a real missing value"
   )
 })
 
-test_that("bn_control() stops on values the fit cannot use", {
-  expect_error(bn_control(shrink_k = -1), "'shrink_k'")
-  expect_error(bn_control(min_cells = "50"), "'min_cells'")
-  expect_error(bn_control(fallback = "glob"), "bn_control needs fallback")
-  expect_error(bn_control(interp = "cubic"), "bn_control needs interp")
-  expect_error(bn_control(rlen = 0), "'rlen'")
-  expect_identical(bn_control(shrink_k = "eb")$shrink_k, "eb")
+test_that("bn_fit() stops on invalid min_cells", {
+  cells <- toy()
+  expect_error(toy_fit(cells, min_cells = "50"), "'min_cells'")
+  expect_error(toy_fit(cells, min_cells = 0), "'min_cells'")
 })
 
 test_that("bn_apply() names a batch the model has not seen", {
@@ -79,14 +75,14 @@ test_that("bn_check() says which batches lose their bridge at min_cells", {
   chk <- bn_check(
     cells,
     anchor = "b1",
-    columns = bn_columns(aliquot = "aliquot")
+    aliquot = "aliquot"
   )
   expect_true(chk$bridges$bridged_after_min_cells)
   strict <- bn_check(
     cells,
     anchor = "b1",
-    columns = bn_columns(aliquot = "aliquot"),
-    control = bn_control(min_cells = 1e5)
+    aliquot = "aliquot",
+    min_cells = 1e5
   )
   expect_true(strict$bridges$bridged)
   expect_false(strict$bridges$bridged_after_min_cells)
@@ -139,8 +135,7 @@ test_that("an arm with missing values warns", {
       bn_evaluate(
         cells,
         list(broken = broken),
-        markers = c("Lin", "M"),
-        columns = bn_columns(aliquot = "aliquot")
+        markers = c("Lin", "M")
       ),
       silent = TRUE
     ),
@@ -172,7 +167,8 @@ test_that("bn_check() counts an aliquot over all populations", {
   chk <- bn_check(
     cells,
     anchor = "b1",
-    columns = bn_columns(aliquot = "aliquot", population = "pop")
+    aliquot = "aliquot",
+    population = "pop"
   )
   expect_true(chk$bridges$bridged_after_min_cells)
 })
@@ -182,8 +178,7 @@ test_that("bn_evaluate() on a list names the columns it scores", {
   expect_message(
     bn_evaluate(
       cells,
-      list(copy = cells),
-      columns = bn_columns(aliquot = "aliquot")
+      list(copy = cells)
     ),
     "every numeric column is scored: Lin, M"
   )

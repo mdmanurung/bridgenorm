@@ -68,20 +68,17 @@ cells <- expand_grid(batch = c("b1", "b2"), slots) |>
   )
 ```
 
-We fit the model on the bridge cells with b1 as the anchor and apply it to every cell. The values `train_cells = 300` and `rlen = 20` suit the small data; chapter 4 explains the rest.
+We fit the model on the bridge cells with b1 as the anchor and apply it to every cell.
 
 ```{r model}
-cols <- bn_columns(aliquot = "aliquot")
 model <- bn_fit(
   cells,
   markers = c("Lin", "M"),
   anchor = "b1",
-  transform = list(name = "asinh", cofactor = 5),
   cluster_markers = "Lin",
   grid = c(2, 1),
   seed = 1,
-  columns = cols,
-  control = bn_control(train_cells = 300, rlen = 20)
+  aliquot = "aliquot"
 )
 res <- bn_apply(model, cells)
 ```
@@ -112,7 +109,7 @@ For comparison with other reports, `bn_evaluate()` also gives the two cyCombine 
 
 $$EMD_{reduction} = \frac{\sum\limits_{i=1}^{n}(EMD_{before_i} - EMD_{after_i})}{\sum\limits_{i=1}^{n}EMD_{before_i}}$$
 
-Here n counts the comparisons, one per batch pair and marker, with all cells of a batch as one label. Pairs with an EMD below `emd_limit` (2 by default) both before and after are left out. A value of 1 means that the correction removed all of the EMD, 0 none, and a negative value that the batches moved apart.
+Here n counts the comparisons, one per batch pair and marker, with all cells of a batch as one label. Pairs with an EMD below 2 both before and after are left out. A value of 1 means that the correction removed all of the EMD, 0 none, and a negative value that the batches moved apart.
 
 The second score is the MAD score. It compares the spread of each marker before and after, to flag lost information:
 
@@ -254,7 +251,6 @@ We look at three caveats of the EMD reduction:
 Each uses two synthetic batches and one marker, `exp`, with one bridge donor, so `bn_evaluate()` also gives a bridge EMD, equal to the EMD of all cells.
 
 ```{r caveat-setup}
-cols_exp <- bn_columns() # one donor, R1, in both batches
 design_exp <- tibble(sample_id = c("r_b1", "r_b2"), batch = c("b1", "b2"), reference_id = "R1")
 ```
 
@@ -273,11 +269,11 @@ composition <- design_exp |>
   )
 
 # The EMD of all cells, then of each population on its own.
-emd_global <- bn_evaluate(composition, list(none = composition), columns = cols_exp, markers = "exp")$emd
+emd_global <- bn_evaluate(composition, list(none = composition), markers = "exp")$emd
 emd_pop <- composition |>
   group_split(pop) |>
   set_names(c("A", "B")) |>
-  map(\(d) bn_evaluate(d, list(none = d), columns = cols_exp, markers = "exp")$emd) |>
+  map(\(d) bn_evaluate(d, list(none = d), markers = "exp")$emd) |>
   list_rbind(names_to = "population")
 
 cat("The EMD of all cells is", round(emd_global$emd[1], 2), "\n")
@@ -304,17 +300,10 @@ no_effect <- design_exp |>
   )
 tool_small <- mutate(no_effect, exp = exp + rnorm(n(), 0, 0.05))
 
-bn_evaluate(no_effect, list(tool = tool_small), columns = cols_exp, markers = "exp")$cycombine
+bn_evaluate(no_effect, list(tool = tool_small), markers = "exp")$cycombine
 ```
 
-In the output, `emd_reduction` is `NA` and the message says why: no batch pair has an EMD of 2 or more before or after. By default, `bn_evaluate()` leaves such pairs out. With `emd_limit = 0`, the pair counts.
-
-```{r caveat-small-limit}
-small_limit <- bn_evaluate(no_effect, list(tool = tool_small), columns = cols_exp, markers = "exp", emd_limit = 0)$cycombine
-small_limit
-```
-
-The reduction is now `r round(small_limit$emd_reduction, 3)`, although nothing is wrong: data without a batch effect leave a good tool nothing to correct. The same number would also describe a failing tool, so the reduction needs company. Within one comparison the problem is small, because every tool faces the same effect. In a real analysis, plot the data to decide whether a correction is needed, and again to see whether it worked.
+In the output, `emd_reduction` is `NA` and the message says why: no batch pair has an EMD of 2 or more before or after, so `bn_evaluate()` leaves such pairs out. Even without that filter, a relative reduction on data with no batch effect is near 0 or negative, because data without a batch effect leave a good tool nothing to correct. The same number would also describe a failing tool, so the reduction needs company. Within one comparison the problem is small, because every tool faces the same effect. In a real analysis, plot the data to decide whether a correction is needed, and again to see whether it worked.
 
 ### 5.4.3 Information loss
 
@@ -341,7 +330,6 @@ tool_2 <- mutate(loss_before, exp = rnorm(n(), 1, 0.5))
 loss <- bn_evaluate(
   loss_before,
   list(tool_1 = tool_1, tool_2 = tool_2),
-  columns = cols_exp,
   markers = "exp"
 )
 ```
@@ -387,26 +375,24 @@ The MAD score flags the information loss of tool 2. Its MAD moves from `r round(
 
 ## 5.5 Comparing other tools
 
-To compare other tools, we pass a named list of corrected cell tables instead of `res`; each name is an arm. Each table needs the rows and columns of `x` in the same order, and `columns` names them. Join the output of CytoNorm or cyCombine back to the cell table first.
+To compare other tools, we pass a named list of corrected cell tables instead of `res`; each name is an arm. Each table needs the rows and columns of `x` in the same order, with standard metadata column names (`sample_id`, `batch`, `reference_id`). Join the output of CytoNorm or cyCombine back to the cell table first.
 
-As a second arm we fit an unshrunk model (`shrink_k = 0`) on a coarser grid.
+As a second arm we fit a model on a finer grid (`grid = c(3, 1)`).
 
 ```{r list}
-unshrunk <- bn_fit(
+finer <- bn_fit(
   cells,
   markers = c("Lin", "M"),
   anchor = "b1",
-  transform = list(name = "asinh", cofactor = 5),
   cluster_markers = "Lin",
-  grid = c(2, 1),
+  grid = c(3, 1),
   seed = 2,
-  columns = cols,
-  control = bn_control(rlen = 20, shrink_k = 0)
+  aliquot = "aliquot"
 )
 ev_arms <- bn_evaluate(
   cells,
-  list(bridgenorm = res$x, unshrunk = bn_apply(unshrunk, cells)$x),
-  columns = cols
+  list(bridgenorm = res$x, finer_grid = bn_apply(finer, cells)$x),
+  markers = c("Lin", "M")
 )
 ev_arms$m1
 ```
@@ -419,7 +405,7 @@ One M1 score per arm and reference id. Coverage, study coverage and holdout need
 
 **Does a low EMD mean that the correction is right?** No. It means that bridge samples line up. Section 5.4 shows how a correction can lower the EMD by removing variation, so inspect the plots too.
 
-**Why is `emd_reduction` `NA`?** No batch pair had an EMD of `emd_limit` (2 by default) or more before or after. Lower `emd_limit` to count such pairs.
+**Why is `emd_reduction` `NA`?** No batch pair had an EMD of 2 or more before or after, which usually means there was little batch effect to remove. Check `ev$emd` and the density plots.
 
 **Why does the holdout fail?** It needs at least one other reference id, so it fails with one bridge donor.
 

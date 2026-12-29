@@ -63,14 +63,10 @@ website:
             file: vignettes/compare.Rmd
           - text: "8 Session information and references"
             file: vignettes/session.Rmd
-      - section: "Reference: set up"
+      - section: "Reference: package"
         contents:
           - text: "bridgenorm-package"
             file: man/bridgenorm-package.qmd
-          - text: "bn_columns()"
-            file: man/bn_columns.qmd
-          - text: "bn_control()"
-            file: man/bn_control.qmd
       - section: "Reference: check"
         contents:
           - text: "bn_check()"
@@ -83,12 +79,10 @@ website:
             file: man/bn_apply.qmd
           - text: "bn_extend()"
             file: man/bn_extend.qmd
-      - section: "Reference: evaluate and explore"
+      - section: "Reference: evaluate"
         contents:
           - text: "bn_evaluate()"
             file: man/bn_evaluate.qmd
-          - text: "bn_explore()"
-            file: man/bn_explore.qmd
       - section: "Reference: plots and printing"
         contents:
           - text: "autoplot() methods"

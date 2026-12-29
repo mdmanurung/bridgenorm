@@ -2,7 +2,6 @@
 % Please edit documentation in R/autoplot.R
 \name{bridgenorm-print}
 \alias{bridgenorm-print}
-\alias{print.bn_columns}
 \alias{print.bn_check}
 \alias{print.bn_node_quantile_model}
 \alias{print.bn_paired_model}
@@ -10,8 +9,6 @@
 \alias{print.bn_evaluation}
 \title{Print a bridgenorm object}
 \usage{
-\method{print}{bn_columns}(x, ...)
-
 \method{print}{bn_check}(x, ...)
 
 \method{print}{bn_node_quantile_model}(x, ...)
@@ -32,7 +29,7 @@
 \code{x}, invisibly.
 }
 \description{
-Every object of the lifecycle prints a short summary: \code{bn_columns}, the
+Every object of the lifecycle prints a short summary: the
 \code{bn_check} of \code{\link{bn_check}}, the frozen models of
 \code{\link{bn_fit}}, the \code{bn_result} of \code{\link{bn_apply}} and the
 \code{bn_evaluation} of \code{\link{bn_evaluate}}. Printing changes nothing. Use
@@ -55,7 +52,7 @@ cells <- samples |>
     M = c(rnorm(200, 2, 0.3), rnorm(200, 1, 0.3)) + 0.5 * (batch == "b2"),
     .by = c(sample_id, batch, reference_id, aliquot)
   )
-chk <- bn_check(cells, anchor = "b1", columns = bn_columns(aliquot = "aliquot"))
+chk <- bn_check(cells, anchor = "b1", aliquot = "aliquot")
 print(chk)
 }
 \seealso{

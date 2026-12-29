@@ -3,9 +3,9 @@
 [![R-CMD-check](https://github.com/mdmanurung/bridgenorm/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/mdmanurung/bridgenorm/actions/workflows/R-CMD-check.yaml)
 [![test-coverage](https://github.com/mdmanurung/bridgenorm/actions/workflows/test-coverage.yaml/badge.svg)](https://github.com/mdmanurung/bridgenorm/actions/workflows/test-coverage.yaml)
 
-bridgenorm removes batch effects from cytometry data with bridge samples: reference material from one donor, measured in every batch. `bn_fit()` learns each batch's effect from bridge cells only and maps every batch onto an anchor batch, freezing the bridge model so late batches never change earlier bridge effects. `bn_apply()` applies those frozen bridge maps to every cell (`align = "none"` by default for pure frozen bridge correction) and can optionally adapt study-cell corrections via `align = c("none", "auto", "full", "lambda")` when at least `min_batches` (default 3) bridged study batches are present while keeping bridge cells at their exact frozen values. Under opt-in `align = "auto"`, positive-part Empirical Bayes sensitivity rescaling (`lambda`, locked to 1 on `cluster_markers`) runs automatically and Empirical Bayes residual alignment (`gamma`) runs only when `covariates` or repeated `donor`s protect biology (pass `align = "full"` to override).
+bridgenorm removes batch effects from cytometry data with bridge samples: reference material from one donor, measured in every batch. `bn_fit()` learns each batch's effect from bridge cells only and maps every batch onto an anchor batch, freezing the bridge model so late batches never change earlier bridge effects. `bn_apply()` applies those frozen bridge maps to every cell (`align = "none"` by default for pure frozen bridge correction) and can optionally adapt study-cell corrections via `align = c("none", "auto", "full", "lambda")` when at least 3 bridged study batches are present while keeping bridge cells at their exact frozen values. Under opt-in `align = "auto"`, positive-part Empirical Bayes sensitivity rescaling (`lambda`, locked to 1 on `cluster_markers`) runs automatically and Empirical Bayes residual alignment (`gamma`) runs only when `covariates` or repeated `donor`s protect biology (pass `align = "full"` to override).
 
-![bridgenorm workflow: the same bridge donor in every batch; bn_check() reports the bridges, bn_fit() learns a frozen model from bridge cells only, bn_apply() applies frozen bridge maps and Empirical Bayes study alignment, bn_evaluate() scores the correction; bn_extend() adds late batches and bn_explore() tries settings on a subsample](man/figures/schematic-workflow.svg)
+![bridgenorm workflow: the same bridge donor in every batch; bn_check() reports the bridges, bn_fit() learns a frozen model from bridge cells only, bn_apply() applies frozen bridge maps and Empirical Bayes study alignment, bn_evaluate() scores the correction, and bn_extend() adds late batches](man/figures/schematic-workflow.svg)
 
 ## When to use it
 
@@ -32,14 +32,12 @@ The toy data hold two batches, each with two bridge wells of one donor and one s
 ```r
 library(bridgenorm)
 source(system.file("examples/bn-toy.R", package = "bridgenorm")) # makes `cells`
-cols <- bn_columns(aliquot = "aliquot")
 
-bn_check(cells, anchor = "b1", markers = "M", columns = cols) # 1. check the bridges
+bn_check(cells, anchor = "b1", markers = "M", aliquot = "aliquot") # 1. check the bridges
 model <- bn_fit( # 2. fit on bridge cells
   cells, markers = c("Lin", "M"), anchor = "b1",
-  transform = list(name = "asinh", cofactor = 5),
   cluster_markers = "Lin", grid = c(2, 1), seed = 1,
-  columns = cols, control = bn_control(rlen = 20)
+  aliquot = "aliquot"
 )
 res <- bn_apply(model, cells) # 3. correct every cell
 bn_evaluate(cells, res) # 4. score before and after
@@ -51,14 +49,11 @@ bn_evaluate(cells, res) # 4. score before and after
 
 | Step | Function | What it does |
 |---|---|---|
-| Set up | `bn_columns()`, `bn_control()` | Name your columns; hold the tuning settings |
 | Check | `bn_check()` | Report bridges (`quantile_eligible`), reference cells and bridge noise |
 | Fit | `bn_fit()` | Fit a frozen model from bridge cells (equal-weighted shared-donor quantile maps) |
-| Apply | `bn_apply()` | Correct cells with the frozen bridge model (`align = "none"` default) and optional EB study alignment |
-| Adapters | `bn_apply_fcs()`, `bn_apply_sce()` | Optional `Enhances`-gated streaming FCS (`flowCore`) and `SingleCellExperiment` adapters |
+| Apply | `bn_apply()` | S3 generic for data frames and `SingleCellExperiment` objects (`align = "none"` default; optional EB study alignment) |
 | Extend | `bn_extend()` | Add quantile maps for late batches |
 | Evaluate | `bn_evaluate()` | Score the correction (held-out bridges, donor concordance, OOD, tail extrapolation) |
-| Explore | `bn_explore()` | Try settings on a subsample in a Shiny app |
 
 `autoplot()` draws `bn_check()`, `bn_apply()` and `bn_evaluate()` results.
 
@@ -87,7 +82,7 @@ res$residual # Step 2: EB-shrunk residual per-batch shift (centred on anchor) ap
 1. **Sensitivity rescale (`lambda`):** Fits study sample-by-node means on between-batch bridge drift (`d_batch`), controlling for `node`, `covariates` and repeated `donor`s, with leave-one-batch-out (LOBO) jackknife standard errors, positive-part Empirical Bayes shrinkage toward 1, and `cluster_markers` locked to 1. Rescales the study-cell correction as `raw - lambda_used * (raw - corrected)`.
 2. **Empirical Bayes residual alignment (`gamma`):** Regresses node-centered study sample means on `covariates (+ donor) + batch` (samples as replicates), centres the batch effect on the anchor batch when present in `x`, shrinks residual batch shifts toward 0 by Empirical Bayes (`tau^2 / (tau^2 + se^2)` with small-`B` `(B - 1)/B` bias correction), and subtracts them from study cells only (bridge cells stay aligned).
 
-`bn_apply()` defaults to `align = "none"` (pure frozen bridge correction: `lambda = 1`, `gamma = 0`). Under opt-in `align = "auto"`, positive-part Empirical Bayes `lambda` (locked to 1 on `cluster_markers`) runs when `>= min_batches` (default 3) bridged study batches exist, while `gamma` runs only when `covariates` or repeated `donor`s separate biology from batch; pass `align = "full"` to force `gamma` without covariates or repeated donors, or `align = "lambda"` to skip `gamma`. `bn_apply()` also falls back to `lambda = 1` and `gamma = 0` when fewer than `min_batches` bridged study batches exist, or when a covariate is aliased with batch or drift is unidentifiable; a frozen `lambda` table from an earlier call can be passed via `lambda = interim$lambda` for late batches. On `sim-transfer-v2`, when `lambda_true = 1` (study cells match the bridge), estimating `lambda` and `gamma` carries a slight RMSE cost (`0.024–0.026` vs `0.011` for `align = "none"`). Simulation results are in `tools/sim-transfer-v2/transfer.png`.
+`bn_apply()` defaults to `align = "none"` (pure frozen bridge correction: `lambda = 1`, `gamma = 0`). Under opt-in `align = "auto"`, positive-part Empirical Bayes `lambda` (locked to 1 on `cluster_markers`) runs when at least 3 bridged study batches exist, while `gamma` runs only when `covariates` or repeated `donor`s separate biology from batch; pass `align = "full"` to force `gamma` without covariates or repeated donors, or `align = "lambda"` to skip `gamma`. `bn_apply()` also falls back to `lambda = 1` and `gamma = 0` when fewer than 3 bridged study batches exist, or when a covariate is aliased with batch or drift is unidentifiable. On `sim-transfer-v2`, when `lambda_true = 1` (study cells match the bridge), estimating `lambda` and `gamma` carries a slight RMSE cost (`0.024–0.026` vs `0.011` for `align = "none"`). Simulation results are in `tools/sim-transfer-v2/transfer.png`.
 
 Held-out reference wells alone cannot judge whether study alignment helps. In our private spectral flow cohorts, `align = "auto"` raised held-out reference-well error in every tested dataset, yet brought repeat-donor study wells closer in two cohorts with 2.0.1; the cause is not established. Evaluate study alignment on study samples (for example, repeat donors or independent controls) as well.
 

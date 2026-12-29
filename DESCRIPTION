@@ -1,6 +1,6 @@
 Package: bridgenorm
 Title: Cytometry Batch Correction from Bridge Samples
-Version: 2.1.1
+Version: 3.0.0
 Date: 2026-12-29
 Authors@R:
     person("M. D.", "Manurung", email = "m.d.manurung@lumc.nl", role = c("aut", "cre"))
@@ -34,16 +34,13 @@ Imports:
 LinkingTo:
     Rcpp
 Suggests:
-    bslib,
     ggplot2,
     knitr,
     purrr,
     rmarkdown,
-    shiny,
     testthat (>= 3.0.0),
     tidyr
 Enhances:
-    flowCore,
     S4Vectors,
     SingleCellExperiment,
     SummarizedExperiment

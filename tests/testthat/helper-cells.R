@@ -38,29 +38,40 @@ fit_cells <- function(
   sample_ids = NULL,
   shrink_target = "value"
 ) {
-  bn_fit(
-    build_cells(x, samples, population, sample_ids),
-    markers = markers,
-    anchor = anchor,
+  cells <- build_cells(x, samples, population, sample_ids)
+  cols <- .bn_columns(
+    aliquot = aliquot_name(samples),
+    population = "population"
+  )
+  inp <- .bn_input(cells, cols, markers)
+  model <- .bn_fit_quantile(
+    cells,
+    inp$samples,
+    inp$population,
+    markers,
     transform = transform,
+    anchor = anchor,
+    grid = grid,
+    cluster_markers = cluster_markers,
+    seed = seed,
+    min_cells = min_cells,
+    unbridged = unbridged,
+    train_cells = train_cells,
+    rlen = rlen,
+    fallback = fallback,
+    quantile_probs = quantile_probs,
+    shrink_k = shrink_k,
+    sample_ids = inp$sample_ids,
+    shrink_target = shrink_target,
+    interp = "linear"
+  )
+  model$refit <- list(
     cluster_markers = cluster_markers,
     grid = grid,
     seed = seed,
-    columns = bn_columns(
-      aliquot = aliquot_name(samples),
-      population = "population"
-    ),
-    control = bn_control(
-      min_cells = min_cells,
-      unbridged = unbridged,
-      train_cells = train_cells,
-      rlen = rlen,
-      fallback = fallback,
-      quantile_probs = quantile_probs,
-      shrink_k = shrink_k,
-      shrink_target = shrink_target
-    )
+    min_cells = min_cells
   )
+  .bn_set_columns(model, cols)
 }
 
 fit_paired_cells <- function(
@@ -98,8 +109,9 @@ apply_cells <- function(
   unsupported = "abstain",
   sample_ids = NULL
 ) {
-  # Internal component models (.bn_fit_nodes()) carry no column names: apply them on the internal form.
-  if (is.null(model$columns)) {
+  # Internal component models (.bn_fit_nodes()) carry no column names, and bn_apply() no longer takes
+  # unsupported = "error"; apply those on the internal form.
+  if (is.null(model$columns) || !identical(unsupported, "abstain")) {
     ids <- if (is.null(sample_ids)) x$sample_id else sample_ids
     return(.bn_apply(
       model,
@@ -113,8 +125,7 @@ apply_cells <- function(
   }
   res <- bn_apply(
     model,
-    build_cells(x, samples, population, sample_ids),
-    unsupported = unsupported
+    build_cells(x, samples, population, sample_ids)
   )
   out <- res$x[colnames(x)]
   res$x <- if (is.matrix(x)) as.matrix(out) else tibble::as_tibble(out)
@@ -141,10 +152,8 @@ reference_noise_cells <- function(
     build_cells(x, samples, population, sample_ids),
     anchor = samples$batch[[1]],
     markers = markers,
-    columns = bn_columns(
-      aliquot = aliquot_name(samples),
-      population = "population"
-    ),
-    control = bn_control(min_cells = min_cells)
+    aliquot = aliquot_name(samples),
+    population = "population",
+    min_cells = min_cells
   )$noise
 }

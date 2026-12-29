@@ -127,25 +127,13 @@
 #'   corrected cell tables with the same rows and columns as \code{x}.
 #' @param markers \code{NULL} (default), or marker columns to score. \code{NULL}
 #'   means the model's markers for a \code{bn_result}, and the numeric columns of
-#'   \code{x} not named in \code{columns} for a list.
-#' @param covariates \code{NULL} (default), or columns of \code{x}, constant within
-#'   a sample, that enter the variance model next to the batch. Each is treated as
-#'   a factor. Without covariates the model is \code{~ batch}. Note that
-#'   \code{bn_evaluate()} converts every covariate to a factor for Type II ANOVA,
-#'   whereas \code{\link{bn_apply}} treats numeric covariates as linear slopes.
-#' @param holdout \code{NULL} (default), or the reference ids to hold out; see
-#'   Details. Only with a \code{bn_result}.
-#' @param columns \code{\link{bn_columns}} for the columns of \code{x}. Required
-#'   when \code{result} is a list. A \code{bn_result} brings its model's columns,
-#'   and \code{columns} is ignored.
-#' @param seed Seed of the shared SOM of the variance report. Default 473.
-#' @param emd_limit Batch pairs with an EMD below this limit, both before and after
-#'   the correction, are left out of \code{emd_reduction}. Default 2, the
-#'   \code{filter_limit} of \code{cyCombine::evaluate_emd()}.
+#'   \code{x} not named in the metadata columns for a list.
+#' @param covariates \code{NULL} (default), or sample-level biological covariate
+#'   columns in \code{x} that enter the variance model next to batch.
 #' @param donor \code{NULL} (default), or the name of a study-donor column in
-#'   \code{x}. When supplied, \code{donor_concordance} reports the median
-#'   absolute difference of study-sample marker medians across between-batch
-#'   pairs of repeated study donors.
+#'   \code{x} for repeat-donor concordance across batches.
+#' @param holdout \code{NULL} (default), or the reference ids to hold out of a
+#'   refit; only with a \code{bn_result}.
 #'
 #' @return A \code{bn_evaluation}, a list of tibbles.
 #'   \describe{
@@ -209,41 +197,28 @@
 #'   cells,
 #'   markers = c("Lin", "M"),
 #'   anchor = "b1",
-#'   transform = list(name = "asinh", cofactor = 5),
 #'   cluster_markers = "Lin",
 #'   grid = c(2, 1),
-#'   seed = 1,
-#'   columns = bn_columns(aliquot = "aliquot"),
-#'   control = bn_control(rlen = 20)
+#'   aliquot = "aliquot"
 #' )
 #' res <- bn_apply(model, cells)
 #' ev <- bn_evaluate(cells, res)
 #' ev
 #' ev$m1
 #' ev$cycombine
-#'
-#' # Compare tools: a named list of corrected tables with the rows of `cells`.
-#' bridge_only <- bn_apply(model, cells, min_batches = 99)$x
-#' bn_evaluate(
-#'   cells,
-#'   list(bridgenorm = res$x, bridge_only = bridge_only),
-#'   columns = bn_columns(aliquot = "aliquot")
-#' )$m1
-#' @seealso \code{\link{bn_apply}} for the result to score,
-#'   \code{\link{bn_fit}} for the model, \code{\link{bn_explore}} to try settings,
-#'   \code{\link{bridgenorm-autoplot}} to plot the parts.
+#' @seealso \code{\link{bn_apply}}, \code{\link{bn_fit}},
+#'   \code{\link{bridgenorm-autoplot}}.
 #' @export
 bn_evaluate <- function(
   x,
   result,
   markers = NULL,
   covariates = NULL,
-  holdout = NULL,
-  columns = NULL,
-  seed = 473,
-  emd_limit = 2,
-  donor = NULL
+  donor = NULL,
+  holdout = NULL
 ) {
+  seed <- 473L
+  emd_limit <- 2
   .bn_stop_missing(c(x = missing(x), result = missing(result)))
   from_result <- inherits(result, "bn_result")
   if (from_result) {
@@ -263,13 +238,7 @@ bn_evaluate <- function(
         call. = FALSE
       )
     }
-    if (is.null(columns)) {
-      stop(
-        "A list 'result' needs columns = bn_columns(...), the columns of 'x'.",
-        call. = FALSE
-      )
-    }
-    cols <- .bn_check_columns(columns)
+    cols <- .bn_columns()
     if (!is.data.frame(x)) {
       stop("'x' must be a data frame with one row per cell.", call. = FALSE)
     }
@@ -783,12 +752,15 @@ bn_evaluate <- function(
     x[!held, , drop = FALSE],
     markers = model$markers,
     anchor = model$anchor,
-    transform = model$transform,
     cluster_markers = fit$cluster_markers,
     grid = fit$grid,
     seed = fit$seed,
-    columns = model$columns,
-    control = fit$control
+    batch = model$columns$batch,
+    sample = model$columns$sample,
+    reference = model$columns$reference,
+    aliquot = model$columns$aliquot,
+    population = model$columns$population,
+    min_cells = if (!is.null(fit$min_cells)) fit$min_cells else 50L
   )
   held_cells <- x[held, , drop = FALSE]
   held_cells[[cols$reference]] <- NA_character_

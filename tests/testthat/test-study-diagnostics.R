@@ -16,8 +16,7 @@ study_ev <- function(arms, x = study_cells()) {
   suppressMessages(bn_evaluate(
     x,
     arms,
-    markers = "M",
-    columns = bn_columns()
+    markers = "M"
   ))
 }
 
@@ -107,16 +106,17 @@ test_that("population labels split the rows, and cells without a label are left 
   cells$pop <- rep(c("A", "B"), 25)
   cells$pop[cells$sample_id == "s3"] <- NA
   half <- rescale(cells, c(s1 = 0.5, s2 = 0.5, s3 = 0.5))
-  ev <- suppressMessages(bn_evaluate(
+  study_tbl <- .bn_study_diagnostics(
+    list(uncorrected = cells, half = half),
     cells,
-    list(half = half),
-    markers = "M",
-    columns = bn_columns(population = "pop")
-  ))
-  expect_setequal(ev$study$population, c("A", "B"))
+    .bn_columns(population = "pop"),
+    "M",
+    is.na(cells$reference_id)
+  )
+  expect_setequal(study_tbl$population, c("A", "B"))
   # s3 has no label, so b1 has one sample (s1) per population.
-  expect_true(all(ev$study$n_samples[ev$study$batch == "b1"] == 1L))
-  expect_equal(nrow(ev$study), 4L)
+  expect_true(all(study_tbl$n_samples[study_tbl$batch == "b1"] == 1L))
+  expect_equal(nrow(study_tbl), 4L)
 })
 
 test_that("without study samples the study table is NULL", {
@@ -125,8 +125,7 @@ test_that("without study samples the study table is NULL", {
   ev <- suppressMessages(bn_evaluate(
     cells,
     list(same = cells),
-    markers = "M",
-    columns = bn_columns()
+    markers = "M"
   ))
   expect_null(ev$study)
 })
@@ -176,12 +175,11 @@ test_that("study coverage on a fine grid counts node-shift pairs from the final 
     cells,
     markers = c("Lin", "M"),
     anchor = "b1",
-    transform = list(name = "asinh", cofactor = 5),
     cluster_markers = "Lin",
     grid = c(4, 4),
     seed = 1,
-    columns = bn_columns(aliquot = "aliquot"),
-    control = bn_control(min_cells = 10, train_cells = 300, rlen = 20)
+    aliquot = "aliquot",
+    min_cells = 10L
   ))
   res <- bn_apply(model, cells)
   sc <- suppressMessages(bn_evaluate(cells, res))$study_coverage
@@ -249,7 +247,7 @@ test_that("study cells without a population label are left out, and study is NUL
   expect_null(.bn_study_diagnostics(
     arms,
     cells,
-    bn_columns(population = "pop"),
+    .bn_columns(population = "pop"),
     "M",
     study
   ))

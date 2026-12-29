@@ -1,21 +1,19 @@
-# The API: one cell table, column names as arguments, bn_control(), bn_check().
+# The API: one cell table, column names as arguments, bn_check().
 
 toy_cells <- function() {
   d <- guard_sim()
   build_cells(d$x, d$samples, rep("T", nrow(d$x)))
 }
 
-toy_fit <- function(cells, columns = bn_columns(aliquot = "aliquot"), ...) {
+toy_fit <- function(cells, aliquot = "aliquot", ...) {
   bn_fit(
     cells,
     markers = c("S", "M"),
     anchor = "b1",
-    transform = TF,
     cluster_markers = "S",
     grid = c(2, 1),
     seed = 1,
-    columns = columns,
-    control = bn_control(train_cells = 300, rlen = 50),
+    aliquot = aliquot,
     ...
   )
 }
@@ -45,17 +43,13 @@ test_that("other column names give the same correction", {
     renamed,
     markers = c("S", "M"),
     anchor = "b1",
-    transform = TF,
     cluster_markers = "S",
     grid = c(2, 1),
     seed = 1,
-    columns = bn_columns(
-      sample = "cell_sample",
-      batch = "run",
-      reference = "donor",
-      aliquot = "well"
-    ),
-    control = bn_control(train_cells = 300, rlen = 50)
+    sample = "cell_sample",
+    batch = "run",
+    reference = "donor",
+    aliquot = "well"
   )
   expect_identical(b$columns$batch, "run")
   expect_identical(bn_apply(b, renamed)$x$M, bn_apply(a, cells)$x$M)
@@ -66,7 +60,8 @@ test_that("population = NULL is one population", {
   one <- toy_fit(cells)
   labelled <- toy_fit(
     cells,
-    columns = bn_columns(aliquot = "aliquot", population = "population")
+    aliquot = "aliquot",
+    population = "population"
   )
   expect_identical(bn_apply(one, cells)$x$M, bn_apply(labelled, cells)$x$M)
   expect_identical(one$pass1$global_paired$population_levels, "all")
@@ -76,45 +71,19 @@ test_that("input errors name the problem", {
   cells <- toy_cells()
   expect_error(toy_fit(as.matrix(cells[c("S", "M")])), "must be a data frame")
   expect_error(
-    toy_fit(cells, columns = bn_columns(batch = "run")),
+    toy_fit(cells, batch = "run"),
     "not in 'x': run"
   )
   split <- cells
   split$batch[split$sample_id == "s1_b2"][1] <- "b3"
   expect_error(toy_fit(split), "more than one batch.*s1_b2")
   expect_error(
-    toy_fit(cells, columns = bn_columns(population = "M")),
+    toy_fit(cells, population = "M"),
     "both as marker and as sample information"
   )
   expect_error(
-    bn_fit(cells, markers = "M", anchor = "b1", transform = TF, seed = 1),
+    bn_fit(cells, markers = "M"),
     "Required argument"
-  )
-  expect_error(
-    bn_fit(
-      cells,
-      markers = "M",
-      anchor = "b1",
-      transform = TF,
-      cluster_markers = "S",
-      grid = c(2, 1),
-      seed = 1,
-      method = "paired"
-    ),
-    "removed in 2.0.0"
-  )
-  expect_error(
-    bn_fit(
-      cells,
-      markers = "M",
-      anchor = "b1",
-      transform = TF,
-      cluster_markers = "S",
-      grid = c(2, 1),
-      seed = 1,
-      target = "virtual"
-    ),
-    "removed in 2.0.0"
   )
 })
 
@@ -137,7 +106,7 @@ test_that("bn_check() reports bridges, and noise when markers are given", {
     cells,
     anchor = "b1",
     markers = "M",
-    columns = bn_columns(aliquot = "aliquot")
+    aliquot = "aliquot"
   )
   expect_s3_class(chk, "bn_check")
   expect_identical(chk$bridges$batch, c("b2", "b3"))
@@ -173,5 +142,37 @@ test_that("bn_apply() takes new data without aliquot or reference columns", {
   expect_error(
     bn_apply(model, dplyr::select(study, -batch)),
     "not in 'x': batch.*model\\$columns"
+  )
+})
+
+test_that("bn_fit() works with just 3 arguments using defaults", {
+  cells <- toy_cells()
+  model <- suppressWarnings(bn_fit(cells, markers = c("S", "M"), anchor = "b1"))
+  expect_s3_class(model, "bn_node_quantile_model")
+  expect_identical(model$refit$cluster_markers, c("S", "M"))
+  expect_identical(model$refit$grid, c(4L, 4L))
+  expect_identical(model$refit$seed, 473L)
+  res <- bn_apply(model, cells)
+  expect_s3_class(res, "bn_result")
+})
+
+test_that("bn_apply() rejects unknown ... arguments", {
+  cells <- toy_cells()
+  model <- toy_fit(cells)
+  expect_error(
+    bn_apply(model, cells, foo = 1),
+    "Unused argument\\(s\\) in bn_apply\\(\\): foo"
+  )
+  expect_error(
+    bn_apply(model, cells, "none", NULL, NULL, 123),
+    "Unused argument\\(s\\) in bn_apply\\(\\): \\(unnamed\\)"
+  )
+})
+
+test_that("NAMESPACE exports only the 5 v3.0.0 API functions", {
+  exports <- getNamespaceExports("bridgenorm")
+  expect_setequal(
+    exports,
+    c("bn_fit", "bn_apply", "bn_extend", "bn_check", "bn_evaluate")
   )
 })

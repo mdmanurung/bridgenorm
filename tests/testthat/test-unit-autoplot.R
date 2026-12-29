@@ -16,7 +16,7 @@ test_that("autoplot.bn_check draws bridges, noise and cells", {
     tt$cells,
     anchor = "b1",
     markers = c("Lin", "M"),
-    columns = bn_columns(aliquot = "aliquot")
+    aliquot = "aliquot"
   )
   for (type in c("bridges", "noise", "cells")) {
     expect_builds(ggplot2::autoplot(chk, type = type))
@@ -27,7 +27,7 @@ test_that("autoplot.bn_check draws bridges, noise and cells", {
   no_noise <- bn_check(
     tt$cells,
     anchor = "b1",
-    columns = bn_columns(aliquot = "aliquot")
+    aliquot = "aliquot"
   )
   expect_error(
     ggplot2::autoplot(no_noise, type = "noise"),
@@ -41,8 +41,8 @@ test_that("the cells plot draws the min_cells line", {
   chk <- bn_check(
     tt$cells,
     anchor = "b1",
-    columns = bn_columns(aliquot = "aliquot"),
-    control = bn_control(min_cells = 123)
+    aliquot = "aliquot",
+    min_cells = 123L
   )
   p <- ggplot2::autoplot(chk, type = "cells")
   lines <- Filter(\(l) inherits(l$geom, "GeomHline"), p$layers)
@@ -83,7 +83,6 @@ test_that("a list evaluation has no coverage plot", {
   ev <- bn_evaluate(
     tt$cells,
     list(a = tt$res$x),
-    columns = bn_columns(aliquot = "aliquot"),
     markers = c("Lin", "M")
   )
   expect_error(

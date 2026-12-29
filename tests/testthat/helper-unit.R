@@ -282,16 +282,19 @@ u_big_fit <- local({
     if (is.null(cache)) {
       s <- u_big_sim()
       d <- build_cells(s$x, s$samples, rep("T", nrow(s$x)))
-      m <- bn_fit(
-        d,
+      m <- fit_cells(
+        s$x,
+        s$samples,
+        rep("T", nrow(s$x)),
         markers = paste0("m", 1:4),
-        anchor = "b1",
         transform = TF,
+        anchor = "b1",
         cluster_markers = c("m1", "m2"),
         grid = c(3, 3),
         seed = 7,
-        columns = bn_columns(aliquot = "aliquot", population = "population"),
-        control = bn_control(min_cells = 50, train_cells = 400, rlen = 30)
+        min_cells = 50,
+        train_cells = 400,
+        rlen = 30
       )
       cache <<- list(model = m, d = d, result = bn_apply(m, d))
     }

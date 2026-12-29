@@ -318,12 +318,11 @@ test_that("F6/M16: 3-aliquot donor summary uses mean (not median) and n_cells ==
     cells,
     markers = c("Lin", "M"),
     anchor = "b1",
-    transform = list(name = "asinh", cofactor = 5),
     cluster_markers = "Lin",
     grid = c(2, 1),
     seed = 1,
-    columns = bn_columns(aliquot = "aliquot"),
-    control = bn_control(min_cells = 50, train_cells = 150, rlen = 20)
+    aliquot = "aliquot",
+    min_cells = 50L
   ))
   expect_true(all(c("b2\rSOM1", "b2\rSOM2") %in% names(m$quantiles)))
 })
@@ -391,12 +390,11 @@ test_that("H2: bn_evaluate(holdout = ...) isolates held-out cells from study ali
     cells,
     markers = c("Lin", "M"),
     anchor = "b1",
-    transform = list(name = "asinh", cofactor = 5),
     cluster_markers = "Lin",
     grid = c(2, 1),
     seed = 1,
-    columns = bn_columns(aliquot = "aliquot"),
-    control = bn_control(min_cells = 50, train_cells = 200, rlen = 20)
+    aliquot = "aliquot",
+    min_cells = 50L
   )
   res <- suppressMessages(bn_apply(model, cells))
   ev <- suppressMessages(bn_evaluate(cells, res, holdout = "D2"))
@@ -471,36 +469,6 @@ test_that("H3: align = 'auto' protects confounded biology without covariates; 'f
   expect_lt(diff_of(res_full$x), 0.3)
 })
 
-test_that("M4: frozen lambda supplied to bn_apply() applies to < min_batches late batches", {
-  sim <- transfer_sim(lambda_true = 0.5, seed = 21)
-  early <- sim$cells$batch %in% paste0("b", 1:4)
-  model <- transfer_model(sim$cells[early, ])
-  res_early <- suppressMessages(bn_apply(
-    model,
-    sim$cells[early, ],
-    covariates = "condition",
-    align = "auto"
-  ))
-  late_cells <- sim$cells[!early, ]
-  res_late <- suppressMessages(bn_apply(
-    model,
-    late_cells,
-    lambda = res_early$lambda,
-    align = "auto"
-  ))
-  m_row <- res_late$lambda[res_late$lambda$marker == "M", ]
-  expect_equal(
-    m_row$lambda_used,
-    res_early$lambda$lambda_used[res_early$lambda$marker == "M"]
-  )
-  expect_equal(m_row$reason, "frozen lambda supplied")
-  expect_true(res_late$transfer$frozen_lambda)
-
-  # Validation error on invalid lambda data frame.
-  bad_lam <- data.frame(population = "all", marker = "M", lambda_used = 3)
-  expect_error(bn_apply(model, late_cells, lambda = bad_lam), "lambda_used")
-})
-
 test_that("C2: sub-min_cells aliquots from extra donors do not enter quantile tables or batch_q", {
   set.seed(2)
   mk <- function(id, batch, ref, n, shift = 0) {
@@ -526,12 +494,11 @@ test_that("C2: sub-min_cells aliquots from extra donors do not enter quantile ta
       df,
       markers = c("Lin", "M"),
       anchor = "b1",
-      transform = list(name = "asinh", cofactor = 5),
       cluster_markers = "Lin",
       grid = c(2, 1),
       seed = 1,
-      columns = bn_columns(aliquot = "aliquot"),
-      control = bn_control(min_cells = 50, train_cells = 100, rlen = 20)
+      aliquot = "aliquot",
+      min_cells = 50L
     )
   }
   m_clean <- fit_it(base)
@@ -603,52 +570,50 @@ test_that("F7/M11: shrink_k = 'eb' works with a single marker", {
     )
   }
   cells <- rbind(mk("r1", "b1"), mk("r2", "b2"))
-  m <- bn_fit(
+  cols <- .bn_columns(aliquot = "aliquot")
+  inp <- .bn_input(cells, cols, "M")
+  m <- .bn_fit_quantile(
     cells,
+    inp$samples,
+    inp$population,
     markers = "M",
+    transform = list(name = "none"),
     anchor = "b1",
-    transform = list(name = "asinh", cofactor = 5),
-    cluster_markers = "M",
     grid = c(2, 1),
+    cluster_markers = "M",
     seed = 1,
-    columns = bn_columns(aliquot = "aliquot"),
-    control = bn_control(
-      min_cells = 50,
-      train_cells = 100,
-      rlen = 20,
-      shrink_k = "eb"
-    )
+    min_cells = 50,
+    train_cells = 100,
+    rlen = 20,
+    shrink_k = "eb",
+    sample_ids = inp$sample_ids
   )
   expect_named(m$settings$shrink_k_marker, "M")
   expect_gte(m$settings$shrink_k_marker[["M"]], 300)
 })
 
-test_that("C6, C8, F9, F12, N1/N3, N8, N9, N11, N13 edge cases behave cleanly", {
+test_that("C6, C8, F9, F12, N1/N3, N8, N9, N13 edge cases behave cleanly", {
   # C6: bn_extend() error does not mention removed method = "node_quantile".
   sim <- transfer_sim(lambda_true = 0.5, seed = 21)
   paired_m <- u_paired_fit()$model
-  paired_m$columns <- bn_columns(aliquot = "aliquot")
+  paired_m$columns <- .bn_columns(aliquot = "aliquot")
   paired_m$digest <- bridgenorm:::.bn_digest(paired_m)
   expect_error(
     bn_extend(paired_m, sim$cells),
     "node-quantile model from bn_fit\\(\\)"
   )
 
-  # C8: min_batches = Inf accepted, 2.5 rejected; seed = 3e9 rejected.
+  # C8: seed = 3e9 rejected.
   model <- transfer_model(sim$cells)
-  res_inf <- suppressMessages(bn_apply(model, sim$cells, min_batches = Inf))
-  expect_true(all(res_inf$lambda$lambda_used == 1))
-  expect_error(bn_apply(model, sim$cells, min_batches = 2.5), "min_batches")
   expect_error(
     bn_fit(
       sim$cells,
       markers = c("Lin", "M"),
       anchor = "b1",
-      transform = list(name = "asinh", cofactor = 5),
       cluster_markers = "Lin",
       grid = c(2, 1),
       seed = 3e9,
-      columns = bn_columns(aliquot = "aliquot")
+      aliquot = "aliquot"
     ),
     "whole number"
   )
@@ -661,12 +626,11 @@ test_that("C6, C8, F9, F12, N1/N3, N8, N9, N11, N13 edge cases behave cleanly", 
     cells_so,
     markers = c("Lin", "M"),
     anchor = "b1",
-    transform = list(name = "asinh", cofactor = 5),
     cluster_markers = "Lin",
     grid = c(2, 1),
     seed = 1,
-    columns = bn_columns(aliquot = "aliquot"),
-    control = bn_control(min_cells = 50, train_cells = 200, rlen = 20)
+    aliquot = "aliquot",
+    min_cells = 50L
   ))
   expect_message(
     bn_apply(m_so, cells_so, align = "none"),
@@ -698,12 +662,11 @@ test_that("C6, C8, F9, F12, N1/N3, N8, N9, N11, N13 edge cases behave cleanly", 
       mix_cells,
       markers = c("Lin", "M"),
       anchor = "b1",
-      transform = list(name = "asinh", cofactor = 5),
       cluster_markers = "Lin",
       grid = c(2, 1),
       seed = 1,
-      columns = bn_columns(aliquot = "aliquot"),
-      control = bn_control(min_cells = 50, train_cells = 200, rlen = 20)
+      aliquot = "aliquot",
+      min_cells = 50L
     ),
     "Bridge cell-state shares across SOM nodes"
   )
@@ -728,19 +691,6 @@ test_that("C6, C8, F9, F12, N1/N3, N8, N9, N11, N13 edge cases behave cleanly", 
   expect_equal(m_neg$lambda_used, 0)
   expect_match(m_neg$reason, "clamped")
 
-  # N11: 2-batch min_batches = 2 gives non-estimable SE reason.
-  two_b <- sim$cells[sim$cells$batch %in% c("b1", "b2"), ]
-  res_2b <- suppressMessages(bn_apply(
-    transfer_model(two_b),
-    two_b,
-    covariates = "condition",
-    min_batches = 2,
-    align = "auto"
-  ))
-  m_2b <- res_2b$lambda[res_2b$lambda$marker == "M", ]
-  expect_true(is.na(m_2b$se))
-  expect_match(m_2b$reason, "not estimable")
-
   # N13: small bridge wells on 3x3 grid with min_cells = 50 fall back to global shift instead of stopping.
   set.seed(12)
   mk_150 <- function(id, b) {
@@ -759,12 +709,11 @@ test_that("C6, C8, F9, F12, N1/N3, N8, N9, N11, N13 edge cases behave cleanly", 
       small_wells,
       markers = c("Lin", "M"),
       anchor = "b1",
-      transform = list(name = "asinh", cofactor = 5),
       cluster_markers = "Lin",
       grid = c(3, 3),
       seed = 1,
-      columns = bn_columns(aliquot = "aliquot"),
-      control = bn_control(min_cells = 50, train_cells = 150, rlen = 20)
+      aliquot = "aliquot",
+      min_cells = 50L
     )
   )
   expect_true(any(grepl("node shifts fell back to the global shift", w_small)))

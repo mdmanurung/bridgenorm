@@ -10,12 +10,11 @@ u_fit_args <- function(...) {
     x = d,
     markers = c("Lin", "M"),
     anchor = "b1",
-    transform = TF,
     cluster_markers = "Lin",
     grid = c(2, 1),
     seed = 1,
-    columns = bn_columns(population = "population"),
-    control = bn_control(min_cells = 40, train_cells = 200, rlen = 20)
+    population = "population",
+    min_cells = 40L
   )
   for (nm in names(over)) {
     base[nm] <- list(over[[nm]])
@@ -23,66 +22,21 @@ u_fit_args <- function(...) {
   base
 }
 
-test_that("bn_control returns a bn_control list with the nine settings, in order", {
-  ctl <- bn_control()
-  expect_s3_class(ctl, "bn_control", exact = TRUE)
-  expect_named(
-    ctl,
-    c(
-      "min_cells",
-      "unbridged",
-      "train_cells",
-      "rlen",
-      "fallback",
-      "quantile_probs",
-      "shrink_k",
-      "shrink_target",
-      "interp"
-    )
-  )
-  over <- bn_control(
-    min_cells = 7,
-    unbridged = "stop",
-    train_cells = 11,
-    rlen = 13,
-    fallback = "abstain",
-    quantile_probs = c(0.1, 0.9),
-    shrink_k = "eb",
-    shrink_target = "quantile",
-    interp = "spline"
-  )
-  expect_equal(over$min_cells, 7)
-  expect_equal(over$unbridged, "stop")
-  expect_equal(over$train_cells, 11)
-  expect_equal(over$rlen, 13)
-  expect_equal(over$fallback, "abstain")
-  expect_equal(over$quantile_probs, c(0.1, 0.9))
-  expect_equal(over$shrink_k, "eb")
-  expect_equal(over$shrink_target, "quantile")
-  expect_equal(over$interp, "spline")
-  expect_error(bn_control(nope = 1), "unused argument")
-})
-
 test_that("bn_fit names every required argument that is missing", {
   expect_error(
     bn_fit(),
-    "Required argument(s) with no default: 'x', 'markers', 'anchor', 'transform', 'cluster_markers', 'grid', 'seed'.",
+    "Required argument(s) with no default: 'x', 'markers', 'anchor'.",
     fixed = TRUE
   )
   d <- u_fit_table()
   expect_error(
     bn_fit(d, markers = "M"),
-    "Required argument(s) with no default: 'anchor', 'transform', 'cluster_markers', 'grid', 'seed'.",
+    "Required argument(s) with no default: 'anchor'.",
     fixed = TRUE
   )
 })
 
-test_that("bn_fit refuses a bad control and a bad data type", {
-  expect_error(
-    do.call(bn_fit, u_fit_args(control = list(min_cells = 40))),
-    "'control' must come from bn_control().",
-    fixed = TRUE
-  )
+test_that("bn_fit refuses a bad data type", {
   expect_error(
     do.call(bn_fit, u_fit_args(x = as.matrix(u_fit_table()[c("Lin", "M")]))),
     "'x' must be a data frame with one row per cell.",
@@ -94,16 +48,14 @@ test_that("bn_fit names the columns it cannot find", {
   expect_error(
     do.call(
       bn_fit,
-      u_fit_args(
-        columns = bn_columns(batch = "plate", population = "population")
-      )
+      u_fit_args(batch = "plate", population = "population")
     ),
-    "Column(s) not in 'x': plate. Name the columns with bn_columns().",
+    "Column(s) not in 'x': plate. Pass the matching column names via batch, sample, reference, aliquot, or population.",
     fixed = TRUE
   )
   expect_error(
-    bn_columns(sample = c("a", "b")),
-    "bn_columns(): 'sample' must be one column name.",
+    .bn_columns(sample = c("a", "b")),
+    "'sample' must be one column name.",
     fixed = TRUE
   )
   expect_error(
@@ -113,8 +65,8 @@ test_that("bn_fit names the columns it cannot find", {
   )
 })
 
-test_that("bn_fit stores the column names, the markers and the transform in the model", {
-  m <- u_fit()$model
+test_that("bn_fit stores the column names and the markers in the model", {
+  m <- suppressWarnings(do.call(bn_fit, u_fit_args()))
   expect_equal(m$columns$sample, "sample_id")
   expect_equal(m$columns$batch, "batch")
   expect_equal(m$columns$reference, "reference_id")
@@ -126,7 +78,8 @@ test_that("bn_fit stores the column names, the markers and the transform in the 
     bn_fit,
     u_fit_args(
       x = other,
-      columns = bn_columns(batch = "plate", population = "population")
+      batch = "plate",
+      population = "population"
     )
   ))
   expect_equal(m2$columns$batch, "plate")
@@ -264,8 +217,13 @@ test_that("bn_apply needs a model from bn_fit and the columns it was fitted with
     fixed = TRUE
   )
   expect_error(
+    bn_apply(m, d, align = "skip"),
+    "align",
+    fixed = TRUE
+  )
+  expect_error(
     bn_apply(m, d, unsupported = "skip"),
-    "bn_apply needs unsupported = 'abstain' or 'error'.",
+    "Unused argument(s) in bn_apply(): unsupported.",
     fixed = TRUE
   )
   expect_error(
@@ -296,8 +254,8 @@ test_that("bn_check reports bridges and noise and prints them", {
     d,
     anchor = "b1",
     markers = c("Lin", "M"),
-    columns = bn_columns(population = "population"),
-    control = bn_control(min_cells = 40)
+    population = "population",
+    min_cells = 40L
   )
   expect_s3_class(chk, "bn_check")
   expect_named(chk, c("bridges", "cells", "noise"))
@@ -339,7 +297,7 @@ test_that("bn_extend takes only a node-quantile model and says what is missing",
   )
 })
 
-test_that("bn_apply with unsupported = 'error' names the pass, batch, node and marker of the first abstention", {
+test_that("bn_apply reports abstentions for unbridged new batches", {
   m <- u_fit()$model
   d <- u_fit_table()
   new <- d[d$batch == "b2", ]
@@ -353,11 +311,6 @@ test_that("bn_apply with unsupported = 'error' names the pass, batch, node and m
   )
   expect_true(all(r$actions$action == "abstain" & r$actions$batch == "b9"))
   expect_equal(sort(unique(r$actions$pass)), 1:2)
-  expect_error(
-    bn_apply(m, new, unsupported = "error"),
-    "row(s) cannot be corrected, e.g. pass 1 / b9 / SOM",
-    fixed = TRUE
-  )
 })
 
 test_that("a paired fit stops when no reference summary reaches min_cells", {
@@ -383,8 +336,8 @@ test_that("bn_check lists the reference samples with their cell counts", {
   chk <- bn_check(
     d,
     anchor = "b1",
-    columns = bn_columns(population = "population"),
-    control = bn_control(min_cells = 100)
+    population = "population",
+    min_cells = 100L
   )
   # Hand count: per sample, rows of `d` with that sample id; study samples are not listed.
   per_sample <- table(d$sample_id)
@@ -412,32 +365,12 @@ test_that("bn_check lists the reference samples with their cell counts", {
   expect_true(all(is.na(chk$cells$aliquot)))
 })
 
-test_that("the old min_cells and *_col arguments stop with a hint", {
-  d <- u_fit_table()
-  expect_error(
-    bn_check(d, anchor = "b1", min_cells = 40),
-    "control = bn_control(min_cells = ...)",
-    fixed = TRUE
-  )
-  expect_error(
-    bn_check(d, anchor = "b1", aliquot_col = "aliquot"),
-    "columns = bn_columns(...)",
-    fixed = TRUE
-  )
-  expect_error(
-    do.call(bn_fit, c(u_fit_args(), list(aliquot_col = "aliquot"))),
-    "columns = bn_columns(...)",
-    fixed = TRUE
-  )
-})
-
 test_that("a model keeps the arguments a refit needs", {
   m <- u_fit()$model
   expect_equal(m$refit$cluster_markers, "Lin")
   expect_equal(m$refit$grid, c(2, 1))
   expect_equal(m$refit$seed, 1)
-  expect_s3_class(m$refit$control, "bn_control")
-  expect_equal(m$refit$control$min_cells, 40)
+  expect_equal(m$refit$min_cells, 40)
   expect_identical(m$digest, .bn_digest(m))
 })
 

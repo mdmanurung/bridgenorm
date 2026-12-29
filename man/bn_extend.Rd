@@ -26,23 +26,6 @@ those maps from the new batch's bridge cells and the anchor's, with the model's
 own settings. It returns an extended copy of the model. Tables, effects and
 corrections of the batches in the original fit do not change.
 }
-\details{
-\code{x} must hold the anchor's bridge cells as used in the fit, plus the
-bridge cells of each new batch. Study cells in \code{x} are ignored. The
-function rebuilds the anchor's node tables and batch-wide curve from \code{x}
-and stops if they differ from the frozen ones, so a wrong anchor file is
-caught.
-
-A new batch gets equal-weighted quantile maps on its shared reference donor
-intersection with the anchor (aliquots and nodes with at least
-\code{min_cells} cells), storing shared-donor anchor targets in
-\code{target_quantiles} whenever a node's shared donors are a proper subset of
-the anchor's donors in that node. Only new batches sharing no reference donor
-passing \code{min_cells} with the anchor get no quantile maps (they keep node
-shifts and a warning names them). If no new batch shares a donor with the
-anchor, \code{bn_extend()} stops. Only batches that receive at least one
-quantile table are recorded in \code{settings$extended_batches}.
-}
 \examples{
 # Two batches, each with two bridge wells (aliquots) of one reference donor and one study
 # sample. Marker M is shifted by 0.5 in batch b2; Lin separates two cell states.
@@ -64,14 +47,10 @@ model <- bn_fit(
   cells,
   markers = c("Lin", "M"),
   anchor = "b1",
-  transform = list(name = "asinh", cofactor = 5),
   cluster_markers = "Lin",
   grid = c(2, 1),
-  seed = 1,
-  columns = bn_columns(aliquot = "aliquot"),
-  control = bn_control(rlen = 20)
+  aliquot = "aliquot"
 )
-# Batch b3 arrives later: here a copy of b2 with M shifted by 0.3 more.
 cells_b3 <- cells[cells$batch == "b2", ]
 cells_b3$sample_id <- sub("b2", "b3", cells_b3$sample_id)
 cells_b3$batch <- "b3"
@@ -83,6 +62,6 @@ res <- bn_apply(extended, cells_all)
 table(res$actions$batch, res$actions$reason_code)
 }
 \seealso{
-\code{\link{bn_fit}} for the model, \code{\link{bn_apply}} to correct
-  cells with the extended model, \code{\link{bn_evaluate}} to score them.
+\code{\link{bn_fit}}, \code{\link{bn_apply}},
+  \code{\link{bn_evaluate}}.
 }

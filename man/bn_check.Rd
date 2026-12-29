@@ -8,9 +8,12 @@ bn_check(
   x,
   anchor,
   markers = NULL,
-  columns = bn_columns(),
-  control = bn_control(),
-  ...
+  batch = "batch",
+  sample = "sample_id",
+  reference = "reference_id",
+  aliquot = NULL,
+  population = NULL,
+  min_cells = 50L
 )
 }
 \arguments{
@@ -21,65 +24,31 @@ bn_check(
 \item{markers}{\code{NULL} (default: bridges and cells only), or the marker
 columns for the noise report.}
 
-\item{columns}{Names of the columns of \code{x}, from \code{\link{bn_columns}}.}
+\item{batch}{Column name holding the batch label. Default \code{"batch"}.}
 
-\item{control}{Settings from \code{\link{bn_control}}. Only \code{min_cells} is
-used here.}
+\item{sample}{Column name holding the sample id. Default \code{"sample_id"}.}
 
-\item{...}{Not used. It catches the old \code{min_cells} argument and stops with
-a hint.}
+\item{reference}{Column name holding the bridge donor id (\code{NA} for
+study cells). Default \code{"reference_id"}.}
+
+\item{aliquot}{Optional column name holding the bridge aliquot/well label.
+Default \code{NULL}.}
+
+\item{population}{Optional column name holding fixed pre-correction
+population labels. Default \code{NULL}.}
+
+\item{min_cells}{Minimum number of cells required for a reference aliquot
+summary and for a (batch, node) quantile map. Default \code{50L}.}
 }
 \value{
 A list of class \code{bn_check} with three tibbles: \code{bridges},
-  \code{cells} and \code{noise} (\code{NULL} without \code{markers}). In
-  \code{bridges}, \code{bridged} counts every reference sample,
-  \code{bridged_after_min_cells} counts only those with at least
-  \code{min_cells} cells per aliquot (over all populations as the fit does),
-  and \code{quantile_eligible} indicates eligibility for shared-donor
-  quantile maps. Plot it
-  with \code{\link[ggplot2]{autoplot}}; see \code{\link{bridgenorm-autoplot}}.
+  \code{cells} and \code{noise} (\code{NULL} without \code{markers}).
 }
 \description{
 Run this before \code{\link{bn_fit}}. It reports which batches share a bridge
 donor with the anchor, how many cells each reference sample has and how much
 the bridge samples vary. Use it to choose the anchor and to spot bad bridge
 samples. It never chooses the anchor.
-}
-\details{
-\code{bridges}: one row per non-anchor batch, with
-\code{n_shared_with_anchor}, \code{shared_ids} (comma-separated),
-\code{bridged}, \code{bridged_after_min_cells} and \code{quantile_eligible}.
-A batch is bridged when one of its reference samples has a reference id that
-the anchor batch also measures. A link through other batches does not count.
-\code{\link{bn_fit}} counts only reference samples with at least
-\code{control$min_cells} cells, so a batch bridged here can be unbridged in
-the fit. \code{quantile_eligible} marks batches that are bridged after
-\code{min_cells} (or equal the anchor) and therefore qualify for shared-donor
-quantile maps.
-
-\code{cells}: one row per reference sample, with its \code{sample_id},
-\code{batch}, \code{reference_id}, \code{aliquot} (\code{NA} without an aliquot
-column), \code{n_cells} and \code{meets_min_cells}. The last says whether
-\code{n_cells} reaches \code{control$min_cells}. It states a fact and sets no
-threshold.
-
-\code{noise}: one row per batch, population and marker. A donor mean is the
-equal-weight mean of its aliquot means. Only reference samples with at least
-\code{control$min_cells} cells count.
-\describe{
-  \item{\code{n_references}, \code{n_aliquots}}{Reference donors and aliquots
-    behind the row.}
-  \item{\code{replicate_sd}}{Pooled within-donor SD of aliquot means,
-    \eqn{\sqrt{\sum (m_a - \bar m_r)^2 / (n_{aliquots} - n_{references})}}.
-    \code{NA} when no donor has two aliquots in the batch.}
-  \item{\code{cell_sd}}{Mean over aliquots of the SD of their cells.}
-  \item{\code{loo_z}}{Leave-one-batch-out z of the batch's donor mean, averaged
-    over donors: (donor mean in the batch minus its mean over the other
-    batches) divided by its SD over the other batches. A donor needs two other
-    batches. \code{NA} if no donor has them.}
-  \item{\code{loo_n_batches}}{Batches behind \code{loo_z}. With three batches
-    the SD rests on two values, so \code{loo_z} is often large by chance.}
-}
 }
 \examples{
 # Two batches, each with two bridge wells (aliquots) of one reference donor and one study
@@ -102,15 +71,10 @@ chk <- bn_check(
   cells,
   anchor = "b1",
   markers = "M",
-  columns = bn_columns(aliquot = "aliquot")
+  aliquot = "aliquot"
 )
 chk
-if (requireNamespace("ggplot2", quietly = TRUE)) {
-  ggplot2::autoplot(chk, type = "cells")
-}
 }
 \seealso{
-\code{\link{bn_columns}} and \code{\link{bn_control}} to set up,
-  \code{\link{bn_fit}} for the next step, \code{\link{bridgenorm-autoplot}} for
-  the plots.
+\code{\link{bn_fit}}, \code{\link{bridgenorm-autoplot}}.
 }

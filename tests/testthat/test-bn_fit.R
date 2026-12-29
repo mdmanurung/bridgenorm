@@ -83,8 +83,7 @@ test_that("node quantile maps recover a known monotone batch transform that node
   model <- fit_quantile_sim(s)
   res <- bn_apply(
     model,
-    build_cells(s$x, s$samples, rep("T", nrow(s$x))),
-    min_batches = 99
+    build_cells(s$x, s$samples, rep("T", nrow(s$x)))
   )
   study <- s$x$sample_id == "S_b2"
   # Expected value: each study cell's anchor-scale value z, known from the simulation.
@@ -103,8 +102,7 @@ test_that("a value beyond the outer batch quantile moves by the outer quantile d
   s$x$M[which(s$x$sample_id == "S_b2")[1]] <- 4
   res <- bn_apply(
     model,
-    build_cells(s$x, s$samples, rep("T", nrow(s$x))),
-    min_batches = 99
+    build_cells(s$x, s$samples, rep("T", nrow(s$x)))
   )
   pass1 <- integrate_sim(model$pass1, s)
   i <- which(s$x$sample_id == "S_b2")[1]
@@ -356,8 +354,7 @@ test_that("only batches with exactly the anchor's reference donors get quantile 
   expect_true(any(grepl("^b4\r", names(model$quantiles))))
   res <- bn_apply(
     model,
-    build_cells(s$x, s$samples, rep("T", nrow(s$x))),
-    min_batches = 99
+    build_cells(s$x, s$samples, rep("T", nrow(s$x)))
   )
   # Unbridged b3 stays raw, as the README says.
   s3 <- s$x$sample_id == "S_b3"
@@ -433,11 +430,10 @@ test_that("bn_fit stops on a sample without a batch, in the cells or the sample 
       build_cells(x_extra, s$meta, rep("T", nrow(x_extra))),
       markers = "m",
       anchor = "b1",
-      transform = list(name = "asinh", cofactor = 5),
       cluster_markers = "m",
       grid = c(1L, 1L),
       seed = 1L,
-      columns = bn_columns(population = "population")
+      population = "population"
     ),
     "A sample has a missing batch.",
     fixed = TRUE
@@ -450,11 +446,10 @@ test_that("bn_fit stops on a sample without a batch, in the cells or the sample 
       build_cells(s$x, meta_na, rep("T", nrow(s$x))),
       markers = "m",
       anchor = "b1",
-      transform = list(name = "asinh", cofactor = 5),
       cluster_markers = "m",
       grid = c(1L, 1L),
       seed = 1L,
-      columns = bn_columns(population = "population")
+      population = "population"
     ),
     "A sample has a missing batch.",
     fixed = TRUE

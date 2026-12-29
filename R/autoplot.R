@@ -97,7 +97,7 @@
 #' @example inst/examples/bn-toy.R
 #' @examples
 #' if (requireNamespace("ggplot2", quietly = TRUE)) {
-#'   chk <- bn_check(cells, anchor = "b1", columns = bn_columns(aliquot = "aliquot"))
+#'   chk <- bn_check(cells, anchor = "b1", aliquot = "aliquot")
 #'   ggplot2::autoplot(chk, type = "bridges")
 #' }
 #' @seealso \code{\link{bn_check}}, \code{\link{bn_apply}} and
@@ -107,17 +107,15 @@ NULL
 
 #' Print a bridgenorm object
 #'
-#' Every object of the lifecycle prints a short summary: \code{bn_columns}, the
+#' Every object of the lifecycle prints a short summary: the
 #' \code{bn_check} of \code{\link{bn_check}}, the frozen models of
 #' \code{\link{bn_fit}}, the \code{bn_result} of \code{\link{bn_apply}} and the
 #' \code{bn_evaluation} of \code{\link{bn_evaluate}}. Printing changes nothing. Use
 #' \code{$} to reach the tables; each function's help page lists them under Value.
 #'
 #' @name bridgenorm-print
-#' @aliases print.bn_columns print.bn_check print.bn_node_quantile_model print.bn_paired_model print.bn_result print.bn_evaluation
+#' @aliases print.bn_check print.bn_node_quantile_model print.bn_paired_model print.bn_result print.bn_evaluation
 #' @usage
-#' \method{print}{bn_columns}(x, ...)
-#'
 #' \method{print}{bn_check}(x, ...)
 #'
 #' \method{print}{bn_node_quantile_model}(x, ...)
@@ -133,7 +131,7 @@ NULL
 #' @return \code{x}, invisibly.
 #' @example inst/examples/bn-toy.R
 #' @examples
-#' chk <- bn_check(cells, anchor = "b1", columns = bn_columns(aliquot = "aliquot"))
+#' chk <- bn_check(cells, anchor = "b1", aliquot = "aliquot")
 #' print(chk)
 #' @seealso \code{\link{bridgenorm-autoplot}} for the plots.
 NULL

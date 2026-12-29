@@ -151,8 +151,7 @@ test_that("holdout needs a bn_result and known reference ids", {
     bn_evaluate(
       tt$cells,
       list(other = tt$res$x),
-      holdout = "R1",
-      columns = bn_columns(aliquot = "aliquot")
+      holdout = "R1"
     ),
     "holdout needs a bn_result",
     fixed = TRUE
@@ -171,8 +170,7 @@ test_that("a named list of corrected tables gives one arm per name", {
   ev <- bn_evaluate(
     tt$cells,
     list(bridgenorm = tt$res$x, shifted = other),
-    markers = c("Lin", "M"),
-    columns = bn_columns(aliquot = "aliquot")
+    markers = c("Lin", "M")
   )
   expect_setequal(unique(ev$emd$arm), c("uncorrected", "bridgenorm", "shifted"))
   expect_setequal(unique(ev$m1$arm), c("uncorrected", "bridgenorm", "shifted"))
@@ -184,11 +182,10 @@ test_that("a named list of corrected tables gives one arm per name", {
   expect_equal(a, b)
 })
 
-test_that("a list needs names, columns and tables shaped like x", {
+test_that("a list needs names and tables shaped like x", {
   tt <- eval_toy()
-  cols <- bn_columns(aliquot = "aliquot")
   expect_error(
-    bn_evaluate(tt$cells, list(tt$res$x), columns = cols, markers = "M"),
+    bn_evaluate(tt$cells, list(tt$res$x), markers = "M"),
     "named",
     fixed = TRUE
   )
@@ -196,22 +193,15 @@ test_that("a list needs names, columns and tables shaped like x", {
     bn_evaluate(
       tt$cells,
       list(uncorrected = tt$res$x),
-      columns = cols,
       markers = "M"
     ),
     "'uncorrected' is the name of the baseline",
     fixed = TRUE
   )
   expect_error(
-    bn_evaluate(tt$cells, list(a = tt$res$x), markers = "M"),
-    "needs columns = bn_columns(...)",
-    fixed = TRUE
-  )
-  expect_error(
     bn_evaluate(
       tt$cells,
       list(a = tt$res$x[-1, ]),
-      columns = cols,
       markers = "M"
     ),
     "same rows as 'x'",
@@ -251,15 +241,14 @@ test_that("cycombine holds the EMD reduction and MAD score per corrected arm", {
 
 test_that("emd_limit changes which pairs enter the reduction", {
   tt <- eval_toy()
-  a <- bn_evaluate(tt$cells, tt$res, emd_limit = 0)
-  b <- bn_evaluate(tt$cells, tt$res, emd_limit = 100)
-  expect_false(isTRUE(all.equal(
-    a$cycombine$emd_reduction,
-    b$cycombine$emd_reduction
-  )))
-  expect_true(
-    is.nan(b$cycombine$emd_reduction) || is.na(b$cycombine$emd_reduction)
-  )
+  m <- as.matrix(tt$cells[c("Lin", "M")])
+  mc <- as.matrix(tt$res$x[c("Lin", "M")])
+  e0 <- .bn_emd(m, tt$cells$batch)
+  e1 <- .bn_emd(mc, tt$cells$batch)
+  a <- .bn_emd_reduction(e0, e1, 0)
+  b <- .bn_emd_reduction(e0, e1, 100)
+  expect_false(isTRUE(all.equal(a, b)))
+  expect_true(is.nan(b) || is.na(b))
 })
 
 test_that("holdout stops for an id measured in one batch, and when no bridge would remain", {

@@ -639,7 +639,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>)</span>
 <span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>res <span class="ot">&lt;-</span> <span class="fu">bn_apply</span>(model, cells) <span class="co"># 3. correct every cell</span></span>
 <span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a><span class="fu">bn_evaluate</span>(cells, res) <span class="co"># 4. score before and after</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p><code>res$x</code> holds the corrected cells in the input’s order. <code>res$actions</code> records what was done per batch and node, while <code>res$lambda</code> and <code>res$residual</code> record the Empirical Bayes study-alignment estimates (with 2 batches here, the toy example falls back to <code>lambda_used = 1</code> and <code>gamma_used = 0</code>).</p>
+<p><code>res$x</code> holds the corrected cells in the input’s order. <code>res$actions</code> records what was done per batch and node, while <code>res$lambda</code> and <code>res$residual</code> record the study-alignment tables (at the default <code>align = "none"</code>, <code>lambda_used = 1</code> and <code>gamma_used = 0</code>).</p>
 </section>
 <section id="functions" class="level2">
 <h2 class="anchored" data-anchor-id="functions">Functions</h2>
@@ -665,29 +665,34 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tr class="even">
 <td>Check</td>
 <td><code>bn_check()</code></td>
-<td>Report bridges, reference cells and bridge noise</td>
+<td>Report bridges (<code>quantile_eligible</code>), reference cells and bridge noise</td>
 </tr>
 <tr class="odd">
 <td>Fit</td>
 <td><code>bn_fit()</code></td>
-<td>Fit a frozen model from bridge cells</td>
+<td>Fit a frozen model from bridge cells (equal-weighted shared-donor quantile maps)</td>
 </tr>
 <tr class="even">
 <td>Apply</td>
 <td><code>bn_apply()</code></td>
-<td>Correct cells with the frozen bridge model and adapt study cells via EB study alignment</td>
+<td>Correct cells with the frozen bridge model (<code>align = "none"</code> default) and optional EB study alignment</td>
 </tr>
 <tr class="odd">
+<td>Adapters</td>
+<td><code>bn_apply_fcs()</code>, <code>bn_apply_sce()</code></td>
+<td>Optional <code>Enhances</code>-gated streaming FCS (<code>flowCore</code>) and <code>SingleCellExperiment</code> adapters</td>
+</tr>
+<tr class="even">
 <td>Extend</td>
 <td><code>bn_extend()</code></td>
 <td>Add quantile maps for late batches</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Evaluate</td>
 <td><code>bn_evaluate()</code></td>
-<td>Score the correction, also on held-out bridges</td>
+<td>Score the correction (held-out bridges, donor concordance, OOD, tail extrapolation)</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Explore</td>
 <td><code>bn_explore()</code></td>
 <td>Try settings on a subsample in a Shiny app</td>
@@ -711,13 +716,13 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="study-sample-alignment-in-bn_apply" class="level2">
 <h2 class="anchored" data-anchor-id="study-sample-alignment-in-bn_apply">Study-sample alignment in <code>bn_apply()</code></h2>
-<p>If bridges look corrected but study samples keep a batch effect (for example because study cells respond differently to the technical change than bridges, or because single-well bridges carry well-level noise), <code>bn_apply()</code> adapts the correction to study samples in two steps per population and marker, controlled by <code>align = c("auto", "full", "lambda", "none")</code>:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>res <span class="ot">&lt;-</span> <span class="fu">bn_apply</span>(model, cells, <span class="at">covariates =</span> <span class="st">"condition"</span>) <span class="co"># name every biological column that can vary with batch</span></span>
+<p>If bridges look corrected but study samples keep a batch effect (for example because study cells respond differently to the technical change than bridges, or because single-well bridges carry well-level noise), <code>bn_apply()</code> adapts the correction to study samples in two steps per population and marker, controlled by <code>align = c("none", "auto", "full", "lambda")</code>:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>res <span class="ot">&lt;-</span> <span class="fu">bn_apply</span>(model, cells, <span class="at">covariates =</span> <span class="st">"condition"</span>, <span class="at">align =</span> <span class="st">"auto"</span>) <span class="co"># name every biological column that can vary with batch</span></span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>res<span class="sc">$</span>lambda   <span class="co"># Step 1: study sensitivity per population and marker (1 means "as the bridges")</span></span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>res<span class="sc">$</span>residual <span class="co"># Step 2: EB-shrunk residual per-batch shift (centred on anchor) applied to study cells only</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <ol type="1">
-<li><strong>Sensitivity rescale (<code>lambda</code>):</strong> Fits study sample-by-node means on between-batch bridge drift (<code>d_batch</code>), controlling for <code>node</code>, <code>covariates</code> and repeated <code>donor</code>s, with leave-one-batch-out (LOBO) jackknife standard errors. Rescales the study-cell correction as <code>raw - lambda * (raw - corrected)</code>.</li>
-<li><strong>Empirical Bayes residual alignment (<code>gamma</code>):</strong> Regresses node-centered study sample means on <code>covariates (+ donor) + batch</code> (samples as replicates), centres the batch effect on the anchor batch when present in <code>x</code>, shrinks residual batch shifts toward 0 by Empirical Bayes (<code>tau^2 / (tau^2 + se^2)</code>), and subtracts them from study cells only (bridge cells stay aligned).</li>
+<li><strong>Sensitivity rescale (<code>lambda</code>):</strong> Fits study sample-by-node means on between-batch bridge drift (<code>d_batch</code>), controlling for <code>node</code>, <code>covariates</code> and repeated <code>donor</code>s, with leave-one-batch-out (LOBO) jackknife standard errors, positive-part Empirical Bayes shrinkage toward 1, and <code>cluster_markers</code> locked to 1. Rescales the study-cell correction as <code>raw - lambda_used * (raw - corrected)</code>.</li>
+<li><strong>Empirical Bayes residual alignment (<code>gamma</code>):</strong> Regresses node-centered study sample means on <code>covariates (+ donor) + batch</code> (samples as replicates), centres the batch effect on the anchor batch when present in <code>x</code>, shrinks residual batch shifts toward 0 by Empirical Bayes (<code>tau^2 / (tau^2 + se^2)</code> with small-<code>B</code> <code>(B - 1)/B</code> bias correction), and subtracts them from study cells only (bridge cells stay aligned).</li>
 </ol>
 <p><code>bn_apply()</code> defaults to <code>align = "none"</code> (pure frozen bridge correction: <code>lambda = 1</code>, <code>gamma = 0</code>). Under opt-in <code>align = "auto"</code>, positive-part Empirical Bayes <code>lambda</code> (locked to 1 on <code>cluster_markers</code>) runs when <code>&gt;= min_batches</code> (default 3) bridged study batches exist, while <code>gamma</code> runs only when <code>covariates</code> or repeated <code>donor</code>s separate biology from batch; pass <code>align = "full"</code> to force <code>gamma</code> without covariates or repeated donors, or <code>align = "lambda"</code> to skip <code>gamma</code>. <code>bn_apply()</code> also falls back to <code>lambda = 1</code> and <code>gamma = 0</code> when fewer than <code>min_batches</code> bridged study batches exist, or when a covariate is aliased with batch or drift is unidentifiable; a frozen <code>lambda</code> table from an earlier call can be passed via <code>lambda = interim$lambda</code> for late batches. On <code>sim-transfer-v2</code>, when <code>lambda_true = 1</code> (study cells match the bridge), estimating <code>lambda</code> and <code>gamma</code> carries a slight RMSE cost (<code>0.024–0.026</code> vs <code>0.011</code> for <code>align = "none"</code>). Simulation results are in <code>tools/sim-transfer-v2/transfer.png</code>.</p>
 <p>Held-out reference wells alone cannot judge whether study alignment helps. In our private spectral flow cohorts, <code>align = "auto"</code> raised held-out reference-well error in every tested dataset, yet brought repeat-donor study wells closer in two cohorts with 2.0.1; the cause is not established. Evaluate study alignment on study samples (for example, repeat donors or independent controls) as well.</p>
@@ -735,7 +740,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <li>On the public spectral set, CytoNorm at its defaults had a lower held-out EMD than bridgenorm in 121 of 204 comparisons.</li>
 <li>At 1 and 5 million cells bridgenorm needs 2.3 to 3.4 times the peak memory of CytoNorm.</li>
 <li>On one real spectral data set, the batch share of node medians is not reduced at 5,000 reference cells.</li>
-<li>Quantile maps need bridge donors equal to the anchor’s. When a batch lacks a <code>reference_id</code> present in the anchor, 2.0.1 gives it node shifts only. In one multi-batch spectral cohort, this made 2.0.1 worse than a 3.0.0 prototype in 5 of 5 such batches; pooling the reference IDs made it better in 7 of 7 batches (post hoc, alignment off). When batches do not share every anchor <code>reference_id</code>, pool <code>reference_id</code> by assigning the same ID to equivalent bridge wells across batches.</li>
+<li>Quantile maps use each batch’s shared bridge donor intersection with the anchor (equal-weighted across shared donors in 2.1.0, storing shared-donor anchor targets in <code>model$target_quantiles</code> for partial-overlap batches/nodes). A batch that shares zero <code>reference_id</code>s passing <code>min_cells</code> with the anchor still gets node shifts only or stays raw.</li>
 <li>Within a node, the batch effect is assumed monotone per marker.</li>
 <li>Keep the bridge wells alike in cell mix across batches. Two mechanisms make the bridge fit sensitive to composition: (1) pass-1 global pre-shift (<code>N1</code>), where a shifted cluster mix moves the batch-wide pre-shift even when marker intensities are unchanged, and (2) the batch-wide shrinkage target (<code>N4</code>), where small nodes borrow from a batch-wide curve that depends on the mix. When the mix differs, values can move although there is no batch effect. <code>bn_fit()</code> warns when node proportions differ sharply across batches.</li>
 <li>Single-well bridges (1 reference well per batch) have no replicate wells to guard against well-level noise or quantile overfitting in small nodes.</li>

@@ -597,7 +597,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <li>
 <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_check.html">bn_check()</a></code> reads the bridges, reference cells and bridge noise before any fit (chapter 3).</li>
 <li>
-<code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_fit.html">bn_fit()</a></code> learns a frozen correction from bridge cells only, and <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code> applies those frozen bridge maps to every cell and adapts study cells via Empirical Bayes study alignment (chapter 4).</li>
+<code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_fit.html">bn_fit()</a></code> learns a frozen correction from bridge cells only, and <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code> applies those frozen bridge maps to every cell (<code>align = "none"</code> by default) with optional Empirical Bayes study alignment (chapter 4).</li>
 <li>
 <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_evaluate.html">bn_evaluate()</a></code> scores a correction, also on held-out bridge samples (chapter 5).</li>
 <li>
@@ -625,7 +625,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <li>
 <a href="session.html"><strong>Session information and references</strong></a>.</li>
 </ol></section></section><section id="introduction" class="level1"><h1>1 Introduction</h1>
-<p>bridgenorm removes batch effects with bridge samples: reference material from one donor, measured in every batch. Any difference between the bridge cells of two batches is technical, so <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_fit.html">bn_fit()</a></code> learns the bridge correction from those cells alone and maps every batch onto an anchor batch. <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code> then applies those frozen bridge maps to every cell and, when at least <code>min_batches</code> (default 3) study batches are present, adapts study-cell corrections via covariate-protected Empirical Bayes study alignment while keeping bridge cells at their exact frozen values.</p>
+<p>bridgenorm removes batch effects with bridge samples: reference material from one donor, measured in every batch. Any difference between the bridge cells of two batches is technical, so <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_fit.html">bn_fit()</a></code> learns the bridge correction from those cells alone and maps every batch onto an anchor batch. <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code> applies those frozen bridge maps to every cell (<code>align = "none"</code> by default) and can optionally adapt study-cell corrections (<code>align = "auto"</code>, <code>"lambda"</code>, or <code>"full"</code>) via covariate-protected Empirical Bayes study alignment while keeping bridge cells at their exact frozen values.</p>
 <p>Figure 1.1 maps the chapters onto the lifecycle: <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_check.html">bn_check()</a></code> asks whether the design can support a correction, and <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_evaluate.html">bn_evaluate()</a></code> asks whether it worked.</p>
 <div class="cell">
 <div class="cell-output-display">
@@ -645,7 +645,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p>These terms recur in the guide.</p>
 <ul>
 <li>Bridge sample: reference material from one donor, stored under a reference id, with possibly several aliquots (wells) per batch.</li>
-<li>Study sample: a sample of your experiment, with no reference id. It never enters <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_fit.html">bn_fit()</a></code>; <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code> applies the frozen bridge maps and, when at least <code>min_batches</code> (default 3) study batches are present, adapts study cells with covariate-protected Empirical Bayes study alignment.</li>
+<li>Study sample: a sample of your experiment, with no reference id. It never enters <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_fit.html">bn_fit()</a></code>; <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code> applies the frozen bridge maps (<code>align = "none"</code> by default) and can optionally adapt study cells with covariate-protected Empirical Bayes study alignment when at least <code>min_batches</code> (default 3) bridged study batches are present.</li>
 <li>Anchor: the batch that sets the target scale.</li>
 <li>Bridged batch: a batch that shares a reference id with the anchor. Only a bridged batch can be corrected.</li>
 <li>SOM node: a self-organising map (SOM) is trained on the cluster markers of the bridge cells. One node groups cells of one cell state, and the correction is estimated per batch and node, because batch effects can differ between states.</li>
@@ -671,9 +671,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <table class="caption-top table table-sm table-striped small">
 <caption>Table 1.1: <strong>Main functions of bridgenorm.</strong> Each function with what it returns and the chapter where we use it.</caption>
 <colgroup>
-<col style="width: 21%">
-<col style="width: 67%">
-<col style="width: 10%">
+<col style="width: 23%">
+<col style="width: 70%">
+<col style="width: 5%">
 </colgroup>
 <thead><tr class="header">
 <th style="text-align: left;">Function</th>
@@ -703,20 +703,27 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tr>
 <tr class="odd">
 <td style="text-align: left;"><code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code></td>
-<td style="text-align: left;">the corrected cells and a record of every action</td>
+<td style="text-align: left;">the corrected cells and a record of every action (<code>align = "none"</code> default; optional EB study alignment)</td>
 <td style="text-align: left;">4</td>
 </tr>
 <tr class="even">
+<td style="text-align: left;">
+<code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply_fcs.html">bn_apply_fcs()</a></code>, <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply_sce.html">bn_apply_sce()</a></code>
+</td>
+<td style="text-align: left;">optional <code>Enhances</code>-gated streaming FCS and <code>SingleCellExperiment</code> adapters</td>
+<td style="text-align: left;">4</td>
+</tr>
+<tr class="odd">
 <td style="text-align: left;"><code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_evaluate.html">bn_evaluate()</a></code></td>
 <td style="text-align: left;">scores before and after, also on held-out bridges</td>
 <td style="text-align: left;">5</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;"><code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_extend.html">bn_extend()</a></code></td>
 <td style="text-align: left;">a model with quantile maps for late batches</td>
 <td style="text-align: left;">6</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;"><code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_explore.html">bn_explore()</a></code></td>
 <td style="text-align: left;">a Shiny app for trying settings on a subsample</td>
 <td style="text-align: left;">4</td>
@@ -725,7 +732,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </table>
 </div>
 </div>
-<p>Let us have a look at what <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_fit.html">bn_fit()</a></code> and <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code> do (Figure 1.3). <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_fit.html">bn_fit()</a></code> uses bridge cells only (Panels A–D): we first place the cells in the nodes of a SOM and estimate a shift per batch and node, then repeat this on the shifted cells and store the quantiles of every marker per batch and node, pulling small nodes toward the batch-wide map (<code>shrink_k</code>). When <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code> runs (Panel E), every cell goes to its nearest node and takes its frozen quantile map (or node shift if unmapped, or stays raw without a bridge). Bridge cells stop there with their exact frozen values. On study cells, when at least <code>min_batches</code> (default 3) study batches are present and identifiable, <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code> estimates a study sensitivity <code>lambda</code> and an Empirical Bayes residual batch shift <code>gamma</code> per population and marker (controlling for <code>covariates</code> and repeated <code>donor</code>s); otherwise it falls back to pure bridge correction (<code>lambda_used = 1</code>, <code>gamma_used = 0</code>).</p>
+<p>Let us have a look at what <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_fit.html">bn_fit()</a></code> and <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code> do (Figure 1.3). <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_fit.html">bn_fit()</a></code> uses bridge cells only (Panels A–D): we first place the cells in the nodes of a SOM and estimate a shift per batch and node, then repeat this on the shifted cells and store equal-weighted shared-donor quantiles of every marker per batch and node, pulling small nodes toward the batch-wide map (<code>shrink_k</code>). When <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code> runs (Panel E), every cell goes to its nearest node and takes its frozen quantile map (or node shift if unmapped, or stays raw without a bridge). Bridge cells stop there with their exact frozen values. At the default <code>align = "none"</code>, study cells also stop there (<code>lambda_used = 1</code>, <code>gamma_used = 0</code>). When you opt into study alignment (<code>align = "auto"</code>, <code>"lambda"</code>, or <code>"full"</code>) with at least <code>min_batches</code> (default 3) bridged study batches, <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code> estimates a positive-part EB study sensitivity <code>lambda</code> (locked to 1 on <code>cluster_markers</code>) and, when protected by <code>covariates</code> or repeated <code>donor</code>s (or <code>align = "full"</code>), an Empirical Bayes residual batch shift <code>gamma</code> per population and marker.</p>
 <div class="cell">
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
@@ -828,10 +835,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span>  control <span class="op">=</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_control.html">bn_control</a></span><span class="op">(</span>rlen <span class="op">=</span> <span class="fl">20</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">model</span></span>
-<span><span class="co">#&gt; &lt;bn_node_quantile_model&gt; | anchor: b1 | nodes per pass: 2 | quantile tables: 4 | digest: 39ee0262bb506c312cc174db5e13f3f5 </span></span>
+<span><span class="co">#&gt; &lt;bn_node_quantile_model&gt; | anchor: b1 | nodes per pass: 2 | quantile tables: 4 | digest: a770ce4fb48f829b30cb76e4dec6cd86 </span></span>
 <span><span class="co">#&gt; Transform of the fitted data: asinh (cofactor 5)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code> corrects every cell, study cells included. Because the toy data have only two batches (fewer than the default <code>min_batches = 3</code>), Empirical Bayes study alignment automatically falls back to pure bridge correction (<code>lambda_used = 1</code>, <code>gamma_used = 0</code>). The table <code>res$x</code> keeps the input’s rows, order and columns. Figure 2.1 shows marker <code>M</code> in the study cells before and after the correction.</p>
+<p><code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code> corrects every cell, study cells included, defaulting to <code>align = "none"</code> (pure frozen bridge correction: <code>lambda_used = 1</code>, <code>gamma_used = 0</code>; opt-in study alignment via <code>align = "auto"</code>, <code>"lambda"</code>, or <code>"full"</code> requires at least <code>min_batches = 3</code> bridged study batches). The table <code>res$x</code> keeps the input’s rows, order and columns. Figure 2.1 shows marker <code>M</code> in the study cells before and after the correction.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply</a></span><span class="op">(</span><span class="va">model</span>, <span class="va">cells</span><span class="op">)</span></span>
 <span></span>

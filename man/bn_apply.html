@@ -106,7 +106,32 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     "search-submit-button-title": "Submit",
     "search-label": "Search"
   }
-}</script>
+}</script><script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script><script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script><script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
 </head>
 <body class="nav-sidebar floating nav-fixed fullcontent quarto-light"><script id="quarto-html-before-body" type="application/javascript">
     const toggleBodyColorMode = (bsSheetEl) => {
@@ -575,18 +600,18 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <!-- margin-sidebar -->
     
 <!-- main -->
-<main class="content" id="quarto-document-content"><header id="title-block-header" class="quarto-title-block"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../man/bn_fit.html">Reference: fit, apply and extend</a></li><li class="breadcrumb-item"><a href="../man/bn_apply.html">bn_apply()</a></li></ol></nav></header><section id="correct-cells-with-a-frozen-model-and-empirical-bayes-study-alignment" class="level2 unnumbered"><h2 class="unnumbered anchored" data-anchor-id="correct-cells-with-a-frozen-model-and-empirical-bayes-study-alignment">Correct cells with a frozen model and Empirical Bayes study alignment</h2>
+<main class="content" id="quarto-document-content"><header id="title-block-header" class="quarto-title-block"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../man/bn_fit.html">Reference: fit, apply and extend</a></li><li class="breadcrumb-item"><a href="../man/bn_apply.html">bn_apply()</a></li></ol></nav></header><section id="correct-cells-with-a-frozen-model-and-optional-empirical-bayes-study-alignment" class="level2 unnumbered"><h2 class="unnumbered anchored" data-anchor-id="correct-cells-with-a-frozen-model-and-optional-empirical-bayes-study-alignment">Correct cells with a frozen model and optional Empirical Bayes study alignment</h2>
 <section id="description" class="level3"><h3 class="anchored" data-anchor-id="description">Description</h3>
-<p><code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code> corrects the marker values of <code>x</code> with the frozen bridge effects stored in <code>model</code> and adapts the correction to study samples in two covariate-protected steps per population and marker:</p>
+<p><code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code> corrects the marker values of <code>x</code> with the frozen bridge effects stored in <code>model</code>. By default (<code>align = “none”</code>), it returns the pure frozen bridge correction. When opted in via <code>align = “auto”</code>, <code>“lambda”</code>, or <code>“full”</code>, it adapts the correction on study cells in up to two covariate-protected steps per population and marker:</p>
 <ol>
 <li>
-<p>It estimates a study sensitivity <code>lambda</code> from between-batch bridge drift (<code>d_batch</code>, using sample-by-node means and leave-one-batch-out jackknife standard errors) and rescales the bridge correction on study cells: <code>y1 = raw - lambda * (raw - bridge corrected)</code>.</p>
+<p>It estimates a study sensitivity <code>lambda</code> from between-batch bridge drift (<code>d_batch</code>, using sample-by-node means and leave-one-batch-out jackknife standard errors), applies positive-part Empirical Bayes shrinkage toward 1 (locking <code>lambda_used = 1</code> on <code>cluster_markers</code>), and rescales the bridge correction on study cells: <code>y1 = raw - lambda_used * (raw - bridge corrected)</code>.</p>
 </li>
 <li>
-<p>It estimates any remaining per-batch shift <code>gamma</code> in node-centered study sample means (controlling for <code>covariates</code> and repeated <code>donor</code>s), shrinks it toward 0 by Empirical Bayes using sample-level standard errors, and subtracts it from study cells only.</p>
+<p>It estimates any remaining per-batch shift <code>gamma</code> in node-centered study sample means (controlling for <code>covariates</code> and repeated <code>donor</code>s), shrinks it toward 0 by Empirical Bayes using sample-level standard errors (with small-<span class="math inline">\(B\)</span> <span class="math inline">\((B - 1)/B\)</span> bias correction on <span class="math inline">\(\tau^2\)</span>), and subtracts it from study cells only.</p>
 </li>
 </ol>
-<p>Bridge cells keep their exact frozen bridge correction, so frozen bridge effects stay unchanged when new batches arrive. When <code>x</code> has at least <code>min_batches</code> study batches, <code>lambda</code> and <code>gamma</code> are estimated across the study batches in <code>x</code>; to keep earlier study-cell values bitwise unchanged when late batches arrive, apply the model to the new batches alone, pass <code>min_batches = Inf</code>, or pass <code>align = “none”</code>. <code>x</code> must be on the model’s scale (<code>model$transform</code>) and have the columns named in <code>model$columns</code>.</p>
+<p>Bridge cells keep their exact frozen bridge correction, so frozen bridge effects stay unchanged when new batches arrive. Under opt-in study alignment with at least <code>min_batches</code> bridged study batches, <code>lambda</code> and <code>gamma</code> are estimated across the study batches in <code>x</code>; to keep earlier study-cell values bitwise unchanged when late batches arrive, apply the model with the default <code>align = “none”</code>, apply to the new batches alone, or pass <code>min_batches = Inf</code>. <code>x</code> must be on the model’s scale (<code>model$transform</code>) and have the columns named in <code>model$columns</code>.</p>
 </section><section id="usage" class="level3"><h3 class="anchored" data-anchor-id="usage">Usage</h3>
 <pre><code class="language-R">bn_apply(
   model,
@@ -656,7 +681,7 @@ Study-alignment mode: <code>“none”</code> (default) skips study alignment an
 <code id="lambda">lambda</code>
 </td>
 <td>
-<code>NULL</code> (default) or a frozen <code>lambda</code> (for example, from an earlier <code>bn_apply()$lambda</code> table or a named numeric vector) to reuse instead of re-estimating <code>lambda</code> from <code>x</code>.
+<code>NULL</code> (default) or a frozen <code>lambda</code> data frame (for example, from an earlier <code>bn_apply()$lambda</code> table, with unique <code>(population, marker)</code> rows and finite <code>lambda_used</code> in <code>[0, 2]</code>) to reuse instead of re-estimating <code>lambda</code> from <code>x</code>. Ignored with a warning when <code>align = “none”</code>.
 </td>
 </tr>
 <tr>
@@ -713,7 +738,7 @@ The batch abstains.
 </dd>
 </dl>
 <p>Abstaining keeps the original value exactly. <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code> prints a message naming each batch that stayed entirely raw.</p>
-<p>For the study-alignment steps, study samples (cells with a missing reference id, or all cells when <code>x</code> omits the reference column) are used per population and marker. In Step 1, rows with at least 10 study cells per (sample, node) give <code>y</code> (raw mean) and <code>d_batch</code> (batch-by-node mean of <code>raw - bridge corrected</code>), fitting <code>y ~ node + covariates (+ donor) + d_batch</code>. Numeric covariates enter as linear terms; character or factor covariates enter as categorical factors. <code>lambda_used</code> is clamped to <code>[0, 2]</code> and falls back to 1 (pure bridge correction) when fewer than <code>min_batches</code> batches have study rows, when the residual SD of <code>d_batch</code> over the SD of <code>y</code> is below <code>min_d_ratio</code>, or when the leave-one-batch-out jackknife SE is non-finite or above <code>max_se</code>. For <code>cluster_markers</code>, <code>lambda_used</code> is attenuated toward 1 because those markers define the SOM nodes. In Step 2, node-centered study sample means are regressed on <code>covariates (+ donor) + batch</code> with sum-to-zero contrasts, and the estimated <code>gamma</code> shifts are anchor-centered. <code>gamma_used</code> falls back to 0 when fewer than <code>min_batches</code> batches have study rows, no residual degrees of freedom remain, or <code>batch</code> is aliased with <code>covariates</code> or <code>donor</code>. Both <code>lambda</code> and <code>gamma</code> are confounded with biology that varies with batch unless <code>covariates</code> or repeated <code>donor</code>s separate the two.</p>
+<p>For the opt-in study-alignment steps (<code>align != “none”</code>), study samples (cells with a missing reference id, or all cells when <code>x</code> omits the reference column) are used per population and marker. In Step 1, rows with at least 10 study cells per (sample, node) give <code>y</code> (raw mean) and <code>d_batch</code> (batch-by-node mean of <code>raw - bridge corrected</code>), fitting <code>y ~ node + covariates (+ donor) + d_batch</code>. Numeric covariates enter as linear terms; character or factor covariates enter as categorical factors. <code>lambda_hat</code> is shrunk toward 1 by positive-part Empirical Bayes (<code>1 + max(0, 1 - se^2 / (lambda_hat - 1)^2) * (lambda_hat - 1)</code>), clamped to <code>[0, 2]</code>, and falls back to 1 (pure bridge correction) when fewer than <code>min_batches</code> batches have study rows, when the residual SD of <code>d_batch</code> over the SD of <code>y</code> is below <code>min_d_ratio</code>, or when the leave-one-batch-out jackknife SE is non-finite or above <code>max_se</code>. For <code>cluster_markers</code>, <code>lambda_used</code> is locked to 1 to avoid SOM-assignment attenuation. In Step 2, node-centered study sample means are regressed on <code>covariates (+ donor) + batch</code> with sum-to-zero contrasts, the Empirical Bayes variance component <code>tau^2</code> applies the small-<span class="math inline">\(B\)</span> <span class="math inline">\(B / (B - 1)\)</span> correction, and the shrunk <code>gamma</code> shifts are anchor-centered. When <code>batch</code> is partially confounded with supplied <code>covariates</code> (sample-level max <span class="math inline">\(R^2 &gt; 0.70\)</span>), <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code> warns. <code>gamma_used</code> falls back to 0 when fewer than <code>max(2, min_batches)</code> batches have study rows, no residual degrees of freedom remain, or <code>batch</code> is aliased with <code>covariates</code> or <code>donor</code>. Both <code>lambda</code> and <code>gamma</code> are confounded with biology that varies with batch unless <code>covariates</code> or repeated <code>donor</code>s separate the two.</p>
 <p>To guard against accidental double-correction, <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code> records <code>attr(res$x, “bn_corrected”)</code> with the model digest and warns if called on data that already carry that attribute.</p>
 </section><section id="value" class="level3"><h3 class="anchored" data-anchor-id="value">Value</h3>
 <p>A <code>bn_result</code>, a list with these parts.</p>
@@ -753,6 +778,12 @@ Reference summaries left out because they have fewer than <code>min_cells</code>
 </dt>
 <dd>
 Where the aliquot came from: the aliquot column, or the reference id when <code>x</code> has no aliquot column.
+</dd>
+<dt>
+<code>tail_extrapolation</code>
+</dt>
+<dd>
+A tibble with one row per quantile-mapped <code>(batch, marker)</code> recording <code>n_tail</code>, <code>n_valid</code> and <code>share</code> of cells outside the outer quantile knots.
 </dd>
 <dt>
 <code>lambda</code>
@@ -810,7 +841,7 @@ The study-alignment settings used.
 <span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply</a></span><span class="op">(</span><span class="va">model</span>, <span class="va">cells</span><span class="op">)</span></span>
 <span><span class="va">res</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>&lt;bn_result&gt; 16 applied, 0 abstained (batch x population x marker) | model digest: 39ee0262bb506c312cc174db5e13f3f5 
+<pre><code>&lt;bn_result&gt; 16 applied, 0 abstained (batch x population x marker) | model digest: a770ce4fb48f829b30cb76e4dec6cd86 
 Study alignment: 2 population x marker pair(s), lambda_used 1..1, max |gamma| 0</code></pre>
 </div>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="co"># Mean of M in the study samples per batch, before and after.</span></span>

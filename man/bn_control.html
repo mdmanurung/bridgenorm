@@ -587,7 +587,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   fallback = "global",
   quantile_probs = seq(0.025, 0.975, length.out = 21),
   shrink_k = 1000,
-  shrink_target = "value"
+  shrink_target = "value",
+  interp = "linear"
 )
 </code></pre>
 </section><section id="arguments" class="level3"><h3 class="anchored" data-anchor-id="arguments">Arguments</h3>
@@ -656,6 +657,14 @@ Pseudo-count of cells for shrinkage toward the batch-wide map, at least 0. Defau
 What each node’s offset curve is shrunk toward. <code>“value”</code> (default) evaluates the batch-wide map at the node’s own target quantiles, so an intensity-dependent effect shared by all nodes is not shrunk toward a wrong curve. <code>“quantile”</code> adds the batch-wide offset at the same probability, which matches the node’s offset only under a pure location shift.
 </td>
 </tr>
+<tr>
+<td style="white-space: collapse; font-family: monospace; vertical-align: top">
+<code id="interp">interp</code>
+</td>
+<td>
+How per-node quantile maps interpolate between knots at apply time. <code>“linear”</code> (default) uses piecewise linear interpolation; <code>“spline”</code> uses monotone Fritsch-Carlson cubic Hermite (PCHIP) interpolation, which is smooth while preserving monotonicity. Beyond the outer knots both modes shift by the outer difference.
+</td>
+</tr>
 </tbody></table></section><section id="value" class="level3"><h3 class="anchored" data-anchor-id="value">Value</h3>
 <p>A list of class <code>bn_control</code> with one element per argument.</p>
 </section><section id="references" class="level3"><h3 class="anchored" data-anchor-id="references">References</h3>
@@ -693,6 +702,9 @@ $shrink_k
 
 $shrink_target
 [1] "value"
+
+$interp
+[1] "linear"
 
 attr(,"class")
 [1] "bn_control"</code></pre>

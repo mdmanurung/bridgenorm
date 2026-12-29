@@ -567,7 +567,7 @@ ul.task-list li input[type="checkbox"] {
 <h2 class="unnumbered anchored" data-anchor-id="apply-a-frozen-model-to-fcs-files-with-two-pass-streaming">Apply a frozen model to FCS files with two-pass streaming</h2>
 <section id="description" class="level3">
 <h3 class="anchored" data-anchor-id="description">Description</h3>
-<p>Streams FCS files batch by batch so large spectral cohorts (10M+ cells) do not need all cells in memory at once. When <code>align != “none”</code>, Pass 1 applies the frozen bridge model per file and accumulates sample-by-node sufficient statistics; <code>lambda</code> and <code>gamma</code> are estimated from those summaries, and Pass 2 writes the study-aligned FCS files into <code>output_dir</code>. Requires the <span class="pkg">flowCore</span> package.</p>
+<p>Streams FCS files batch by batch so large spectral cohorts (10M+ cells) do not need all cells in memory at once. Bridge files are processed first so unseen batches update the working model before study files are transformed. When <code>align != “none”</code>, Pass 1 applies the frozen bridge model per study file and accumulates sample-by-node sufficient statistics; <code>lambda</code> and <code>gamma</code> are estimated directly from those summaries, and Pass 2 writes the study-aligned FCS files into <code>output_dir</code>. Requires the <span class="pkg">flowCore</span> package. Models fitted with a non-<code>NULL</code> population column are not supported.</p>
 </section>
 <section id="usage" class="level3">
 <h3 class="anchored" data-anchor-id="usage">Usage</h3>
@@ -594,7 +594,7 @@ ul.task-list li input[type="checkbox"] {
 <code id="model">model</code>
 </td>
 <td>
-A frozen <code>bn_node_quantile_model</code> from <code>bn_fit</code>.
+A frozen <code>bn_node_quantile_model</code> from <code>bn_fit</code> with <code>model$columns$population == NULL</code>.
 </td>
 </tr>
 <tr>
@@ -602,7 +602,7 @@ A frozen <code>bn_node_quantile_model</code> from <code>bn_fit</code>.
 <code id="files">files</code>
 </td>
 <td>
-Character vector of input FCS file paths (one per sample).
+Character vector of input FCS file paths (one per sample) with unique basenames.
 </td>
 </tr>
 <tr>
@@ -650,7 +650,7 @@ Optional character vector of study donor IDs (same length as <code>files</code>)
 <code id="align">align</code>
 </td>
 <td>
-Study-alignment mode passed to <code>bn_apply</code>.
+Study-alignment mode passed to <code>bn_apply</code> (default <code>“none”</code>).
 </td>
 </tr>
 <tr>
@@ -674,7 +674,7 @@ Optional function inverting <code>transform_fn</code> before writing FCS files.
 <code id="...">…</code>
 </td>
 <td>
-Additional arguments forwarded to <code>bn_apply</code>.
+Additional arguments forwarded to study alignment or <code>bn_apply</code> (<code>unsupported</code>, <code>lambda</code>, <code>min_batches</code>, <code>max_se</code>, <code>min_d_ratio</code>).
 </td>
 </tr>
 </tbody></table>

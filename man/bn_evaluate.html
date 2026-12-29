@@ -731,6 +731,24 @@ Batch pairs with an EMD below this limit, both before and after the correction, 
 <code>batch</code>, <code>action</code>, <code>n_cells</code>, <code>share</code>, as <code>coverage</code> but for study cells only. <code>NULL</code> unless <code>result</code> is a <code>bn_result</code> of a node-quantile model with study cells. A batch without study cells has <code>n_cells</code> 0 and <code>share</code> <code>NA</code>.
 </dd>
 <dt>
+<code>donor_concordance</code>
+</dt>
+<dd>
+With <code>donor</code> and study cells only: <code>arm</code>, <code>marker</code>, <code>n_donors</code>, <code>n_pairs</code>, <code>median_abs_diff</code> (median absolute difference of study-sample marker medians across between-batch pairs of repeated study donors). <code>NULL</code> otherwise.
+</dd>
+<dt>
+<code>ood</code>
+</dt>
+<dd>
+For a <code>bn_result</code> of a node-quantile model with study cells: <code>batch</code>, <code>n_cells</code>, <code>median_dist</code>, <code>p95_dist</code> (standardized Euclidean distance of study cells, mapped through pass 1 and pass 2’s global pre-shift into <code>model$pass2$map</code>’s coordinate space, to their nearest pass-2 SOM node). <code>NULL</code> otherwise.
+</dd>
+<dt>
+<code>tail_extrapolation</code>
+</dt>
+<dd>
+For a <code>bn_result</code> with tail-extrapolation counts: <code>result$tail_extrapolation</code> (<code>batch</code>, <code>marker</code>, <code>n_tail</code>, <code>n_valid</code>, <code>share</code>). <code>NULL</code> otherwise.
+</dd>
+<dt>
 <code>holdout</code>
 </dt>
 <dd>

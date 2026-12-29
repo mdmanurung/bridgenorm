@@ -563,6 +563,22 @@ ul.task-list li input[type="checkbox"] {
 
 
 
+<section id="bridgenorm-2.1.1" class="level1">
+<h1>bridgenorm 2.1.1</h1>
+<section id="performance-quantile-interpolation" class="level2">
+<h2 class="anchored" data-anchor-id="performance-quantile-interpolation">Performance &amp; quantile interpolation</h2>
+<ul>
+<li><strong>Monotone PCHIP spline option (<code>bn_control(interp = "spline")</code>):</strong> Added Fritsch–Carlson monotone cubic Hermite (PCHIP) spline interpolation in <code>src/quantile_interp.cpp</code> alongside the default piecewise linear mode (<code>interp = "linear"</code>). Stored in <code>model$settings$interp</code>, covered by the frozen digest, preserved by <code>bn_extend()</code>, and exposed in <code>bn_explore()</code>.</li>
+<li><strong>Apply-time peak memory reduction:</strong> <code>.bn_apply_node_quantile()</code> and <code>.bn_apply_nodes()</code> now pass numeric marker matrices through both SOM passes and free intermediate copies early, cutting R heap peak memory by 22.4% (<code>834 MB -&gt; 647 MB</code>) and process RSS by 17.1% (<code>956 MB -&gt; 792 MB</code>) on 500,000 cells with bitwise-identical outputs (<code>tools/bench-apply-memory.R</code>).</li>
+</ul>
+</section>
+<section id="benchmarks-documentation" class="level2">
+<h2 class="anchored" data-anchor-id="benchmarks-documentation">Benchmarks &amp; documentation</h2>
+<ul>
+<li>Added head-to-head <code>4x4</code> vs <code>8x8</code> benchmarks against <code>CytoNorm</code> and <code>cyCombine</code> (<code>tools/bench-vs-competitors.R</code>, <code>tools/sim-v2.1/vs_competitors_{sim,zenodo}.csv</code>) and updated <code>paper/paper.Rmd</code> Section 4.8 and Discussion.</li>
+</ul>
+</section>
+</section>
 <section id="bridgenorm-2.1.0" class="level1">
 <h1>bridgenorm 2.1.0</h1>
 <section id="statistical-default-updates" class="level2">
@@ -579,7 +595,7 @@ ul.task-list li input[type="checkbox"] {
 <ul>
 <li>Added C++ linear quantile interpolation (<code>src/quantile_interp.cpp</code>) matching <code>stats::approx(..., ties = mean)</code> with constant-shift tail extrapolation and exact tail-extrapolation tracking (<code>result$tail_extrapolation</code>).</li>
 <li>Added optional <code>donor</code> repeat-donor concordance (<code>ev$donor_concordance</code>), study OOD distance quantiles (<code>ev$ood</code>), and <code>ev$tail_extrapolation</code> to <code>bn_evaluate()</code>; added <code>quantile_eligible</code> to <code>bn_check()$bridges</code>; upgraded <code>autoplot(..., type = "alignment")</code> to a heatmap for <code>&gt; 12</code> markers; exposed <code>grid</code> and <code>align</code> in <code>bn_explore()</code>.</li>
-<li>Added <code>Suggests</code>-gated <code>bn_apply_fcs()</code> (two-pass streaming FCS apply preserving <code>lambda</code>/<code>gamma</code> study alignment via <code>flowCore</code>) and <code>bn_apply_sce()</code> (<code>SingleCellExperiment</code> adapter).</li>
+<li>Added <code>Enhances</code>-gated <code>bn_apply_fcs()</code> (two-pass streaming FCS apply preserving <code>lambda</code>/<code>gamma</code> study alignment via <code>flowCore</code>) and <code>bn_apply_sce()</code> (<code>SingleCellExperiment</code> adapter).</li>
 </ul>
 </section>
 </section>

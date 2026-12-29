@@ -633,7 +633,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tr class="even">
 <td>3</td>
 <td><code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code></td>
-<td>What are the corrected cells (frozen bridge maps + EB study alignment)?</td>
+<td>What are the corrected cells (frozen bridge maps, plus optional EB study alignment)?</td>
 <td>4</td>
 </tr>
 <tr class="odd">
@@ -733,7 +733,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p>Three rules decide whether a batch can be corrected:</p>
 <ul>
 <li>Every batch needs a bridge sample from the same donor as the anchor, with at least 50 cells per aliquot (<code>min_cells</code>). A batch without one stays raw.</li>
-<li>Study samples carry <code>NA</code> in <code>reference_id</code>. They never enter <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_fit.html">bn_fit()</a></code>, and when 3 or more study batches are present, <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code> adapts study cells with covariate-protected Empirical Bayes study alignment.</li>
+<li>Study samples carry <code>NA</code> in <code>reference_id</code>. They never enter <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_fit.html">bn_fit()</a></code>. <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code> defaults to pure frozen bridge correction (<code>align = "none"</code>); when 3 or more bridged study batches are present, opt into covariate-protected Empirical Bayes study alignment with <code>align = "auto"</code>, <code>"lambda"</code>, or <code>"full"</code>.</li>
 <li>Marker values must be on a transformed scale. <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_fit.html">bn_fit()</a></code> warns if more than 1% of the cells of a marker lie above 100.</li>
 </ul>
 <p>The functions stop with a clear message when the table breaks a rule. Here are the messages that you will meet most often.</p>
@@ -872,7 +872,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span><span class="co">#&gt; 2 r1_b1     b1    donor        a1      1.04   2.30</span></span>
 <span><span class="co">#&gt; 3 r1_b1     b1    donor        a1      0.833  2.03</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>res$x</code> has the rows, order and columns of the input, with corrected marker values. When your data have at least <code>min_batches</code> (default 3) study batches, pass biological columns that can vary with batch as <code>covariates</code> (and repeated study donors as <code>donor</code>) so <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code> protects them during Empirical Bayes study alignment (<code>res$lambda</code> and <code>res$residual</code>). With 2 batches here, it automatically falls back to pure bridge correction (<code>lambda_used = 1</code>, <code>gamma_used = 0</code>). <code>res$actions</code> records, for every pass, batch, node and marker, what was done and why in the bridge step:</p>
+<p><code>res$x</code> has the rows, order and columns of the input, with corrected marker values. <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code> defaults to <code>align = "none"</code> (pure frozen bridge correction: <code>lambda_used = 1</code>, <code>gamma_used = 0</code>). When your data have at least <code>min_batches</code> (default 3) bridged study batches and you want study alignment, pass <code>align = "auto"</code> along with biological columns that can vary with batch as <code>covariates</code> (and repeated study donors as <code>donor</code>) so <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code> protects them during Empirical Bayes study alignment (<code>res$lambda</code> and <code>res$residual</code>). <code>res$actions</code> records, for every pass, batch, node and marker, what was done and why in the bridge step:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">res</span><span class="op">$</span><span class="va">actions</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/count.html">count</a></span><span class="op">(</span><span class="va">batch</span>, <span class="va">reason_code</span><span class="op">)</span></span>
@@ -936,7 +936,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span><span class="va">extended</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_extend.html">bn_extend</a></span><span class="op">(</span><span class="va">model</span>, <span class="va">cells_with_new_batches</span><span class="op">)</span></span>
 <span><span class="va">res_new</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply</a></span><span class="op">(</span><span class="va">extended</span>, <span class="va">cells_with_new_batches</span><span class="op">)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The model is frozen, so earlier corrections never change. A new batch gets quantile maps only if its bridge donors match the anchor’s. Otherwise it keeps node shifts, and a warning names it.</p>
+<p>The model is frozen, so earlier corrections never change. A new batch gets equal-weighted quantile maps on its shared bridge donor intersection with the anchor; only a batch sharing no bridge donor passing <code>min_cells</code> with the anchor keeps node shifts, and a warning names it.</p>
 </section><section id="try-settings-interactively" class="level1"><h1>6. Try settings interactively</h1>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_explore.html">bn_explore</a></span><span class="op">(</span></span>
@@ -998,7 +998,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tr>
 <tr class="odd">
 <td>study samples retain a batch effect across 3+ batches</td>
-<td>pass <code>covariates</code> / <code>donor</code> to <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code> for EB study alignment</td>
+<td>pass <code>align = "auto"</code> with <code>covariates</code> / <code>donor</code> to <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code> for EB study alignment</td>
 <td>4</td>
 </tr>
 <tr class="even">

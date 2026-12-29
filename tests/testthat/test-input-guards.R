@@ -39,6 +39,7 @@ test_that("bn_control() stops on values the fit cannot use", {
   expect_error(bn_control(shrink_k = -1), "'shrink_k'")
   expect_error(bn_control(min_cells = "50"), "'min_cells'")
   expect_error(bn_control(fallback = "glob"), "bn_control needs fallback")
+  expect_error(bn_control(interp = "cubic"), "bn_control needs interp")
   expect_error(bn_control(rlen = 0), "'rlen'")
   expect_identical(bn_control(shrink_k = "eb")$shrink_k, "eb")
 })

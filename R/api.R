@@ -152,6 +152,11 @@
 #'   quantiles, so an intensity-dependent effect shared by all nodes is not shrunk
 #'   toward a wrong curve. \code{"quantile"} adds the batch-wide offset at the same
 #'   probability, which matches the node's offset only under a pure location shift.
+#' @param interp How per-node quantile maps interpolate between knots at apply
+#'   time. \code{"linear"} (default) uses piecewise linear interpolation;
+#'   \code{"spline"} uses monotone Fritsch-Carlson cubic Hermite (PCHIP)
+#'   interpolation, which is smooth while preserving monotonicity. Beyond the
+#'   outer knots both modes shift by the outer difference.
 #'
 #' @return A list of class \code{bn_control} with one element per argument.
 #' @references
@@ -170,7 +175,8 @@ bn_control <- function(
   fallback = "global",
   quantile_probs = seq(0.025, 0.975, length.out = 21),
   shrink_k = 1000,
-  shrink_target = "value"
+  shrink_target = "value",
+  interp = "linear"
 ) {
   .bn_check_control(
     min_cells,
@@ -180,7 +186,8 @@ bn_control <- function(
     fallback,
     quantile_probs,
     shrink_k,
-    shrink_target
+    shrink_target,
+    interp
   )
   ctl <- list(
     min_cells = min_cells,
@@ -190,7 +197,8 @@ bn_control <- function(
     fallback = fallback,
     quantile_probs = quantile_probs,
     shrink_k = shrink_k,
-    shrink_target = shrink_target
+    shrink_target = shrink_target,
+    interp = interp
   )
   structure(ctl, class = "bn_control")
 }
@@ -376,7 +384,8 @@ bn_fit <- function(
     quantile_probs = control$quantile_probs,
     shrink_k = control$shrink_k,
     sample_ids = inp$sample_ids,
-    shrink_target = control$shrink_target
+    shrink_target = control$shrink_target,
+    interp = control$interp
   )
   # What a refit needs beyond markers, anchor, transform and columns, which the model holds already.
   model$refit <- list(

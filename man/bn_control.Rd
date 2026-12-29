@@ -12,7 +12,8 @@ bn_control(
   fallback = "global",
   quantile_probs = seq(0.025, 0.975, length.out = 21),
   shrink_k = 1000,
-  shrink_target = "value"
+  shrink_target = "value",
+  interp = "linear"
 )
 }
 \arguments{
@@ -50,6 +51,12 @@ Bayes from the spread of node offsets beyond their sampling noise, never below
 quantiles, so an intensity-dependent effect shared by all nodes is not shrunk
 toward a wrong curve. \code{"quantile"} adds the batch-wide offset at the same
 probability, which matches the node's offset only under a pure location shift.}
+
+\item{interp}{How per-node quantile maps interpolate between knots at apply
+time. \code{"linear"} (default) uses piecewise linear interpolation;
+\code{"spline"} uses monotone Fritsch-Carlson cubic Hermite (PCHIP)
+interpolation, which is smooth while preserving monotonicity. Beyond the
+outer knots both modes shift by the outer difference.}
 }
 \value{
 A list of class \code{bn_control} with one element per argument.

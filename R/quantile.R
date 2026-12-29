@@ -21,7 +21,8 @@
   quantile_probs = seq(0.025, 0.975, length.out = 21),
   shrink_k = 1000,
   sample_ids = NULL,
-  shrink_target = "value"
+  shrink_target = "value",
+  interp = "linear"
 ) {
   .bn_stop_missing(c(
     x = missing(x),
@@ -39,7 +40,8 @@
     shrink_k,
     unbridged,
     fallback,
-    shrink_target
+    shrink_target,
+    interp
   )
   samples <- .bn_check_samples(samples)
 
@@ -165,6 +167,7 @@
     min_cells = min_cells,
     shrink_k = shrink_k,
     shrink_target = shrink_target,
+    interp = interp,
     study_only_batches = study_only
   )
 }
@@ -175,7 +178,8 @@
   shrink_k,
   unbridged,
   fallback,
-  shrink_target
+  shrink_target,
+  interp = "linear"
 ) {
   .bn_check_quantile_probs(quantile_probs)
   .bn_check_shrink_k(shrink_k)
@@ -195,6 +199,12 @@
     shrink_target,
     "shrink_target",
     c("quantile", "value"),
+    what = "bn_fit"
+  )
+  .bn_check_choice(
+    interp,
+    "interp",
+    c("linear", "spline"),
     what = "bn_fit"
   )
 }
@@ -437,6 +447,7 @@
   min_cells,
   shrink_k,
   shrink_target,
+  interp = "linear",
   study_only_batches = character(0),
   target_quantiles = list()
 ) {
@@ -450,7 +461,8 @@
         quantile_type = 7L,
         shrink_k = shrink_k,
         shrink_k_marker = k_marker,
-        shrink_target = shrink_target
+        shrink_target = shrink_target,
+        interp = interp
       ),
       # The anchor's batch-wide reference curve, which every node table is shrunk toward; bn_extend() checks it.
       target_curve = target_curve,

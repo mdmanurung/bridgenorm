@@ -23,7 +23,7 @@ u_fit_args <- function(...) {
   base
 }
 
-test_that("bn_control returns a bn_control list with the eight settings, in order", {
+test_that("bn_control returns a bn_control list with the nine settings, in order", {
   ctl <- bn_control()
   expect_s3_class(ctl, "bn_control", exact = TRUE)
   expect_named(
@@ -36,7 +36,8 @@ test_that("bn_control returns a bn_control list with the eight settings, in orde
       "fallback",
       "quantile_probs",
       "shrink_k",
-      "shrink_target"
+      "shrink_target",
+      "interp"
     )
   )
   over <- bn_control(
@@ -47,7 +48,8 @@ test_that("bn_control returns a bn_control list with the eight settings, in orde
     fallback = "abstain",
     quantile_probs = c(0.1, 0.9),
     shrink_k = "eb",
-    shrink_target = "quantile"
+    shrink_target = "quantile",
+    interp = "spline"
   )
   expect_equal(over$min_cells, 7)
   expect_equal(over$unbridged, "stop")
@@ -57,6 +59,7 @@ test_that("bn_control returns a bn_control list with the eight settings, in orde
   expect_equal(over$quantile_probs, c(0.1, 0.9))
   expect_equal(over$shrink_k, "eb")
   expect_equal(over$shrink_target, "quantile")
+  expect_equal(over$interp, "spline")
   expect_error(bn_control(nope = 1), "unused argument")
 })
 

@@ -1113,3 +1113,66 @@ test_that("H1 & M8: bn_apply_fcs matches in-memory bn_apply (including unseen ba
   expect_equal(meta_bn$lambda, ref_sce$lambda)
   expect_equal(meta_bn$residual, ref_sce$residual)
 })
+
+test_that("bn_control(interp = 'spline') threads through bn_fit, bn_apply, and bn_extend", {
+  set.seed(2026)
+  mk_batch <- function(b, shift, stretch) {
+    n <- 160
+    lin <- rnorm(n, 0, 1)
+    m <- shift + stretch * (0.6 * lin + rnorm(n, 0, 0.5))
+    data.frame(
+      sample_id = paste0(b, "_r"),
+      batch = b,
+      reference_id = "D1",
+      Lin = lin,
+      M = m,
+      stringsAsFactors = FALSE
+    )
+  }
+  df_early <- rbind(
+    mk_batch("b1", 0, 1),
+    mk_batch("b2", 0.5, 1.3)
+  )
+  df_late <- rbind(df_early, mk_batch("b3", -0.4, 0.8))
+
+  m_lin <- bn_fit(
+    df_early,
+    markers = c("Lin", "M"),
+    anchor = "b1",
+    transform = list(name = "asinh", cofactor = 5),
+    cluster_markers = "Lin",
+    grid = c(2, 1),
+    seed = 11,
+    control = bn_control(rlen = 20, min_cells = 20, interp = "linear")
+  )
+  m_spl <- bn_fit(
+    df_early,
+    markers = c("Lin", "M"),
+    anchor = "b1",
+    transform = list(name = "asinh", cofactor = 5),
+    cluster_markers = "Lin",
+    grid = c(2, 1),
+    seed = 11,
+    control = bn_control(rlen = 20, min_cells = 20, interp = "spline")
+  )
+
+  expect_identical(m_lin$settings$interp, "linear")
+  expect_identical(m_spl$settings$interp, "spline")
+  expect_false(identical(m_lin$digest, m_spl$digest))
+
+  res_lin <- bn_apply(m_lin, df_early)
+  res_spl <- bn_apply(m_spl, df_early)
+  expect_true(all(is.finite(res_spl$x$M)))
+  expect_false(isTRUE(all.equal(res_lin$x$M, res_spl$x$M, tolerance = 1e-12)))
+
+  # Digest tamper check catches mutating settings$interp
+  m_bad <- m_spl
+  m_bad$settings$interp <- "linear"
+  expect_error(bn_apply(m_bad, df_early), "Digest mismatch")
+
+  # bn_extend preserves interp = "spline"
+  m_ext <- bn_extend(m_spl, df_late)
+  expect_identical(m_ext$settings$interp, "spline")
+  res_ext <- bn_apply(m_ext, df_late)
+  expect_true(all(is.finite(res_ext$x$M)))
+})

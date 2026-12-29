@@ -51,7 +51,7 @@ test_that("the control call lists every setting", {
     paste0(
       "bn_control(min_cells = 50, unbridged = \"abstain\", train_cells = 500, rlen = 100, ",
       "fallback = \"global\", quantile_probs = seq(0.025, 0.975, length.out = 21), ",
-      "shrink_k = 1000, shrink_target = \"value\")"
+      "shrink_k = 1000, shrink_target = \"value\", interp = \"linear\")"
     )
   )
   ctl <- bn_control(shrink_k = 300, quantile_probs = c(0.1, 0.5, 0.9))

@@ -61,7 +61,7 @@
   }
   val <- function(v) paste(deparse(v), collapse = "")
   sprintf(
-    "bn_control(min_cells = %s, unbridged = %s, train_cells = %s, rlen = %s, fallback = %s, quantile_probs = %s, shrink_k = %s, shrink_target = %s)",
+    "bn_control(min_cells = %s, unbridged = %s, train_cells = %s, rlen = %s, fallback = %s, quantile_probs = %s, shrink_k = %s, shrink_target = %s, interp = %s)",
     val(control$min_cells),
     val(control$unbridged),
     val(control$train_cells),
@@ -69,7 +69,8 @@
     val(control$fallback),
     probs_txt,
     val(control$shrink_k),
-    val(control$shrink_target)
+    val(control$shrink_target),
+    val(control$interp)
   )
 }
 
@@ -206,6 +207,12 @@ bn_explore <- function(
         c("value", "quantile"),
         control$shrink_target
       ),
+      shiny::selectInput(
+        "interp",
+        "interp",
+        c("linear", "spline"),
+        control$interp
+      ),
       shiny::numericInput(
         "train_cells",
         "train_cells",
@@ -308,7 +315,8 @@ bn_explore <- function(
         fallback = pick("fallback"),
         quantile_probs = probs,
         shrink_k = shrink_k,
-        shrink_target = pick("shrink_target")
+        shrink_target = pick("shrink_target"),
+        interp = pick("interp")
       )
     }
     # Refit when Refit is pressed, and once at start.

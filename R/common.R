@@ -86,7 +86,8 @@
   fallback,
   quantile_probs,
   shrink_k,
-  shrink_target
+  shrink_target,
+  interp = "linear"
 ) {
   .bn_check_min_cells(min_cells)
   for (nm in c("train_cells", "rlen")) {
@@ -120,6 +121,12 @@
     shrink_target,
     "shrink_target",
     c("quantile", "value"),
+    what = "bn_control"
+  )
+  .bn_check_choice(
+    interp,
+    "interp",
+    c("linear", "spline"),
     what = "bn_control"
   )
   .bn_check_quantile_probs(quantile_probs)

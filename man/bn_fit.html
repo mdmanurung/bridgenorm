@@ -106,32 +106,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     "search-submit-button-title": "Submit",
     "search-label": "Search"
   }
-}</script><script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script><script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script><script type="text/javascript">
-const typesetMath = (el) => {
-  if (window.MathJax) {
-    // MathJax Typeset
-    window.MathJax.typeset([el]);
-  } else if (window.katex) {
-    // KaTeX Render
-    var mathElements = el.getElementsByClassName("math");
-    var macros = [];
-    for (var i = 0; i < mathElements.length; i++) {
-      var texText = mathElements[i].firstChild;
-      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
-        window.katex.render(texText.data, mathElements[i], {
-          displayMode: mathElements[i].classList.contains('display'),
-          throwOnError: false,
-          macros: macros,
-          fleqn: false
-        });
-      }
-    }
-  }
-}
-window.Quarto = {
-  typesetMath
-};
-</script>
+}</script>
 </head>
 <body class="nav-sidebar floating nav-fixed fullcontent quarto-light"><script id="quarto-html-before-body" type="application/javascript">
     const toggleBodyColorMode = (bsSheetEl) => {
@@ -458,7 +433,7 @@ window.Quarto = {
         <li class="sidebar-item sidebar-item-section">
       <div class="sidebar-item-container"> 
             <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false">
- <span class="menu-text">Reference: set up</span></a>
+ <span class="menu-text">Reference: package</span></a>
           <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false" aria-label="Toggle section">
             <i class="bi bi-chevron-right ms-2"></i>
           </a> 
@@ -468,18 +443,6 @@ window.Quarto = {
   <div class="sidebar-item-container"> 
   <a href="../man/bridgenorm-package.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">bridgenorm-package</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../man/bn_columns.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">bn_columns()</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../man/bn_control.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">bn_control()</span></a>
   </div>
 </li>
       </ul>
@@ -533,7 +496,7 @@ window.Quarto = {
         <li class="sidebar-item sidebar-item-section">
       <div class="sidebar-item-container"> 
             <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="false">
- <span class="menu-text">Reference: evaluate and explore</span></a>
+ <span class="menu-text">Reference: evaluate</span></a>
           <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="false" aria-label="Toggle section">
             <i class="bi bi-chevron-right ms-2"></i>
           </a> 
@@ -543,12 +506,6 @@ window.Quarto = {
   <div class="sidebar-item-container"> 
   <a href="../man/bn_evaluate.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">bn_evaluate()</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../man/bn_explore.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">bn_explore()</span></a>
   </div>
 </li>
       </ul>
@@ -608,13 +565,15 @@ window.Quarto = {
   x,
   markers,
   anchor,
-  transform,
-  cluster_markers,
-  grid,
-  seed,
-  columns = bn_columns(),
-  control = bn_control(),
-  ...
+  cluster_markers = markers,
+  grid = c(4L, 4L),
+  seed = 473L,
+  batch = "batch",
+  sample = "sample_id",
+  reference = "reference_id",
+  aliquot = NULL,
+  population = NULL,
+  min_cells = 50L
 )
 </code></pre>
 </section><section id="arguments" class="level3"><h3 class="anchored" data-anchor-id="arguments">Arguments</h3>
@@ -624,7 +583,7 @@ window.Quarto = {
 <code id="x">x</code>
 </td>
 <td>
-Data frame with one row per cell. It holds the transformed marker values, the sample id, the batch, the reference id (the bridge donor; <code>NA</code> for study cells) and optionally the aliquot and the population. Batch, reference id and aliquot must be constant within a sample.
+Data frame with one row per cell, on a transformed (e.g.&nbsp;asinh) scale. Reference cells have a non-<code>NA</code> <code>reference</code> id; study cells have <code>NA</code>.
 </td>
 </tr>
 <tr>
@@ -640,15 +599,7 @@ Marker columns to correct.
 <code id="anchor">anchor</code>
 </td>
 <td>
-The batch that sets the target scale and the bridges. Its own batch effect stays in the corrected data, so choose a batch from a typical run.
-</td>
-</tr>
-<tr>
-<td style="white-space: collapse; font-family: monospace; vertical-align: top">
-<code id="transform">transform</code>
-</td>
-<td>
-<code>list(name = “asinh”, cofactor = &lt;number&gt;)</code> or a named positive numeric vector per marker (for example, <code>list(name = “asinh”, cofactor = c(Lin = 150, M = 6000))</code>): the scale that <code>x</code> is on. It is recorded and never applied.
+Anchor batch name. Every other batch is mapped onto its scale.
 </td>
 </tr>
 <tr>
@@ -656,7 +607,7 @@ The batch that sets the target scale and the bridges. Its own batch effect stays
 <code id="cluster_markers">cluster_markers</code>
 </td>
 <td>
-Markers that define cell states on the SOM. Each must be one of <code>markers</code>, so the map sees shifted values. Required, with no default.
+Marker columns used to train the SOM. Defaults to <code>markers</code>.
 </td>
 </tr>
 <tr>
@@ -664,7 +615,7 @@ Markers that define cell states on the SOM. Each must be one of <code>markers</c
 <code id="grid">grid</code>
 </td>
 <td>
-SOM size as <code>c(xdim, ydim)</code>. Required, with no default.
+Two positive integers <code>c(rows, cols)</code> for the SOM grid. Default <code>c(4L, 4L)</code>.
 </td>
 </tr>
 <tr>
@@ -672,59 +623,79 @@ SOM size as <code>c(xdim, ydim)</code>. Required, with no default.
 <code id="seed">seed</code>
 </td>
 <td>
-Whole number that seeds the training-cell draw and the SOM. Required, with no default.
+Random seed for SOM training. Default <code>473L</code>.
 </td>
 </tr>
 <tr>
 <td style="white-space: collapse; font-family: monospace; vertical-align: top">
-<code id="columns">columns</code>
+<code id="batch">batch</code>
 </td>
 <td>
-Names of the columns of <code>x</code>, from <code>bn_columns</code>.
+Column name holding the batch label. Default <code>“batch”</code>.
 </td>
 </tr>
 <tr>
 <td style="white-space: collapse; font-family: monospace; vertical-align: top">
-<code id="control">control</code>
+<code id="sample">sample</code>
 </td>
 <td>
-Tuning settings from <code>bn_control</code>.
+Column name holding the sample id. Default <code>“sample_id”</code>.
 </td>
 </tr>
 <tr>
 <td style="white-space: collapse; font-family: monospace; vertical-align: top">
-<code id="...">…</code>
+<code id="reference">reference</code>
 </td>
 <td>
-Not used. It catches removed or old arguments (such as <code>*_col</code>, <code>method</code>, <code>target</code>, <code>goal_batches</code>) and stops with a hint.
+Column name holding the bridge donor id (<code>NA</code> for study cells). Default <code>“reference_id”</code>.
+</td>
+</tr>
+<tr>
+<td style="white-space: collapse; font-family: monospace; vertical-align: top">
+<code id="aliquot">aliquot</code>
+</td>
+<td>
+Optional column name holding the bridge aliquot/well label. Default <code>NULL</code>.
+</td>
+</tr>
+<tr>
+<td style="white-space: collapse; font-family: monospace; vertical-align: top">
+<code id="population">population</code>
+</td>
+<td>
+Optional column name holding fixed pre-correction population labels. Default <code>NULL</code>.
+</td>
+</tr>
+<tr>
+<td style="white-space: collapse; font-family: monospace; vertical-align: top">
+<code id="min_cells">min_cells</code>
+</td>
+<td>
+Minimum number of cells required for a reference aliquot summary and for a (batch, node) quantile map. Default <code>50L</code>.
 </td>
 </tr>
 </tbody></table></section><section id="details" class="level3"><h3 class="anchored" data-anchor-id="details">Details</h3>
-<p>A batch effect can change the shape of a marker’s distribution within a cell state, not only its location. The fit uses reference cells only and works in four steps:</p>
+<p>The fit uses reference cells only and works in four steps:</p>
 <ol>
 <li>
-<p>Pass 1 assigns cells to the nodes of a self-organising map (SOM) trained on <code>cluster_markers</code>. It fits a paired shift per batch and node and applies it to the reference cells. Pass 1 first fits a global paired shift across all reference cells before node assignment, which assumes the cell-state composition of the bridge samples is similar across batches; large differences in bridge cell-state shares across SOM nodes trigger a warning.</p>
+<p>Pass 1 assigns cells to the nodes of a self-organising map (SOM) trained on <code>cluster_markers</code>, fits a paired shift per batch and node, and applies it to the reference cells.</p>
 </li>
 <li>
 <p>Pass 2 repeats this on the pass-1 cells. Its node shifts cover cells that cannot be mapped by quantiles.</p>
 </li>
 <li>
-<p>For each (batch, pass-2 node) with at least <code>min_cells</code> shared-donor reference cells, in any batch sharing at least one reference donor (passing <code>min_cells</code>) with the anchor, the fit builds equal-weighted multi-donor quantile maps at <code>quantile_probs</code> (<code><a href="https://rdrr.io/r/stats/quantile.html">stats::quantile()</a></code>, type 7) on the shared donor intersection with the anchor. Whenever a node’s shared donors are a proper subset of the anchor’s donors in that node, the corresponding shared-donor anchor table is stored in <code>target_quantiles</code>.</p>
+<p>For each (batch, pass-2 node) with at least <code>min_cells</code> shared-donor reference cells, the fit builds equal-weighted multi-donor quantile maps on the shared donor intersection with the anchor.</p>
 </li>
 <li>
-<p>Each non-anchor node table is pulled toward what the batch-wide map predicts for the node. The map comes from the batch’s shared-donor pass-1 reference cells and the anchor’s matching shared-donor reference cells. The weight on the node’s own quantiles is <span class="math inline">\(n / (n + shrink_k)\)</span>, with <span class="math inline">\(n\)</span> the batch’s shared-donor reference cells in the node (see <code>bn_control</code>). Each column of a shrunk table is then sorted, which is the rearrangement of Chernozhukov, Fernandez-Val and Galichon (2010).</p>
+<p>Each non-anchor node table is shrunk toward the batch-wide curve and sorted to preserve monotonicity.</p>
 </li>
-</ol>
-<p>When a reference sample has more than <code>control$train_cells</code> cells, <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_fit.html">bn_fit()</a></code> draws a seeded subsample of <code>train_cells</code> cells per sample, so the SOM training set depends on the within-sample row order of <code>x</code>. At apply time, pass 1 is applied and each cell goes to its nearest pass-2 node. If the cell’s batch and the anchor both have quantiles there, each marker value is mapped by linear interpolation from the batch’s quantiles to the anchor’s (or to the node’s shared-donor <code>target_quantiles</code> entry when present). Beyond the outer quantiles it moves by the difference of the outer quantiles. Other cells take the pass-2 node shift. A batch sharing no reference donor passing <code>min_cells</code> with the anchor has no quantiles; it takes the node shift if bridged and stays raw if unbridged.</p>
-<p><strong>Bridged batch.</strong> A batch is bridged when one of its reference samples with at least <code>min_cells</code> cells has a reference id that the anchor batch also measures. <code>bn_check</code> applies the same rule without <code>min_cells</code> (and reports <code>bridged_after_min_cells</code> and <code>quantile_eligible</code>). Any batch sharing at least one reference donor passing <code>min_cells</code> with the anchor gets equal-weighted quantile maps on its shared donor intersection; batches sharing zero donors with the anchor get no quantile maps, and <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_fit.html">bn_fit()</a></code> warns which batches.</p>
-<p>Run <code>bn_check</code> before the fit. After it, <code>bn_apply</code> applies the bridge model and adapts it to study samples, <code>bn_evaluate</code> scores the correction and <code>bn_explore</code> lets you try settings on a subsample.</p>
-</section><section id="value" class="level3"><h3 class="anchored" data-anchor-id="value">Value</h3>
-<p>A frozen model of class <code>bn_node_quantile_model</code> and <code>bn_model</code> with <code>columns</code>, <code>refit</code>, <code>settings</code>, <code>markers</code>, <code>transform</code>, <code>anchor</code>, <code>pass1</code>, <code>pass2</code>, <code>quantiles</code>, <code>target_curve</code>, optional <code>target_quantiles</code> (shared-donor anchor targets for partial-overlap batches or nodes), <code>software</code>, <code>created</code>, <code>parent_digest</code> and <code>digest</code>. Save a model with <code><a href="https://rdrr.io/r/base/readRDS.html">saveRDS()</a></code>.</p>
+</ol></section><section id="value" class="level3"><h3 class="anchored" data-anchor-id="value">Value</h3>
+<p>A frozen <code>bn_node_quantile_model</code> object with a <code>digest</code>. Pass it to <code>bn_apply</code> or <code>bn_extend</code>.</p>
 </section><section id="references" class="level3"><h3 class="anchored" data-anchor-id="references">References</h3>
-<p>Chernozhukov V, Fernandez-Val I, Galichon A. 2010. Quantile and probability curves without crossing. Econometrica 78:1093-1125.</p>
-<p>Van Gassen S et al.&nbsp;2020. CytoNorm: a normalization algorithm for cytometry data. Cytometry A. <a href="https://doi.org/10.1002/cyto.a.23904">doi:10.1002/cyto.a.23904</a></p>
+<p>Chernozhukov V, Fernandez-Val I, Galichon A. 2010. Quantile and probability curves without crossing. Econometrica 78:1093-1125. <a href="https://doi.org/10.3982/ECTA7880">doi:10.3982/ECTA7880</a></p>
+<p>Van Gassen S et al.&nbsp;2020. CytoNorm: a normalization algorithm for cytometry data. Cytometry A 97:268-278. <a href="https://doi.org/10.1002/cyto.a.23904">doi:10.1002/cyto.a.23904</a></p>
 </section><section id="see-also" class="level3"><h3 class="anchored" data-anchor-id="see-also">See Also</h3>
-<p><code>bn_columns</code> and <code>bn_control</code> to set up, <code>bn_check</code> before the fit, <code>bn_apply</code> to correct cells, <code>bn_extend</code> for late batches and <code>bn_evaluate</code> to score the result.</p>
+<p><code>bn_check</code>, <code>bn_apply</code>, <code>bn_extend</code>, <code>bn_evaluate</code>.</p>
 </section><section id="examples" class="level3"><h3 class="anchored" data-anchor-id="examples">Examples</h3>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="st"><a href="https://mdmanurung.github.io/bridgenorm/">"bridgenorm"</a></span><span class="op">)</span></span>
@@ -749,17 +720,14 @@ Not used. It catches removed or old arguments (such as <code>*_col</code>, <code
 <span>  <span class="va">cells</span>,</span>
 <span>  markers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">"Lin"</span>, <span class="st">"M"</span><span class="op">)</span>,</span>
 <span>  anchor <span class="op">=</span> <span class="st">"b1"</span>,</span>
-<span>  transform <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span>name <span class="op">=</span> <span class="st">"asinh"</span>, cofactor <span class="op">=</span> <span class="fl">5</span><span class="op">)</span>,</span>
 <span>  cluster_markers <span class="op">=</span> <span class="st">"Lin"</span>,</span>
 <span>  grid <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">1</span><span class="op">)</span>,</span>
-<span>  seed <span class="op">=</span> <span class="fl">1</span>,</span>
-<span>  columns <span class="op">=</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_columns.html">bn_columns</a></span><span class="op">(</span>aliquot <span class="op">=</span> <span class="st">"aliquot"</span><span class="op">)</span>,</span>
-<span>  control <span class="op">=</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_control.html">bn_control</a></span><span class="op">(</span>rlen <span class="op">=</span> <span class="fl">20</span><span class="op">)</span></span>
+<span>  aliquot <span class="op">=</span> <span class="st">"aliquot"</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">model</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>&lt;bn_node_quantile_model&gt; | anchor: b1 | nodes per pass: 2 | quantile tables: 4 | digest: a770ce4fb48f829b30cb76e4dec6cd86 
-Transform of the fitted data: asinh (cofactor 5) </code></pre>
+<pre><code>&lt;bn_node_quantile_model&gt; | anchor: b1 | nodes per pass: 2 | quantile tables: 4 | digest: 3853f761d229d4a7a4d4850a0d176139 
+Transform of the fitted data: none </code></pre>
 </div>
 </div>
 

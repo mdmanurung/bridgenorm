@@ -433,7 +433,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
         <li class="sidebar-item sidebar-item-section">
       <div class="sidebar-item-container"> 
             <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false">
- <span class="menu-text">Reference: set up</span></a>
+ <span class="menu-text">Reference: package</span></a>
           <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false" aria-label="Toggle section">
             <i class="bi bi-chevron-right ms-2"></i>
           </a> 
@@ -443,18 +443,6 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <div class="sidebar-item-container"> 
   <a href="../man/bridgenorm-package.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">bridgenorm-package</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../man/bn_columns.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">bn_columns()</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../man/bn_control.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">bn_control()</span></a>
   </div>
 </li>
       </ul>
@@ -508,7 +496,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
         <li class="sidebar-item sidebar-item-section">
       <div class="sidebar-item-container"> 
             <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="false">
- <span class="menu-text">Reference: evaluate and explore</span></a>
+ <span class="menu-text">Reference: evaluate</span></a>
           <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="false" aria-label="Toggle section">
             <i class="bi bi-chevron-right ms-2"></i>
           </a> 
@@ -518,12 +506,6 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <div class="sidebar-item-container"> 
   <a href="../man/bn_evaluate.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">bn_evaluate()</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../man/bn_explore.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">bn_explore()</span></a>
   </div>
 </li>
       </ul>
@@ -577,12 +559,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <!-- main -->
 <main class="content" id="quarto-document-content"><header id="title-block-header" class="quarto-title-block"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../man/bridgenorm-autoplot.html">Reference: plots and printing</a></li><li class="breadcrumb-item"><a href="../man/bridgenorm-print.html">print() methods</a></li></ol></nav></header><section id="print-a-bridgenorm-object" class="level2 unnumbered"><h2 class="unnumbered anchored" data-anchor-id="print-a-bridgenorm-object">Print a bridgenorm object</h2>
 <section id="description" class="level3"><h3 class="anchored" data-anchor-id="description">Description</h3>
-<p>Every object of the lifecycle prints a short summary: <code>bn_columns</code>, the <code>bn_check</code> of <code>bn_check</code>, the frozen models of <code>bn_fit</code>, the <code>bn_result</code> of <code>bn_apply</code> and the <code>bn_evaluation</code> of <code>bn_evaluate</code>. Printing changes nothing. Use <code>$</code> to reach the tables; each function’s help page lists them under Value.</p>
+<p>Every object of the lifecycle prints a short summary: the <code>bn_check</code> of <code>bn_check</code>, the frozen models of <code>bn_fit</code>, the <code>bn_result</code> of <code>bn_apply</code> and the <code>bn_evaluation</code> of <code>bn_evaluate</code>. Printing changes nothing. Use <code>$</code> to reach the tables; each function’s help page lists them under Value.</p>
 </section><section id="usage" class="level3"><h3 class="anchored" data-anchor-id="usage">Usage</h3>
-<pre><code class="language-R">## S3 method for class 'bn_columns'
-print(x, ...)
-
-## S3 method for class 'bn_check'
+<pre><code class="language-R">## S3 method for class 'bn_check'
 print(x, ...)
 
 ## S3 method for class 'bn_node_quantile_model'
@@ -639,7 +618,7 @@ Passed to the printing of the tables inside a <code>bn_check</code> or <code>bn_
 <span>    M <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html">rnorm</a></span><span class="op">(</span><span class="fl">200</span>, <span class="fl">2</span>, <span class="fl">0.3</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html">rnorm</a></span><span class="op">(</span><span class="fl">200</span>, <span class="fl">1</span>, <span class="fl">0.3</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span> <span class="fl">0.5</span> <span class="op">*</span> <span class="op">(</span><span class="va">batch</span> <span class="op">==</span> <span class="st">"b2"</span><span class="op">)</span>,</span>
 <span>    .by <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="va">sample_id</span>, <span class="va">batch</span>, <span class="va">reference_id</span>, <span class="va">aliquot</span><span class="op">)</span></span>
 <span>  <span class="op">)</span></span>
-<span><span class="va">chk</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_check.html">bn_check</a></span><span class="op">(</span><span class="va">cells</span>, anchor <span class="op">=</span> <span class="st">"b1"</span>, columns <span class="op">=</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_columns.html">bn_columns</a></span><span class="op">(</span>aliquot <span class="op">=</span> <span class="st">"aliquot"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">chk</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_check.html">bn_check</a></span><span class="op">(</span><span class="va">cells</span>, anchor <span class="op">=</span> <span class="st">"b1"</span>, aliquot <span class="op">=</span> <span class="st">"aliquot"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html">print</a></span><span class="op">(</span><span class="va">chk</span><span class="op">)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>&lt;bn_check&gt; 1 non-anchor batch(es), 0 unbridged; 4 reference sample(s), 0 below min_cells

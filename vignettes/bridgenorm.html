@@ -433,7 +433,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
         <li class="sidebar-item sidebar-item-section">
       <div class="sidebar-item-container"> 
             <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false">
- <span class="menu-text">Reference: set up</span></a>
+ <span class="menu-text">Reference: package</span></a>
           <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false" aria-label="Toggle section">
             <i class="bi bi-chevron-right ms-2"></i>
           </a> 
@@ -443,18 +443,6 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <div class="sidebar-item-container"> 
   <a href="../man/bridgenorm-package.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">bridgenorm-package</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../man/bn_columns.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">bn_columns()</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../man/bn_control.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">bn_control()</span></a>
   </div>
 </li>
       </ul>
@@ -508,7 +496,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
         <li class="sidebar-item sidebar-item-section">
       <div class="sidebar-item-container"> 
             <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="false">
- <span class="menu-text">Reference: evaluate and explore</span></a>
+ <span class="menu-text">Reference: evaluate</span></a>
           <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="false" aria-label="Toggle section">
             <i class="bi bi-chevron-right ms-2"></i>
           </a> 
@@ -518,12 +506,6 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <div class="sidebar-item-container"> 
   <a href="../man/bn_evaluate.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">bn_evaluate()</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../man/bn_explore.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">bn_explore()</span></a>
   </div>
 </li>
       </ul>
@@ -637,15 +619,15 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <section id="input-data" class="level2"><h2 class="anchored" data-anchor-id="input-data">1.1 Input data</h2>
 <p>The package takes one row per cell and one numeric column per marker. The benchmarks behind the default settings covered conventional and spectral flow cytometry only, and mass cytometry is tested only as a smoke test on three plates of 1,000 cells per file (chapter 7, section 7.8), where bridgenorm lowered the EMD least of the tools tested; not validated.</p>
-<p>bridgenorm does not transform, compensate, unmix or gate. We assume that you did this, and that every cell in the table is one you want to correct. The argument <code>transform</code> of <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_fit.html">bn_fit()</a></code> only records your scale, for example <code>list(name = "asinh", cofactor = 5)</code>, and a warning appears if more than 1% of the cells of a marker lie above 100 in absolute value.</p>
+<p>bridgenorm does not transform, compensate, unmix or gate. We assume that you did this, and that every cell in the table is one you want to correct. Marker values must already be on a transformed scale (for example asinh); a warning appears if more than 1% of the cells of a marker lie above 100 in absolute value.</p>
 <p>The table needs a sample id, a batch and a reference id, the bridge donor (<code>NA</code> for study cells). An aliquot (the bridge well) and a population label are optional. Batch, reference id and aliquot are constant within a sample, and marker values are finite. Other columns pass through untouched.</p>
-<p>Every batch should measure the donor of the anchor, and a bridge sample needs at least 50 cells to count (<code>min_cells</code> in <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_control.html">bn_control()</a></code>). A batch without a shared donor stays raw, and chapter 3 finds such batches before the fit. Study samples never enter <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_fit.html">bn_fit()</a></code>, and when <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code> runs Empirical Bayes study alignment across 3 or more study batches, pass biological columns that can vary with batch to <code>covariates</code> (or <code>donor</code>) so biology is protected; you can also name covariates in <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_evaluate.html">bn_evaluate()</a></code> to check that the correction keeps them (chapter 5).</p>
+<p>Every batch should measure the donor of the anchor, and a bridge sample needs at least 50 cells to count (<code>min_cells</code>). A batch without a shared donor stays raw, and chapter 3 finds such batches before the fit. Study samples never enter <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_fit.html">bn_fit()</a></code>, and when <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code> runs Empirical Bayes study alignment across 3 or more study batches, pass biological columns that can vary with batch to <code>covariates</code> (or <code>donor</code>) so biology is protected; you can also name covariates in <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_evaluate.html">bn_evaluate()</a></code> to check that the correction keeps them (chapter 5).</p>
 </section><section id="methods" class="level2"><h2 class="anchored" data-anchor-id="methods">1.2 Methods</h2>
 <section id="some-background-knowledge" class="level3"><h3 class="anchored" data-anchor-id="some-background-knowledge">1.2.1 Some background knowledge</h3>
 <p>These terms recur in the guide.</p>
 <ul>
 <li>Bridge sample: reference material from one donor, stored under a reference id, with possibly several aliquots (wells) per batch.</li>
-<li>Study sample: a sample of your experiment, with no reference id. It never enters <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_fit.html">bn_fit()</a></code>; <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code> applies the frozen bridge maps (<code>align = "none"</code> by default) and can optionally adapt study cells with covariate-protected Empirical Bayes study alignment when at least <code>min_batches</code> (default 3) bridged study batches are present.</li>
+<li>Study sample: a sample of your experiment, with no reference id. It never enters <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_fit.html">bn_fit()</a></code>; <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code> applies the frozen bridge maps (<code>align = "none"</code> by default) and can optionally adapt study cells with covariate-protected Empirical Bayes study alignment when at least 3 bridged study batches are present.</li>
 <li>Anchor: the batch that sets the target scale.</li>
 <li>Bridged batch: a batch that shares a reference id with the anchor. Only a bridged batch can be corrected.</li>
 <li>SOM node: a self-organising map (SOM) is trained on the cluster markers of the bridge cells. One node groups cells of one cell state, and the correction is estimated per batch and node, because batch effects can differ between states.</li>
@@ -656,23 +638,23 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <li>Held-out bridge: a bridge donor that the correction was refitted without. It is the fairest test (chapter 5).</li>
 <li>Abstain: to keep the original value. <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code> records why.</li>
 </ul></section><section id="overview" class="level3"><h3 class="anchored" data-anchor-id="overview">1.2.2 Overview</h3>
-<p>Figure 1.2 shows the functions in the order of use. <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_check.html">bn_check()</a></code> reports the bridges, <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_fit.html">bn_fit()</a></code> learns a frozen model, <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code> corrects every cell, and <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_evaluate.html">bn_evaluate()</a></code> scores the result. <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_extend.html">bn_extend()</a></code> adds late batches, and <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_explore.html">bn_explore()</a></code> tries settings on a subsample.</p>
+<p>Figure 1.2 shows the functions in the order of use. <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_check.html">bn_check()</a></code> reports the bridges, <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_fit.html">bn_fit()</a></code> learns a frozen model, <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code> corrects every cell, <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_evaluate.html">bn_evaluate()</a></code> scores the result, and <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_extend.html">bn_extend()</a></code> adds late batches.</p>
 <div class="cell">
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
-<figure class="figure"><p><img src="../man/figures/schematic-workflow.svg" class="img-fluid figure-img" style="width:100.0%" alt="Workflow diagram. Panel A shows three batches, each with one purple bridge sample and three grey study samples. Panel B shows bn_check(), bn_fit(), bn_apply() and bn_evaluate() in a row, a frozen model below bn_fit() that feeds bn_apply(), bn_extend() adding to the frozen model, and bn_explore() as a Shiny app."></p>
+<figure class="figure"><p><img src="../man/figures/schematic-workflow.svg" class="img-fluid figure-img" style="width:100.0%" alt="Workflow diagram. Panel A shows three batches, each with one purple bridge sample and three grey study samples. Panel B shows bn_check(), bn_fit(), bn_apply() and bn_evaluate() in a row, a frozen model below bn_fit() that feeds bn_apply(), and bn_extend() adding to the frozen model."></p>
 <figcaption>Figure 1.2: <strong>The lifecycle of bridgenorm.</strong> Panel A shows the design, with the same bridge donor (purple) in every batch next to the study samples (grey). Panel B shows the functions in the order of use.</figcaption></figure>
 </div>
 </div>
 </div>
-<p>Table 1.1 lists the main functions.</p>
+<p>Table 1.1 lists the five exported functions.</p>
 <div class="cell">
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
-<caption>Table 1.1: <strong>Main functions of bridgenorm.</strong> Each function with what it returns and the chapter where we use it.</caption>
+<caption>Table 1.1: <strong>Exported functions of bridgenorm.</strong> Each function with what it returns and the chapter where we use it.</caption>
 <colgroup>
-<col style="width: 23%">
-<col style="width: 70%">
+<col style="width: 10%">
+<col style="width: 84%">
 <col style="width: 5%">
 </colgroup>
 <thead><tr class="header">
@@ -681,16 +663,6 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <th style="text-align: left;">Chapter</th>
 </tr></thead>
 <tbody>
-<tr class="odd">
-<td style="text-align: left;"><code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_columns.html">bn_columns()</a></code></td>
-<td style="text-align: left;">the names of your columns</td>
-<td style="text-align: left;">2</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_control.html">bn_control()</a></code></td>
-<td style="text-align: left;">the tuning settings of the fit</td>
-<td style="text-align: left;">4</td>
-</tr>
 <tr class="odd">
 <td style="text-align: left;"><code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_check.html">bn_check()</a></code></td>
 <td style="text-align: left;">tables of bridges, reference cells and noise</td>
@@ -703,36 +675,24 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tr>
 <tr class="odd">
 <td style="text-align: left;"><code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code></td>
-<td style="text-align: left;">the corrected cells and a record of every action (<code>align = "none"</code> default; optional EB study alignment)</td>
+<td style="text-align: left;">corrected cells and action record for data frames or <code>SingleCellExperiment</code> (<code>align = "none"</code> default; optional EB study alignment)</td>
 <td style="text-align: left;">4</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;">
-<code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply_fcs.html">bn_apply_fcs()</a></code>, <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply_sce.html">bn_apply_sce()</a></code>
-</td>
-<td style="text-align: left;">optional <code>Enhances</code>-gated streaming FCS and <code>SingleCellExperiment</code> adapters</td>
-<td style="text-align: left;">4</td>
-</tr>
-<tr class="odd">
 <td style="text-align: left;"><code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_evaluate.html">bn_evaluate()</a></code></td>
 <td style="text-align: left;">scores before and after, also on held-out bridges</td>
 <td style="text-align: left;">5</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;"><code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_extend.html">bn_extend()</a></code></td>
 <td style="text-align: left;">a model with quantile maps for late batches</td>
 <td style="text-align: left;">6</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_explore.html">bn_explore()</a></code></td>
-<td style="text-align: left;">a Shiny app for trying settings on a subsample</td>
-<td style="text-align: left;">4</td>
 </tr>
 </tbody>
 </table>
 </div>
 </div>
-<p>Let us have a look at what <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_fit.html">bn_fit()</a></code> and <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code> do (Figure 1.3). <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_fit.html">bn_fit()</a></code> uses bridge cells only (Panels A–D): we first place the cells in the nodes of a SOM and estimate a shift per batch and node, then repeat this on the shifted cells and store equal-weighted shared-donor quantiles of every marker per batch and node, pulling small nodes toward the batch-wide map (<code>shrink_k</code>). When <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code> runs (Panel E), every cell goes to its nearest node and takes its frozen quantile map (or node shift if unmapped, or stays raw without a bridge). Bridge cells stop there with their exact frozen values. At the default <code>align = "none"</code>, study cells also stop there (<code>lambda_used = 1</code>, <code>gamma_used = 0</code>). When you opt into study alignment (<code>align = "auto"</code>, <code>"lambda"</code>, or <code>"full"</code>) with at least <code>min_batches</code> (default 3) bridged study batches, <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code> estimates a positive-part EB study sensitivity <code>lambda</code> (locked to 1 on <code>cluster_markers</code>) and, when protected by <code>covariates</code> or repeated <code>donor</code>s (or <code>align = "full"</code>), an Empirical Bayes residual batch shift <code>gamma</code> per population and marker.</p>
+<p>Let us have a look at what <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_fit.html">bn_fit()</a></code> and <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code> do (Figure 1.3). <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_fit.html">bn_fit()</a></code> uses bridge cells only (Panels A–D): we first place the cells in the nodes of a SOM and estimate a shift per batch and node, then repeat this on the shifted cells and store equal-weighted shared-donor quantiles of every marker per batch and node, pulling small nodes toward the batch-wide map. When <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code> runs (Panel E), every cell goes to its nearest node and takes its frozen quantile map (or node shift if unmapped, or stays raw without a bridge). Bridge cells stop there with their exact frozen values. At the default <code>align = "none"</code>, study cells also stop there (<code>lambda_used = 1</code>, <code>gamma_used = 0</code>). When you opt into study alignment (<code>align = "auto"</code>, <code>"lambda"</code>, or <code>"full"</code>) with at least 3 bridged study batches, <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code> estimates a positive-part EB study sensitivity <code>lambda</code> (locked to 1 on <code>cluster_markers</code>) and, when protected by <code>covariates</code> or repeated <code>donor</code>s (or <code>align = "full"</code>), an Empirical Bayes residual batch shift <code>gamma</code> per population and marker.</p>
 <div class="cell">
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
@@ -751,16 +711,16 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </ul></section></section><section id="outline-of-this-guide" class="level2"><h2 class="anchored" data-anchor-id="outline-of-this-guide">1.3 Outline of this guide</h2>
 <p>Chapters 3 to 7 follow the Contents list. Each opens with what you will learn, then gives the question, simulated data, the principle, a quick start, optional detours and a short FAQ.</p>
 </section><section id="other-methods-not-covered-in-this-guide" class="level2"><h2 class="anchored" data-anchor-id="other-methods-not-covered-in-this-guide">1.4 Other methods not covered in this guide</h2>
-<p>We do not cover three topics. A batch without a bridge stays raw, and chapter 7 describes tools that learn from study samples instead, with their risks. Mass cytometry was only smoke-tested (chapter 7, section 7.8) and is not validated. The Shiny app of <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_explore.html">bn_explore()</a></code> needs an interactive session, so chapter 4 describes it but does not run it.</p>
+<p>We do not cover two topics. A batch without a bridge stays raw, and chapter 7 describes tools that learn from study samples instead, with their risks. Mass cytometry was only smoke-tested (chapter 7, section 7.8) and is not validated.</p>
 </section></section><section id="lets-get-started" class="level1"><h1>2 Let’s get started</h1>
 <p>What you will learn in this chapter:</p>
 <ul>
 <li>how to install and load bridgenorm;</li>
-<li>how to name your table columns once;</li>
+<li>how to pass your table’s column names;</li>
 <li>how to run the whole lifecycle on a toy data set.</li>
 </ul>
 <section id="installation" class="level2"><h2 class="anchored" data-anchor-id="installation">2.1 Installation</h2>
-<p>Install bridgenorm from GitHub. It needs <code>kohonen</code>, and suggests <code>ggplot2</code>, <code>shiny</code> and <code>bslib</code>. This guide also uses <code>tidyr</code> and <code>purrr</code>.</p>
+<p>Install bridgenorm from GitHub. It needs <code>kohonen</code> and <code>Rcpp</code>, and suggests <code>ggplot2</code>. This guide also uses <code>tidyr</code> and <code>purrr</code>.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html">install.packages</a></span><span class="op">(</span><span class="st">"remotes"</span><span class="op">)</span></span>
 <span><span class="fu">remotes</span><span class="fu">::</span><span class="fu"><a href="https://remotes.r-lib.org/reference/install_github.html">install_github</a></span><span class="op">(</span><span class="st">"mdmanurung/bridgenorm"</span><span class="op">)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
@@ -793,19 +753,11 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span><span class="co">#&gt; 5 r2_b2     b2    donor        a2     </span></span>
 <span><span class="co">#&gt; 6 s_b2      b2    &lt;NA&gt;         &lt;NA&gt;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>If your columns have other names, say so once with <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_columns.html">bn_columns()</a></code>. The model stores the names.</p>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">cols</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_columns.html">bn_columns</a></span><span class="op">(</span></span>
-<span>  sample <span class="op">=</span> <span class="st">"sample_id"</span>,</span>
-<span>  batch <span class="op">=</span> <span class="st">"batch"</span>,</span>
-<span>  reference <span class="op">=</span> <span class="st">"reference_id"</span>,</span>
-<span>  aliquot <span class="op">=</span> <span class="st">"aliquot"</span></span>
-<span><span class="op">)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
+<p>If your columns have other names, pass them directly to <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_check.html">bn_check()</a></code> and <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_fit.html">bn_fit()</a></code> (<code>batch</code>, <code>sample</code>, <code>reference</code>, <code>aliquot</code>, <code>population</code>). The model stores them so <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code> and <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_extend.html">bn_extend()</a></code> need not repeat them.</p>
 </section><section id="quick-start-in-bridgenorm" class="level2"><h2 class="anchored" data-anchor-id="quick-start-in-bridgenorm">2.4 Quick start in bridgenorm</h2>
 <p>The quick start runs the lifecycle in minimal code, and chapters 3 to 5 repeat it on larger data. We check the bridges and take b1 as the anchor.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_check.html">bn_check</a></span><span class="op">(</span><span class="va">cells</span>, anchor <span class="op">=</span> <span class="st">"b1"</span>, markers <span class="op">=</span> <span class="st">"M"</span>, columns <span class="op">=</span> <span class="va">cols</span><span class="op">)</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_check.html">bn_check</a></span><span class="op">(</span><span class="va">cells</span>, anchor <span class="op">=</span> <span class="st">"b1"</span>, markers <span class="op">=</span> <span class="st">"M"</span>, aliquot <span class="op">=</span> <span class="st">"aliquot"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; &lt;bn_check&gt; 1 non-anchor batch(es), 0 unbridged; 4 reference sample(s), 0 below min_cells</span></span>
 <span><span class="co">#&gt; # A tibble: 1 × 6</span></span>
 <span><span class="co">#&gt;   batch n_shared_with_anchor shared_ids bridged bridged_after_min_cells</span></span>
@@ -821,26 +773,24 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span><span class="co">#&gt; 2 b2    all        M                 1          2       0.0141   0.575</span></span>
 <span><span class="co">#&gt; # ℹ 2 more variables: loo_n_batches &lt;int&gt;, loo_z &lt;dbl&gt;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_fit.html">bn_fit()</a></code> needs five choices that depend on your data, so they have no default: <code>anchor</code>, <code>transform</code> (recorded, never applied), <code>cluster_markers</code> (the markers that define cell states on the SOM), <code>grid</code> (the SOM size) and <code>seed</code>. Every marker in <code>markers</code> is corrected, clustering or not. Other settings live in <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_control.html">bn_control()</a></code>, and <code>rlen = 20</code> shortens the SOM training for the toy data.</p>
+<p><code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_fit.html">bn_fit()</a></code> requires <code>x</code>, <code>markers</code> and <code>anchor</code>. <code>cluster_markers</code> defaults to <code>markers</code> (the markers that define cell states on the SOM), <code>grid</code> defaults to <code>c(4L, 4L)</code>, <code>seed</code> defaults to <code>473L</code>, and <code>min_cells</code> defaults to <code>50L</code>. Every marker in <code>markers</code> is corrected, clustering or not. Here we use <code>grid = c(2, 1)</code> and <code>cluster_markers = "Lin"</code> for the two-state toy data.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">model</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_fit.html">bn_fit</a></span><span class="op">(</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">model</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_fit.html">bn_fit</a></span><span class="op">(</span></span>
 <span>  <span class="va">cells</span>,</span>
 <span>  markers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">"Lin"</span>, <span class="st">"M"</span><span class="op">)</span>,</span>
 <span>  anchor <span class="op">=</span> <span class="st">"b1"</span>,</span>
-<span>  transform <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span>name <span class="op">=</span> <span class="st">"asinh"</span>, cofactor <span class="op">=</span> <span class="fl">5</span><span class="op">)</span>,</span>
 <span>  cluster_markers <span class="op">=</span> <span class="st">"Lin"</span>,</span>
 <span>  grid <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">1</span><span class="op">)</span>,</span>
 <span>  seed <span class="op">=</span> <span class="fl">1</span>,</span>
-<span>  columns <span class="op">=</span> <span class="va">cols</span>,</span>
-<span>  control <span class="op">=</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_control.html">bn_control</a></span><span class="op">(</span>rlen <span class="op">=</span> <span class="fl">20</span><span class="op">)</span></span>
+<span>  aliquot <span class="op">=</span> <span class="st">"aliquot"</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">model</span></span>
-<span><span class="co">#&gt; &lt;bn_node_quantile_model&gt; | anchor: b1 | nodes per pass: 2 | quantile tables: 4 | digest: a770ce4fb48f829b30cb76e4dec6cd86 </span></span>
-<span><span class="co">#&gt; Transform of the fitted data: asinh (cofactor 5)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span><span class="co">#&gt; &lt;bn_node_quantile_model&gt; | anchor: b1 | nodes per pass: 2 | quantile tables: 4 | digest: b85b04b286fc29c621a844c0db25b4ec </span></span>
+<span><span class="co">#&gt; Transform of the fitted data: none</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code> corrects every cell, study cells included, defaulting to <code>align = "none"</code> (pure frozen bridge correction: <code>lambda_used = 1</code>, <code>gamma_used = 0</code>; opt-in study alignment via <code>align = "auto"</code>, <code>"lambda"</code>, or <code>"full"</code> requires at least <code>min_batches = 3</code> bridged study batches). The table <code>res$x</code> keeps the input’s rows, order and columns. Figure 2.1 shows marker <code>M</code> in the study cells before and after the correction.</p>
+<p><code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code> corrects every cell, study cells included, defaulting to <code>align = "none"</code> (pure frozen bridge correction: <code>lambda_used = 1</code>, <code>gamma_used = 0</code>; opt-in study alignment via <code>align = "auto"</code>, <code>"lambda"</code>, or <code>"full"</code> requires at least 3 bridged study batches). The table <code>res$x</code> keeps the input’s rows, order and columns. Figure 2.1 shows marker <code>M</code> in the study cells before and after the correction.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply</a></span><span class="op">(</span><span class="va">model</span>, <span class="va">cells</span><span class="op">)</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply</a></span><span class="op">(</span><span class="va">model</span>, <span class="va">cells</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">study_m</span> <span class="op">&lt;-</span> <span class="va">cells</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html">mutate</a></span><span class="op">(</span>corrected <span class="op">=</span> <span class="va">res</span><span class="op">$</span><span class="va">x</span><span class="op">$</span><span class="va">M</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -850,7 +800,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html">mutate</a></span><span class="op">(</span>stage <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html">factor</a></span><span class="op">(</span><span class="va">stage</span>, levels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">"uncorrected"</span>, <span class="st">"corrected"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html">ggplot</a></span><span class="op">(</span><span class="va">study_m</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html">aes</a></span><span class="op">(</span><span class="va">M</span>, colour <span class="op">=</span> <span class="va">batch</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html">ggplot</a></span><span class="op">(</span><span class="va">study_m</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html">aes</a></span><span class="op">(</span><span class="va">M</span>, colour <span class="op">=</span> <span class="va">batch</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_density.html">geom_density</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html">facet_wrap</a></span><span class="op">(</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/vars.html">vars</a></span><span class="op">(</span><span class="va">stage</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"M in study cells"</span>, y <span class="op">=</span> <span class="st">"Density"</span>, colour <span class="op">=</span> <span class="st">"Batch"</span><span class="op">)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
@@ -863,7 +813,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <p>The two batches overlap after the correction (Figure 2.1). The table <code>res$actions</code> has one row per pass, batch, node and marker, with its <code>action</code> and <code>reason</code>. We count the reasons per batch.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">res</span><span class="op">$</span><span class="va">actions</span> <span class="op">|&gt;</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">res</span><span class="op">$</span><span class="va">actions</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/count.html">count</a></span><span class="op">(</span><span class="va">batch</span>, <span class="va">reason_code</span><span class="op">)</span></span>
 <span><span class="co">#&gt; # A tibble: 4 × 3</span></span>
 <span><span class="co">#&gt;   batch reason_code       n</span></span>
@@ -876,7 +826,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p>Every row applied an effect here. An <code>abstain</code> row means that the original value was kept, and <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code> prints a message when a whole batch stays raw. Chapter 4 explains every reason code.</p>
 <p>Finally, <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_evaluate.html">bn_evaluate()</a></code> scores the correction before and after. Chapter 5 shows how to read the summary and how to test on bridge samples that the fit never saw.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_evaluate.html">bn_evaluate</a></span><span class="op">(</span><span class="va">cells</span>, <span class="va">res</span><span class="op">)</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_evaluate.html">bn_evaluate</a></span><span class="op">(</span><span class="va">cells</span>, <span class="va">res</span><span class="op">)</span></span>
 <span><span class="co">#&gt; &lt;bn_evaluation&gt; 2 arm(s): uncorrected, bridgenorm | 2 marker(s)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Bridge M1 (bins; median over markers of the worst batch pair), median over reference ids:</span></span>

@@ -433,7 +433,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
         <li class="sidebar-item sidebar-item-section">
       <div class="sidebar-item-container"> 
             <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false">
- <span class="menu-text">Reference: set up</span></a>
+ <span class="menu-text">Reference: package</span></a>
           <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false" aria-label="Toggle section">
             <i class="bi bi-chevron-right ms-2"></i>
           </a> 
@@ -443,18 +443,6 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <div class="sidebar-item-container"> 
   <a href="../man/bridgenorm-package.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">bridgenorm-package</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../man/bn_columns.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">bn_columns()</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../man/bn_control.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">bn_control()</span></a>
   </div>
 </li>
       </ul>
@@ -508,7 +496,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
         <li class="sidebar-item sidebar-item-section">
       <div class="sidebar-item-container"> 
             <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="false">
- <span class="menu-text">Reference: evaluate and explore</span></a>
+ <span class="menu-text">Reference: evaluate</span></a>
           <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="false" aria-label="Toggle section">
             <i class="bi bi-chevron-right ms-2"></i>
           </a> 
@@ -518,12 +506,6 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <div class="sidebar-item-container"> 
   <a href="../man/bn_evaluate.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">bn_evaluate()</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../man/bn_explore.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">bn_explore()</span></a>
   </div>
 </li>
       </ul>
@@ -639,10 +621,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </section><section id="example-bn_check" class="level2"><h2 class="anchored" data-anchor-id="example-bn_check">3.2 Example: bn_check()</h2>
 <section id="quick-start" class="level3"><h3 class="anchored" data-anchor-id="quick-start">3.2.1 Quick start</h3>
-<p>We run <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_check.html">bn_check()</a></code> with b1 as the anchor. Without the optional <code>markers</code>, the noise table is skipped. We name the aliquot column once in <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_columns.html">bn_columns()</a></code>.</p>
+<p>We run <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_check.html">bn_check()</a></code> with b1 as the anchor. Without the optional <code>markers</code>, the noise table is skipped. We pass the optional <code>aliquot</code> column name directly.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">cols</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_columns.html">bn_columns</a></span><span class="op">(</span>aliquot <span class="op">=</span> <span class="st">"aliquot"</span><span class="op">)</span></span>
-<span><span class="va">chk</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_check.html">bn_check</a></span><span class="op">(</span><span class="va">cells</span>, anchor <span class="op">=</span> <span class="st">"b1"</span>, markers <span class="op">=</span> <span class="st">"M"</span>, columns <span class="op">=</span> <span class="va">cols</span><span class="op">)</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">chk</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_check.html">bn_check</a></span><span class="op">(</span><span class="va">cells</span>, anchor <span class="op">=</span> <span class="st">"b1"</span>, markers <span class="op">=</span> <span class="st">"M"</span>, aliquot <span class="op">=</span> <span class="st">"aliquot"</span><span class="op">)</span></span>
 <span><span class="va">chk</span></span>
 <span><span class="co">#&gt; &lt;bn_check&gt; 3 non-anchor batch(es), 1 unbridged; 8 reference sample(s), 1 below min_cells</span></span>
 <span><span class="co">#&gt; # A tibble: 3 × 6</span></span>
@@ -677,7 +658,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <p>In Figure 3.1, b3 has no tile in the anchor’s donor row, so it is not bridged. No setting can repair this afterwards.</p>
 </section><section id="cells" class="level3"><h3 class="anchored" data-anchor-id="cells">3.2.3 Cells</h3>
-<p><code>chk$cells</code> has one row per reference sample. The column <code>meets_min_cells</code> says whether the sample reaches <code>min_cells</code> (50 by default, set in <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_control.html">bn_control()</a></code>). <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_fit.html">bn_fit()</a></code> leaves smaller samples out, so a batch shown as <code>bridged</code> here can be unbridged in the fit. The column <code>bridged_after_min_cells</code> of <code>chk$bridges</code> shows what the fit keeps (section 3.3). Plan for at least 2,500 bridge cells per fit aliquot; this minimum comes from one simulation (section 7.9).</p>
+<p><code>chk$cells</code> has one row per reference sample. The column <code>meets_min_cells</code> says whether the sample reaches <code>min_cells</code> (50 by default). <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_fit.html">bn_fit()</a></code> leaves smaller samples out, so a batch shown as <code>bridged</code> here can be unbridged in the fit. The column <code>bridged_after_min_cells</code> of <code>chk$bridges</code> shows what the fit keeps (section 3.3). Plan for at least 2,500 bridge cells per fit aliquot; this minimum comes from one simulation (section 7.9).</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">chk</span><span class="op">$</span><span class="va">cells</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="op">!</span><span class="va">meets_min_cells</span><span class="op">)</span></span>
@@ -771,19 +752,17 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span>    .by <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="va">case</span>, <span class="va">sample_id</span>, <span class="va">batch</span>, <span class="va">reference_id</span>, <span class="va">aliquot</span>, <span class="va">n_cells</span><span class="op">)</span></span>
 <span>  <span class="op">)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>We fit a model on each data set with <code>fit_synthetic()</code>. <code>cluster_markers</code> names the marker that defines the cell states, <code>grid = c(2, 1)</code> is a SOM of two nodes, and <code>rlen = 20</code> shortens training (chapter 4).</p>
+<p>We fit a model on each data set with <code>fit_synthetic()</code>. <code>cluster_markers</code> names the marker that defines the cell states and <code>grid = c(2, 1)</code> is a SOM of two nodes (chapter 4).</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">fit_synthetic</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_fit.html">bn_fit</a></span><span class="op">(</span></span>
 <span>    <span class="va">x</span>,</span>
 <span>    markers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">"Lin"</span>, <span class="st">"M"</span><span class="op">)</span>,</span>
 <span>    anchor <span class="op">=</span> <span class="st">"b1"</span>,</span>
-<span>    transform <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span>name <span class="op">=</span> <span class="st">"asinh"</span>, cofactor <span class="op">=</span> <span class="fl">5</span><span class="op">)</span>,</span>
 <span>    cluster_markers <span class="op">=</span> <span class="st">"Lin"</span>,</span>
 <span>    grid <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">1</span><span class="op">)</span>,</span>
 <span>    seed <span class="op">=</span> <span class="fl">1</span>,</span>
-<span>    columns <span class="op">=</span> <span class="va">cols</span>,</span>
-<span>    control <span class="op">=</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_control.html">bn_control</a></span><span class="op">(</span>rlen <span class="op">=</span> <span class="fl">20</span><span class="op">)</span> <span class="co"># shortened for the small data</span></span>
+<span>    aliquot <span class="op">=</span> <span class="st">"aliquot"</span></span>
 <span>  <span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
@@ -791,7 +770,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p>The bridges table calls b2 bridged, because it measures the anchor’s donor. The cells table shows that its only well is below <code>min_cells</code>.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">too_small</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="va">synthetic</span>, <span class="va">case</span> <span class="op">==</span> <span class="st">"too_small"</span><span class="op">)</span></span>
-<span><span class="va">small_chk</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_check.html">bn_check</a></span><span class="op">(</span><span class="va">too_small</span>, anchor <span class="op">=</span> <span class="st">"b1"</span>, markers <span class="op">=</span> <span class="st">"M"</span>, columns <span class="op">=</span> <span class="va">cols</span><span class="op">)</span></span>
+<span><span class="va">small_chk</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_check.html">bn_check</a></span><span class="op">(</span><span class="va">too_small</span>, anchor <span class="op">=</span> <span class="st">"b1"</span>, markers <span class="op">=</span> <span class="st">"M"</span>, aliquot <span class="op">=</span> <span class="st">"aliquot"</span><span class="op">)</span></span>
 <span><span class="va">small_chk</span><span class="op">$</span><span class="va">bridges</span></span>
 <span><span class="co">#&gt; # A tibble: 2 × 6</span></span>
 <span><span class="co">#&gt;   batch n_shared_with_anchor shared_ids bridged bridged_after_min_cells</span></span>
@@ -834,7 +813,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p>Here b3 is not bridged, so its two wells are of no use for the correction.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">other_donor</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="va">synthetic</span>, <span class="va">case</span> <span class="op">==</span> <span class="st">"other_donor"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_check.html">bn_check</a></span><span class="op">(</span><span class="va">other_donor</span>, anchor <span class="op">=</span> <span class="st">"b1"</span>, markers <span class="op">=</span> <span class="st">"M"</span>, columns <span class="op">=</span> <span class="va">cols</span><span class="op">)</span><span class="op">$</span><span class="va">bridges</span></span>
+<span><span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_check.html">bn_check</a></span><span class="op">(</span><span class="va">other_donor</span>, anchor <span class="op">=</span> <span class="st">"b1"</span>, markers <span class="op">=</span> <span class="st">"M"</span>, aliquot <span class="op">=</span> <span class="st">"aliquot"</span><span class="op">)</span><span class="op">$</span><span class="va">bridges</span></span>
 <span><span class="co">#&gt; # A tibble: 2 × 6</span></span>
 <span><span class="co">#&gt;   batch n_shared_with_anchor shared_ids bridged bridged_after_min_cells</span></span>
 <span><span class="co">#&gt;   &lt;chr&gt;                &lt;int&gt; &lt;chr&gt;      &lt;lgl&gt;   &lt;lgl&gt;                  </span></span>
@@ -860,9 +839,6 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span><span class="co">#&gt; 6 b3        2 unbridged_at_fit     4</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>b3 gets the same reason, <code>unbridged_at_fit</code>, and b2 is corrected. If you can, add a well of the anchor’s donor to such a batch. Methods that learn from study samples can correct a batch without a bridge, but may remove biology (chapter 7).</p>
-<blockquote class="blockquote">
-<p><strong>Note:</strong> By default, a fit leaves an unbridged batch raw and flags it. With <code>bn_control(unbridged = "stop")</code> it refuses to run, which suits a pipeline that must not continue silently.</p>
-</blockquote>
 </section></section><section id="faq" class="level2"><h2 class="anchored" data-anchor-id="faq">3.4 FAQ</h2>
 <p><strong>Can the anchor have a smaller bridge than the others?</strong> The check allows it, but the anchor’s bridge cells set the target of every batch. A small anchor bridge is likely to give a noisy target.</p>
 <p><strong>Do I need markers for the check?</strong> No.&nbsp;Without <code>markers</code>, <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_check.html">bn_check()</a></code> returns the bridges and the cells, and <code>noise</code> is <code>NULL</code>.</p>

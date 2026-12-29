@@ -433,7 +433,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
         <li class="sidebar-item sidebar-item-section">
       <div class="sidebar-item-container"> 
             <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false">
- <span class="menu-text">Reference: set up</span></a>
+ <span class="menu-text">Reference: package</span></a>
           <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false" aria-label="Toggle section">
             <i class="bi bi-chevron-right ms-2"></i>
           </a> 
@@ -443,18 +443,6 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <div class="sidebar-item-container"> 
   <a href="../man/bridgenorm-package.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">bridgenorm-package</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../man/bn_columns.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">bn_columns()</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../man/bn_control.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">bn_control()</span></a>
   </div>
 </li>
       </ul>
@@ -508,7 +496,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
         <li class="sidebar-item sidebar-item-section">
       <div class="sidebar-item-container"> 
             <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="false">
- <span class="menu-text">Reference: evaluate and explore</span></a>
+ <span class="menu-text">Reference: evaluate</span></a>
           <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="false" aria-label="Toggle section">
             <i class="bi bi-chevron-right ms-2"></i>
           </a> 
@@ -518,12 +506,6 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <div class="sidebar-item-container"> 
   <a href="../man/bn_evaluate.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">bn_evaluate()</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../man/bn_explore.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">bn_explore()</span></a>
   </div>
 </li>
       </ul>
@@ -637,19 +619,17 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </section><section id="example-a-frozen-model" class="level2"><h2 class="anchored" data-anchor-id="example-a-frozen-model">6.2 Example: a frozen model</h2>
 <section id="fit-and-save-the-model" class="level3"><h3 class="anchored" data-anchor-id="fit-and-save-the-model">6.2.1 Fit and save the model</h3>
-<p>We fit the model on the early batches with <code>fit_model()</code>, which we reuse for the refit. We use <code>train_cells = 300</code> and <code>rlen = 50</code> for the small data, correct the early batches to get the interim result, and save the model.</p>
+<p>We fit the model on the early batches with <code>fit_model()</code>, which we reuse for the refit, correct the early batches to get the interim result, and save the model.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">fit_model</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_fit.html">bn_fit</a></span><span class="op">(</span></span>
 <span>    <span class="va">x</span>,</span>
 <span>    markers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">"Lin"</span>, <span class="st">"M"</span><span class="op">)</span>,</span>
 <span>    anchor <span class="op">=</span> <span class="st">"b1"</span>,</span>
-<span>    transform <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span>name <span class="op">=</span> <span class="st">"asinh"</span>, cofactor <span class="op">=</span> <span class="fl">5</span><span class="op">)</span>,</span>
 <span>    cluster_markers <span class="op">=</span> <span class="st">"Lin"</span>,</span>
 <span>    grid <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">1</span><span class="op">)</span>,</span>
 <span>    seed <span class="op">=</span> <span class="fl">1</span>,</span>
-<span>    columns <span class="op">=</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_columns.html">bn_columns</a></span><span class="op">(</span>aliquot <span class="op">=</span> <span class="st">"aliquot"</span><span class="op">)</span>,</span>
-<span>    control <span class="op">=</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_control.html">bn_control</a></span><span class="op">(</span>train_cells <span class="op">=</span> <span class="fl">300</span>, rlen <span class="op">=</span> <span class="fl">50</span><span class="op">)</span></span>
+<span>    aliquot <span class="op">=</span> <span class="st">"aliquot"</span></span>
 <span>  <span class="op">)</span></span>
 <span><span class="op">}</span></span>
 <span><span class="va">model</span> <span class="op">&lt;-</span> <span class="fu">fit_model</span><span class="op">(</span><span class="va">cells</span><span class="op">[</span><span class="va">early</span>, <span class="op">]</span><span class="op">)</span></span>
@@ -664,10 +644,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </section><section id="apply-the-model-to-later-batches" class="level3"><h3 class="anchored" data-anchor-id="apply-the-model-to-later-batches">6.2.2 Apply the model to later batches</h3>
-<p>We apply the saved model to the late batches b4 and b5. It has no effect for b4 and b5, so <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code> estimates their node shifts from the bridge wells against the anchor summaries, without shrinkage. With the default <code>align = "none"</code>, applying to all batches together keeps every earlier number bitwise identical. When applying to fewer than <code>min_batches</code> (default 3) late batches after an earlier study-aligned run, pass <code>align = "lambda"</code> with <code>lambda = interim$lambda</code> to reuse the frozen sensitivity table.</p>
+<p>We apply the saved model to the late batches b4 and b5. It has no effect for b4 and b5, so <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply()</a></code> estimates their node shifts from the bridge wells against the anchor summaries, without shrinkage. With the default <code>align = "none"</code>, applying to all batches together keeps every earlier number bitwise identical.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">model</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/readRDS.html">readRDS</a></span><span class="op">(</span><span class="va">path</span><span class="op">)</span></span>
-<span><span class="va">later_new</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply</a></span><span class="op">(</span><span class="va">model</span>, <span class="va">cells</span><span class="op">[</span><span class="op">!</span><span class="va">early</span>, <span class="op">]</span>, align <span class="op">=</span> <span class="st">"lambda"</span>, lambda <span class="op">=</span> <span class="va">interim</span><span class="op">$</span><span class="va">lambda</span><span class="op">)</span></span>
+<span><span class="va">later_new</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply</a></span><span class="op">(</span><span class="va">model</span>, <span class="va">cells</span><span class="op">[</span><span class="op">!</span><span class="va">early</span>, <span class="op">]</span><span class="op">)</span></span>
 <span><span class="co">#&gt; bn_apply(): batch(es) not in the model: b4, b5 (model batches: b1, b2, b3). They get node or global shifts from their own bridge cells, or stay raw without them; they get no quantile maps. Check the spelling.</span></span>
 <span><span class="va">later_frozen</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply</a></span><span class="op">(</span><span class="va">model</span>, <span class="va">cells</span>, align <span class="op">=</span> <span class="st">"none"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; bn_apply(): batch(es) not in the model: b4, b5 (model batches: b1, b2, b3). They get node or global shifts from their own bridge cells, or stay raw without them; they get no quantile maps. Check the spelling.</span></span>
@@ -685,7 +665,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span><span class="fu"><a href="https://rdrr.io/r/base/identical.html">identical</a></span><span class="op">(</span><span class="va">later_frozen</span><span class="op">$</span><span class="va">x</span><span class="op">$</span><span class="va">M</span><span class="op">[</span><span class="va">early</span><span class="op">]</span>, <span class="va">interim</span><span class="op">$</span><span class="va">x</span><span class="op">$</span><span class="va">M</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>b4 and b5 get the reason <code>estimated_new_batch</code>, and <code>TRUE</code> shows that the early batches keep their interim values when applied with <code>align = "none"</code> (and <code>later_new</code> leaves the early batches untouched while reusing <code>interim$lambda</code>). <code>later_frozen$model</code> holds the new effects under a new digest and records the old one as <code>parent_digest</code>.</p>
+<p>b4 and b5 get the reason <code>estimated_new_batch</code>, and <code>TRUE</code> shows that the early batches keep their interim values when applied with <code>align = "none"</code> (and <code>later_new</code> corrects only the new batches without touching earlier ones). <code>later_frozen$model</code> holds the new effects under a new digest and records the old one as <code>parent_digest</code>.</p>
 </section><section id="add-quantile-maps-with-bn_extend" class="level3"><h3 class="anchored" data-anchor-id="add-quantile-maps-with-bn_extend">6.2.3 Add quantile maps with bn_extend()</h3>
 <p>Node shifts fix location but not shape. <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_extend.html">bn_extend()</a></code> builds quantile maps for the new batches with the model’s settings. We pass the anchor’s bridge cells as used in the fit, plus those of the new batches. The function stops if the rebuilt anchor tables differ from the frozen ones.</p>
 <div class="cell">

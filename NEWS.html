@@ -414,7 +414,7 @@ ul.task-list li input[type="checkbox"] {
         <li class="sidebar-item sidebar-item-section">
       <div class="sidebar-item-container"> 
             <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false">
- <span class="menu-text">Reference: set up</span></a>
+ <span class="menu-text">Reference: package</span></a>
           <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false" aria-label="Toggle section">
             <i class="bi bi-chevron-right ms-2"></i>
           </a> 
@@ -424,18 +424,6 @@ ul.task-list li input[type="checkbox"] {
   <div class="sidebar-item-container"> 
   <a href="./man/bridgenorm-package.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">bridgenorm-package</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="./man/bn_columns.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">bn_columns()</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="./man/bn_control.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">bn_control()</span></a>
   </div>
 </li>
       </ul>
@@ -489,7 +477,7 @@ ul.task-list li input[type="checkbox"] {
         <li class="sidebar-item sidebar-item-section">
       <div class="sidebar-item-container"> 
             <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="false">
- <span class="menu-text">Reference: evaluate and explore</span></a>
+ <span class="menu-text">Reference: evaluate</span></a>
           <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="false" aria-label="Toggle section">
             <i class="bi bi-chevron-right ms-2"></i>
           </a> 
@@ -499,12 +487,6 @@ ul.task-list li input[type="checkbox"] {
   <div class="sidebar-item-container"> 
   <a href="./man/bn_evaluate.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">bn_evaluate()</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="./man/bn_explore.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">bn_explore()</span></a>
   </div>
 </li>
       </ul>
@@ -563,6 +545,18 @@ ul.task-list li input[type="checkbox"] {
 
 
 
+<section id="bridgenorm-3.0.0" class="level1">
+<h1>bridgenorm 3.0.0</h1>
+<section id="streamlined-5-function-api-breaking-changes" class="level2">
+<h2 class="anchored" data-anchor-id="streamlined-5-function-api-breaking-changes">Streamlined 5-function API (breaking changes)</h2>
+<ul>
+<li><strong>Five exported functions only:</strong> <code>bn_check()</code>, <code>bn_fit()</code>, <code>bn_apply()</code>, <code>bn_extend()</code>, and <code>bn_evaluate()</code> (plus S3 <code>print()</code> and <code>autoplot()</code> methods).</li>
+<li><strong>Removed <code>bn_columns()</code> and <code>bn_control()</code>:</strong> Pass column names (<code>batch = "batch"</code>, <code>sample = "sample_id"</code>, <code>reference = "reference_id"</code>, <code>aliquot = NULL</code>, <code>population = NULL</code>) and <code>min_cells = 50L</code> directly to <code>bn_fit()</code> and <code>bn_check()</code>. <code>bn_fit()</code> now defaults to <code>cluster_markers = markers</code>, <code>grid = c(4L, 4L)</code>, and <code>seed = 473L</code>; <code>transform</code> has been removed (cells are expected on a transformed scale, and <code>bn_fit()</code> still warns if values look untransformed). Internal tuning knobs (<code>shrink_k = 1000</code>, <code>quantile_probs</code>, <code>rlen = 100L</code>, <code>train_cells = 500L</code>, <code>min_batches = 3</code>, <code>max_se = 0.25</code>, <code>min_d_ratio = 0.05</code>, <code>emd_limit = 2</code>) are locked to their validated defaults.</li>
+<li><strong>Generic <code>bn_apply()</code> dispatch (S3):</strong> <code>bn_apply()</code> now dispatches on <code>data.frame</code> (<code>bn_apply.default</code>) and <code>SingleCellExperiment</code> (<code>bn_apply.SingleCellExperiment</code>, with <code>assay = "exprs"</code> and <code>output_assay = "bridgenorm"</code>).</li>
+<li><strong>Removed <code>bn_explore()</code>, <code>bn_apply_fcs()</code>, and <code>bn_apply_sce()</code>.</strong></li>
+</ul>
+</section>
+</section>
 <section id="bridgenorm-2.1.1" class="level1">
 <h1>bridgenorm 2.1.1</h1>
 <section id="performance-quantile-interpolation" class="level2">

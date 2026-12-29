@@ -357,7 +357,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
       <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
         <i class="bi bi-layout-text-sidebar-reverse"></i>
       </button>
-        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../man/bn_evaluate.html">Reference: evaluate and explore</a></li><li class="breadcrumb-item"><a href="../man/bn_evaluate.html">bn_evaluate()</a></li></ol></nav>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../man/bn_evaluate.html">Reference: evaluate</a></li><li class="breadcrumb-item"><a href="../man/bn_evaluate.html">bn_evaluate()</a></li></ol></nav>
         <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
         </a>
     </div>
@@ -433,7 +433,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
         <li class="sidebar-item sidebar-item-section">
       <div class="sidebar-item-container"> 
             <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false">
- <span class="menu-text">Reference: set up</span></a>
+ <span class="menu-text">Reference: package</span></a>
           <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false" aria-label="Toggle section">
             <i class="bi bi-chevron-right ms-2"></i>
           </a> 
@@ -443,18 +443,6 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <div class="sidebar-item-container"> 
   <a href="../man/bridgenorm-package.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">bridgenorm-package</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../man/bn_columns.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">bn_columns()</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../man/bn_control.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">bn_control()</span></a>
   </div>
 </li>
       </ul>
@@ -508,7 +496,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
         <li class="sidebar-item sidebar-item-section">
       <div class="sidebar-item-container"> 
             <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
- <span class="menu-text">Reference: evaluate and explore</span></a>
+ <span class="menu-text">Reference: evaluate</span></a>
           <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
             <i class="bi bi-chevron-right ms-2"></i>
           </a> 
@@ -518,12 +506,6 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <div class="sidebar-item-container"> 
   <a href="../man/bn_evaluate.html" class="sidebar-item-text sidebar-link active">
  <span class="menu-text">bn_evaluate()</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../man/bn_explore.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">bn_explore()</span></a>
   </div>
 </li>
       </ul>
@@ -575,7 +557,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <!-- margin-sidebar -->
     
 <!-- main -->
-<main class="content" id="quarto-document-content"><header id="title-block-header" class="quarto-title-block"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../man/bn_evaluate.html">Reference: evaluate and explore</a></li><li class="breadcrumb-item"><a href="../man/bn_evaluate.html">bn_evaluate()</a></li></ol></nav></header><section id="score-a-correction-on-bridge-and-study-samples" class="level2 unnumbered"><h2 class="unnumbered anchored" data-anchor-id="score-a-correction-on-bridge-and-study-samples">Score a correction on bridge and study samples</h2>
+<main class="content" id="quarto-document-content"><header id="title-block-header" class="quarto-title-block"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../man/bn_evaluate.html">Reference: evaluate</a></li><li class="breadcrumb-item"><a href="../man/bn_evaluate.html">bn_evaluate()</a></li></ol></nav></header><section id="score-a-correction-on-bridge-and-study-samples" class="level2 unnumbered"><h2 class="unnumbered anchored" data-anchor-id="score-a-correction-on-bridge-and-study-samples">Score a correction on bridge and study samples</h2>
 <section id="description" class="level3"><h3 class="anchored" data-anchor-id="description">Description</h3>
 <p><code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_evaluate.html">bn_evaluate()</a></code> compares the corrected cells with the uncorrected ones. Bridge scores say how well bridge samples of the same donor line up across batches. Variance scores say how much of the variation between study samples batch still explains. The held-out bridge EMD, from <code>holdout</code>, is the primary success metric. The function reports numbers and sets no threshold or flag. Plot the parts with <code>autoplot</code>; see <code>bridgenorm-autoplot</code>. Chapter 5 of the guide, "Evaluating a correction", walks through each part.</p>
 </section><section id="usage" class="level3"><h3 class="anchored" data-anchor-id="usage">Usage</h3>
@@ -584,11 +566,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   result,
   markers = NULL,
   covariates = NULL,
-  holdout = NULL,
-  columns = NULL,
-  seed = 473,
-  emd_limit = 2,
-  donor = NULL
+  donor = NULL,
+  holdout = NULL
 )
 </code></pre>
 </section><section id="arguments" class="level3"><h3 class="anchored" data-anchor-id="arguments">Arguments</h3>
@@ -614,7 +593,7 @@ A <code>bn_result</code> from <code>bn_apply</code>, or a named list of correcte
 <code id="markers">markers</code>
 </td>
 <td>
-<code>NULL</code> (default), or marker columns to score. <code>NULL</code> means the model’s markers for a <code>bn_result</code>, and the numeric columns of <code>x</code> not named in <code>columns</code> for a list.
+<code>NULL</code> (default), or marker columns to score. <code>NULL</code> means the model’s markers for a <code>bn_result</code>, and the numeric columns of <code>x</code> not named in the metadata columns for a list.
 </td>
 </tr>
 <tr>
@@ -622,39 +601,7 @@ A <code>bn_result</code> from <code>bn_apply</code>, or a named list of correcte
 <code id="covariates">covariates</code>
 </td>
 <td>
-<code>NULL</code> (default), or columns of <code>x</code>, constant within a sample, that enter the variance model next to the batch. Each is treated as a factor. Without covariates the model is <code>~ batch</code>. Note that <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_evaluate.html">bn_evaluate()</a></code> converts every covariate to a factor for Type II ANOVA, whereas <code>bn_apply</code> treats numeric covariates as linear slopes.
-</td>
-</tr>
-<tr>
-<td style="white-space: collapse; font-family: monospace; vertical-align: top">
-<code id="holdout">holdout</code>
-</td>
-<td>
-<code>NULL</code> (default), or the reference ids to hold out; see Details. Only with a <code>bn_result</code>.
-</td>
-</tr>
-<tr>
-<td style="white-space: collapse; font-family: monospace; vertical-align: top">
-<code id="columns">columns</code>
-</td>
-<td>
-<code>bn_columns</code> for the columns of <code>x</code>. Required when <code>result</code> is a list. A <code>bn_result</code> brings its model’s columns, and <code>columns</code> is ignored.
-</td>
-</tr>
-<tr>
-<td style="white-space: collapse; font-family: monospace; vertical-align: top">
-<code id="seed">seed</code>
-</td>
-<td>
-Seed of the shared SOM of the variance report. Default 473.
-</td>
-</tr>
-<tr>
-<td style="white-space: collapse; font-family: monospace; vertical-align: top">
-<code id="emd_limit">emd_limit</code>
-</td>
-<td>
-Batch pairs with an EMD below this limit, both before and after the correction, are left out of <code>emd_reduction</code>. Default 2, the <code>filter_limit</code> of <code><a href="https://rdrr.io/pkg/cyCombine/man/evaluate_emd.html">cyCombine::evaluate_emd()</a></code>.
+<code>NULL</code> (default), or sample-level biological covariate columns in <code>x</code> that enter the variance model next to batch.
 </td>
 </tr>
 <tr>
@@ -662,7 +609,15 @@ Batch pairs with an EMD below this limit, both before and after the correction, 
 <code id="donor">donor</code>
 </td>
 <td>
-<code>NULL</code> (default), or the name of a study-donor column in <code>x</code>. When supplied, <code>donor_concordance</code> reports the median absolute difference of study-sample marker medians across between-batch pairs of repeated study donors.
+<code>NULL</code> (default), or the name of a study-donor column in <code>x</code> for repeat-donor concordance across batches.
+</td>
+</tr>
+<tr>
+<td style="white-space: collapse; font-family: monospace; vertical-align: top">
+<code id="holdout">holdout</code>
+</td>
+<td>
+<code>NULL</code> (default), or the reference ids to hold out of a refit; only with a <code>bn_result</code>.
 </td>
 </tr>
 </tbody></table></section><section id="details" class="level3"><h3 class="anchored" data-anchor-id="details">Details</h3>
@@ -760,7 +715,7 @@ With <code>holdout</code> only: <code>reference_id</code>, <code>n_cells</code>,
 <p>Van Gassen S et al.&nbsp;2020. CytoNorm: a normalization algorithm for cytometry data. Cytometry A. <a href="https://doi.org/10.1002/cyto.a.23904">doi:10.1002/cyto.a.23904</a></p>
 <p>Pedersen CB et al.&nbsp;2022. cyCombine allows for robust integration of single-cell cytometry datasets within and across technologies. Nat Commun. <a href="https://doi.org/10.1038/s41467-022-29383-5">doi:10.1038/s41467-022-29383-5</a></p>
 </section><section id="see-also" class="level3"><h3 class="anchored" data-anchor-id="see-also">See Also</h3>
-<p><code>bn_apply</code> for the result to score, <code>bn_fit</code> for the model, <code>bn_explore</code> to try settings, <code>bridgenorm-autoplot</code> to plot the parts.</p>
+<p><code>bn_apply</code>, <code>bn_fit</code>, <code>bridgenorm-autoplot</code>.</p>
 </section><section id="examples" class="level3"><h3 class="anchored" data-anchor-id="examples">Examples</h3>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="st"><a href="https://mdmanurung.github.io/bridgenorm/">"bridgenorm"</a></span><span class="op">)</span></span>
@@ -785,12 +740,9 @@ With <code>holdout</code> only: <code>reference_id</code>, <code>n_cells</code>,
 <span>  <span class="va">cells</span>,</span>
 <span>  markers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">"Lin"</span>, <span class="st">"M"</span><span class="op">)</span>,</span>
 <span>  anchor <span class="op">=</span> <span class="st">"b1"</span>,</span>
-<span>  transform <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span>name <span class="op">=</span> <span class="st">"asinh"</span>, cofactor <span class="op">=</span> <span class="fl">5</span><span class="op">)</span>,</span>
 <span>  cluster_markers <span class="op">=</span> <span class="st">"Lin"</span>,</span>
 <span>  grid <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">1</span><span class="op">)</span>,</span>
-<span>  seed <span class="op">=</span> <span class="fl">1</span>,</span>
-<span>  columns <span class="op">=</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_columns.html">bn_columns</a></span><span class="op">(</span>aliquot <span class="op">=</span> <span class="st">"aliquot"</span><span class="op">)</span>,</span>
-<span>  control <span class="op">=</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_control.html">bn_control</a></span><span class="op">(</span>rlen <span class="op">=</span> <span class="fl">20</span><span class="op">)</span></span>
+<span>  aliquot <span class="op">=</span> <span class="st">"aliquot"</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply</a></span><span class="op">(</span><span class="va">model</span>, <span class="va">cells</span><span class="op">)</span></span>
 <span><span class="va">ev</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_evaluate.html">bn_evaluate</a></span><span class="op">(</span><span class="va">cells</span>, <span class="va">res</span><span class="op">)</span></span>
@@ -847,24 +799,6 @@ Study cells (spread_ratio: corrected over uncorrected MAD, range over batches an
   arm        emd_reduction mad_score
   &lt;chr&gt;              &lt;dbl&gt;     &lt;dbl&gt;
 1 bridgenorm         0.966   0.00160</code></pre>
-</div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="co"># Compare tools: a named list of corrected tables with the rows of `cells`.</span></span>
-<span><span class="va">bridge_only</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_apply.html">bn_apply</a></span><span class="op">(</span><span class="va">model</span>, <span class="va">cells</span>, min_batches <span class="op">=</span> <span class="fl">99</span><span class="op">)</span><span class="op">$</span><span class="va">x</span></span>
-<span><span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_evaluate.html">bn_evaluate</a></span><span class="op">(</span></span>
-<span>  <span class="va">cells</span>,</span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span>bridgenorm <span class="op">=</span> <span class="va">res</span><span class="op">$</span><span class="va">x</span>, bridge_only <span class="op">=</span> <span class="va">bridge_only</span><span class="op">)</span>,</span>
-<span>  columns <span class="op">=</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_columns.html">bn_columns</a></span><span class="op">(</span>aliquot <span class="op">=</span> <span class="st">"aliquot"</span><span class="op">)</span></span>
-<span><span class="op">)</span><span class="op">$</span><span class="va">m1</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code># A tibble: 6 × 4
-  arm         reference_id level            m1
-  &lt;chr&gt;       &lt;chr&gt;        &lt;chr&gt;         &lt;dbl&gt;
-1 uncorrected donor        reference_id 2.42  
-2 bridgenorm  donor        reference_id 0.0688
-3 bridge_only donor        reference_id 0.0688
-4 uncorrected &lt;NA&gt;         overall      2.42  
-5 bridgenorm  &lt;NA&gt;         overall      0.0688
-6 bridge_only &lt;NA&gt;         overall      0.0688</code></pre>
 </div>
 </div>
 

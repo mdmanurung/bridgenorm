@@ -449,7 +449,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
         <li class="sidebar-item sidebar-item-section">
       <div class="sidebar-item-container"> 
             <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false">
- <span class="menu-text">Reference: set up</span></a>
+ <span class="menu-text">Reference: package</span></a>
           <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false" aria-label="Toggle section">
             <i class="bi bi-chevron-right ms-2"></i>
           </a> 
@@ -459,18 +459,6 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <div class="sidebar-item-container"> 
   <a href="./man/bridgenorm-package.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">bridgenorm-package</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="./man/bn_columns.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">bn_columns()</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="./man/bn_control.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">bn_control()</span></a>
   </div>
 </li>
       </ul>
@@ -524,7 +512,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
         <li class="sidebar-item sidebar-item-section">
       <div class="sidebar-item-container"> 
             <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="false">
- <span class="menu-text">Reference: evaluate and explore</span></a>
+ <span class="menu-text">Reference: evaluate</span></a>
           <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="false" aria-label="Toggle section">
             <i class="bi bi-chevron-right ms-2"></i>
           </a> 
@@ -534,12 +522,6 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <div class="sidebar-item-container"> 
   <a href="./man/bn_evaluate.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">bn_evaluate()</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="./man/bn_explore.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">bn_explore()</span></a>
   </div>
 </li>
       </ul>
@@ -601,11 +583,11 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="bridgenorm" class="level1">
 <h1>bridgenorm</h1>
 <p><a href="https://github.com/mdmanurung/bridgenorm/actions/workflows/R-CMD-check.yaml"><img src="https://github.com/mdmanurung/bridgenorm/actions/workflows/R-CMD-check.yaml/badge.svg" class="img-fluid" alt="R-CMD-check"></a> <a href="https://github.com/mdmanurung/bridgenorm/actions/workflows/test-coverage.yaml"><img src="https://github.com/mdmanurung/bridgenorm/actions/workflows/test-coverage.yaml/badge.svg" class="img-fluid" alt="test-coverage"></a></p>
-<p>bridgenorm removes batch effects from cytometry data with bridge samples: reference material from one donor, measured in every batch. <code>bn_fit()</code> learns each batch’s effect from bridge cells only and maps every batch onto an anchor batch, freezing the bridge model so late batches never change earlier bridge effects. <code>bn_apply()</code> applies those frozen bridge maps to every cell (<code>align = "none"</code> by default for pure frozen bridge correction) and can optionally adapt study-cell corrections via <code>align = c("none", "auto", "full", "lambda")</code> when at least <code>min_batches</code> (default 3) bridged study batches are present while keeping bridge cells at their exact frozen values. Under opt-in <code>align = "auto"</code>, positive-part Empirical Bayes sensitivity rescaling (<code>lambda</code>, locked to 1 on <code>cluster_markers</code>) runs automatically and Empirical Bayes residual alignment (<code>gamma</code>) runs only when <code>covariates</code> or repeated <code>donor</code>s protect biology (pass <code>align = "full"</code> to override).</p>
+<p>bridgenorm removes batch effects from cytometry data with bridge samples: reference material from one donor, measured in every batch. <code>bn_fit()</code> learns each batch’s effect from bridge cells only and maps every batch onto an anchor batch, freezing the bridge model so late batches never change earlier bridge effects. <code>bn_apply()</code> applies those frozen bridge maps to every cell (<code>align = "none"</code> by default for pure frozen bridge correction) and can optionally adapt study-cell corrections via <code>align = c("none", "auto", "full", "lambda")</code> when at least 3 bridged study batches are present while keeping bridge cells at their exact frozen values. Under opt-in <code>align = "auto"</code>, positive-part Empirical Bayes sensitivity rescaling (<code>lambda</code>, locked to 1 on <code>cluster_markers</code>) runs automatically and Empirical Bayes residual alignment (<code>gamma</code>) runs only when <code>covariates</code> or repeated <code>donor</code>s protect biology (pass <code>align = "full"</code> to override).</p>
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure">
 <p><img src="man/figures/schematic-workflow.svg" class="img-fluid figure-img"></p>
-<figcaption>bridgenorm workflow: the same bridge donor in every batch; bn_check() reports the bridges, bn_fit() learns a frozen model from bridge cells only, bn_apply() applies frozen bridge maps and Empirical Bayes study alignment, bn_evaluate() scores the correction; bn_extend() adds late batches and bn_explore() tries settings on a subsample</figcaption>
+<figcaption>bridgenorm workflow: the same bridge donor in every batch; bn_check() reports the bridges, bn_fit() learns a frozen model from bridge cells only, bn_apply() applies frozen bridge maps and Empirical Bayes study alignment, bn_evaluate() scores the correction, and bn_extend() adds late batches</figcaption>
 </figure>
 </div>
 <section id="when-to-use-it" class="level2">
@@ -628,17 +610,15 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p>The toy data hold two batches, each with two bridge wells of one donor and one study sample.</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(bridgenorm)</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="fu">source</span>(<span class="fu">system.file</span>(<span class="st">"examples/bn-toy.R"</span>, <span class="at">package =</span> <span class="st">"bridgenorm"</span>)) <span class="co"># makes `cells`</span></span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>cols <span class="ot">&lt;-</span> <span class="fu">bn_columns</span>(<span class="at">aliquot =</span> <span class="st">"aliquot"</span>)</span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="fu">bn_check</span>(cells, <span class="at">anchor =</span> <span class="st">"b1"</span>, <span class="at">markers =</span> <span class="st">"M"</span>, <span class="at">columns =</span> cols) <span class="co"># 1. check the bridges</span></span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>model <span class="ot">&lt;-</span> <span class="fu">bn_fit</span>( <span class="co"># 2. fit on bridge cells</span></span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>  cells, <span class="at">markers =</span> <span class="fu">c</span>(<span class="st">"Lin"</span>, <span class="st">"M"</span>), <span class="at">anchor =</span> <span class="st">"b1"</span>,</span>
-<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">transform =</span> <span class="fu">list</span>(<span class="at">name =</span> <span class="st">"asinh"</span>, <span class="at">cofactor =</span> <span class="dv">5</span>),</span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">cluster_markers =</span> <span class="st">"Lin"</span>, <span class="at">grid =</span> <span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">1</span>), <span class="at">seed =</span> <span class="dv">1</span>,</span>
-<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">columns =</span> cols, <span class="at">control =</span> <span class="fu">bn_control</span>(<span class="at">rlen =</span> <span class="dv">20</span>)</span>
-<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>res <span class="ot">&lt;-</span> <span class="fu">bn_apply</span>(model, cells) <span class="co"># 3. correct every cell</span></span>
-<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a><span class="fu">bn_evaluate</span>(cells, res) <span class="co"># 4. score before and after</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="fu">bn_check</span>(cells, <span class="at">anchor =</span> <span class="st">"b1"</span>, <span class="at">markers =</span> <span class="st">"M"</span>, <span class="at">aliquot =</span> <span class="st">"aliquot"</span>) <span class="co"># 1. check the bridges</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>model <span class="ot">&lt;-</span> <span class="fu">bn_fit</span>( <span class="co"># 2. fit on bridge cells</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>  cells, <span class="at">markers =</span> <span class="fu">c</span>(<span class="st">"Lin"</span>, <span class="st">"M"</span>), <span class="at">anchor =</span> <span class="st">"b1"</span>,</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">cluster_markers =</span> <span class="st">"Lin"</span>, <span class="at">grid =</span> <span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">1</span>), <span class="at">seed =</span> <span class="dv">1</span>,</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">aliquot =</span> <span class="st">"aliquot"</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>res <span class="ot">&lt;-</span> <span class="fu">bn_apply</span>(model, cells) <span class="co"># 3. correct every cell</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a><span class="fu">bn_evaluate</span>(cells, res) <span class="co"># 4. score before and after</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p><code>res$x</code> holds the corrected cells in the input’s order. <code>res$actions</code> records what was done per batch and node, while <code>res$lambda</code> and <code>res$residual</code> record the study-alignment tables (at the default <code>align = "none"</code>, <code>lambda_used = 1</code> and <code>gamma_used = 0</code>).</p>
 </section>
 <section id="functions" class="level2">
@@ -658,29 +638,19 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </thead>
 <tbody>
 <tr class="odd">
-<td>Set up</td>
-<td><code>bn_columns()</code>, <code>bn_control()</code></td>
-<td>Name your columns; hold the tuning settings</td>
-</tr>
-<tr class="even">
 <td>Check</td>
 <td><code>bn_check()</code></td>
 <td>Report bridges (<code>quantile_eligible</code>), reference cells and bridge noise</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Fit</td>
 <td><code>bn_fit()</code></td>
 <td>Fit a frozen model from bridge cells (equal-weighted shared-donor quantile maps)</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Apply</td>
 <td><code>bn_apply()</code></td>
-<td>Correct cells with the frozen bridge model (<code>align = "none"</code> default) and optional EB study alignment</td>
-</tr>
-<tr class="odd">
-<td>Adapters</td>
-<td><code>bn_apply_fcs()</code>, <code>bn_apply_sce()</code></td>
-<td>Optional <code>Enhances</code>-gated streaming FCS (<code>flowCore</code>) and <code>SingleCellExperiment</code> adapters</td>
+<td>Dispatches via S3 on data frames and <code>SingleCellExperiment</code> objects (<code>align = "none"</code> default; optional EB study alignment)</td>
 </tr>
 <tr class="even">
 <td>Extend</td>
@@ -691,11 +661,6 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td>Evaluate</td>
 <td><code>bn_evaluate()</code></td>
 <td>Score the correction (held-out bridges, donor concordance, OOD, tail extrapolation)</td>
-</tr>
-<tr class="even">
-<td>Explore</td>
-<td><code>bn_explore()</code></td>
-<td>Try settings on a subsample in a Shiny app</td>
 </tr>
 </tbody>
 </table>
@@ -724,7 +689,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <li><strong>Sensitivity rescale (<code>lambda</code>):</strong> Fits study sample-by-node means on between-batch bridge drift (<code>d_batch</code>), controlling for <code>node</code>, <code>covariates</code> and repeated <code>donor</code>s, with leave-one-batch-out (LOBO) jackknife standard errors, positive-part Empirical Bayes shrinkage toward 1, and <code>cluster_markers</code> locked to 1. Rescales the study-cell correction as <code>raw - lambda_used * (raw - corrected)</code>.</li>
 <li><strong>Empirical Bayes residual alignment (<code>gamma</code>):</strong> Regresses node-centered study sample means on <code>covariates (+ donor) + batch</code> (samples as replicates), centres the batch effect on the anchor batch when present in <code>x</code>, shrinks residual batch shifts toward 0 by Empirical Bayes (<code>tau^2 / (tau^2 + se^2)</code> with small-<code>B</code> <code>(B - 1)/B</code> bias correction), and subtracts them from study cells only (bridge cells stay aligned).</li>
 </ol>
-<p><code>bn_apply()</code> defaults to <code>align = "none"</code> (pure frozen bridge correction: <code>lambda = 1</code>, <code>gamma = 0</code>). Under opt-in <code>align = "auto"</code>, positive-part Empirical Bayes <code>lambda</code> (locked to 1 on <code>cluster_markers</code>) runs when <code>&gt;= min_batches</code> (default 3) bridged study batches exist, while <code>gamma</code> runs only when <code>covariates</code> or repeated <code>donor</code>s separate biology from batch; pass <code>align = "full"</code> to force <code>gamma</code> without covariates or repeated donors, or <code>align = "lambda"</code> to skip <code>gamma</code>. <code>bn_apply()</code> also falls back to <code>lambda = 1</code> and <code>gamma = 0</code> when fewer than <code>min_batches</code> bridged study batches exist, or when a covariate is aliased with batch or drift is unidentifiable; a frozen <code>lambda</code> table from an earlier call can be passed via <code>lambda = interim$lambda</code> for late batches. On <code>sim-transfer-v2</code>, when <code>lambda_true = 1</code> (study cells match the bridge), estimating <code>lambda</code> and <code>gamma</code> carries a slight RMSE cost (<code>0.024–0.026</code> vs <code>0.011</code> for <code>align = "none"</code>). Simulation results are in <code>tools/sim-transfer-v2/transfer.png</code>.</p>
+<p><code>bn_apply()</code> defaults to <code>align = "none"</code> (pure frozen bridge correction: <code>lambda = 1</code>, <code>gamma = 0</code>). Under opt-in <code>align = "auto"</code>, positive-part Empirical Bayes <code>lambda</code> (locked to 1 on <code>cluster_markers</code>) runs when at least 3 bridged study batches exist, while <code>gamma</code> runs only when <code>covariates</code> or repeated <code>donor</code>s separate biology from batch; pass <code>align = "full"</code> to force <code>gamma</code> without covariates or repeated donors, or <code>align = "lambda"</code> to skip <code>gamma</code>. <code>bn_apply()</code> also falls back to <code>lambda = 1</code> and <code>gamma = 0</code> when fewer than 3 bridged study batches exist, or when a covariate is aliased with batch or drift is unidentifiable. On <code>sim-transfer-v2</code>, when <code>lambda_true = 1</code> (study cells match the bridge), estimating <code>lambda</code> and <code>gamma</code> carries a slight RMSE cost (<code>0.024–0.026</code> vs <code>0.011</code> for <code>align = "none"</code>). Simulation results are in <code>tools/sim-transfer-v2/transfer.png</code>.</p>
 <p>Held-out reference wells alone cannot judge whether study alignment helps. In our private spectral flow cohorts, <code>align = "auto"</code> raised held-out reference-well error in every tested dataset, yet brought repeat-donor study wells closer in two cohorts with 2.0.1; the cause is not established. Evaluate study alignment on study samples (for example, repeat donors or independent controls) as well.</p>
 </section>
 <section id="cite" class="level2">

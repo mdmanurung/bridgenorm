@@ -433,7 +433,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
         <li class="sidebar-item sidebar-item-section">
       <div class="sidebar-item-container"> 
             <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false">
- <span class="menu-text">Reference: set up</span></a>
+ <span class="menu-text">Reference: package</span></a>
           <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false" aria-label="Toggle section">
             <i class="bi bi-chevron-right ms-2"></i>
           </a> 
@@ -443,18 +443,6 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <div class="sidebar-item-container"> 
   <a href="../man/bridgenorm-package.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">bridgenorm-package</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../man/bn_columns.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">bn_columns()</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../man/bn_control.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">bn_control()</span></a>
   </div>
 </li>
       </ul>
@@ -508,7 +496,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
         <li class="sidebar-item sidebar-item-section">
       <div class="sidebar-item-container"> 
             <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="false">
- <span class="menu-text">Reference: evaluate and explore</span></a>
+ <span class="menu-text">Reference: evaluate</span></a>
           <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="false" aria-label="Toggle section">
             <i class="bi bi-chevron-right ms-2"></i>
           </a> 
@@ -518,12 +506,6 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <div class="sidebar-item-container"> 
   <a href="../man/bn_evaluate.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">bn_evaluate()</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../man/bn_explore.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">bn_explore()</span></a>
   </div>
 </li>
       </ul>
@@ -599,13 +581,10 @@ A node-quantile model from <code>bn_fit</code>, or the <code>model</code> part o
 Data frame of cells with the model’s columns. Only reference cells are used.
 </td>
 </tr>
-</tbody></table></section><section id="details" class="level3"><h3 class="anchored" data-anchor-id="details">Details</h3>
-<p><code>x</code> must hold the anchor’s bridge cells as used in the fit, plus the bridge cells of each new batch. Study cells in <code>x</code> are ignored. The function rebuilds the anchor’s node tables and batch-wide curve from <code>x</code> and stops if they differ from the frozen ones, so a wrong anchor file is caught.</p>
-<p>A new batch gets equal-weighted quantile maps on its shared reference donor intersection with the anchor (aliquots and nodes with at least <code>min_cells</code> cells), storing shared-donor anchor targets in <code>target_quantiles</code> whenever a node’s shared donors are a proper subset of the anchor’s donors in that node. Only new batches sharing no reference donor passing <code>min_cells</code> with the anchor get no quantile maps (they keep node shifts and a warning names them). If no new batch shares a donor with the anchor, <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_extend.html">bn_extend()</a></code> stops. Only batches that receive at least one quantile table are recorded in <code>settings$extended_batches</code>.</p>
-</section><section id="value" class="level3"><h3 class="anchored" data-anchor-id="value">Value</h3>
+</tbody></table></section><section id="value" class="level3"><h3 class="anchored" data-anchor-id="value">Value</h3>
 <p>The extended model. It has a new <code>digest</code>, a <code>parent_digest</code> equal to the input’s digest, and <code>settings$extended_batches</code> listing every batch that got tables from <code><a href="https://mdmanurung.github.io/bridgenorm/man/bn_extend.html">bn_extend()</a></code>. Pass it to <code>bn_apply</code>.</p>
 </section><section id="see-also" class="level3"><h3 class="anchored" data-anchor-id="see-also">See Also</h3>
-<p><code>bn_fit</code> for the model, <code>bn_apply</code> to correct cells with the extended model, <code>bn_evaluate</code> to score them.</p>
+<p><code>bn_fit</code>, <code>bn_apply</code>, <code>bn_evaluate</code>.</p>
 </section><section id="examples" class="level3"><h3 class="anchored" data-anchor-id="examples">Examples</h3>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="st"><a href="https://mdmanurung.github.io/bridgenorm/">"bridgenorm"</a></span><span class="op">)</span></span>
@@ -630,14 +609,10 @@ Data frame of cells with the model’s columns. Only reference cells are used.
 <span>  <span class="va">cells</span>,</span>
 <span>  markers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">"Lin"</span>, <span class="st">"M"</span><span class="op">)</span>,</span>
 <span>  anchor <span class="op">=</span> <span class="st">"b1"</span>,</span>
-<span>  transform <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span>name <span class="op">=</span> <span class="st">"asinh"</span>, cofactor <span class="op">=</span> <span class="fl">5</span><span class="op">)</span>,</span>
 <span>  cluster_markers <span class="op">=</span> <span class="st">"Lin"</span>,</span>
 <span>  grid <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">1</span><span class="op">)</span>,</span>
-<span>  seed <span class="op">=</span> <span class="fl">1</span>,</span>
-<span>  columns <span class="op">=</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_columns.html">bn_columns</a></span><span class="op">(</span>aliquot <span class="op">=</span> <span class="st">"aliquot"</span><span class="op">)</span>,</span>
-<span>  control <span class="op">=</span> <span class="fu"><a href="https://mdmanurung.github.io/bridgenorm/man/bn_control.html">bn_control</a></span><span class="op">(</span>rlen <span class="op">=</span> <span class="fl">20</span><span class="op">)</span></span>
+<span>  aliquot <span class="op">=</span> <span class="st">"aliquot"</span></span>
 <span><span class="op">)</span></span>
-<span><span class="co"># Batch b3 arrives later: here a copy of b2 with M shifted by 0.3 more.</span></span>
 <span><span class="va">cells_b3</span> <span class="op">&lt;-</span> <span class="va">cells</span><span class="op">[</span><span class="va">cells</span><span class="op">$</span><span class="va">batch</span> <span class="op">==</span> <span class="st">"b2"</span>, <span class="op">]</span></span>
 <span><span class="va">cells_b3</span><span class="op">$</span><span class="va">sample_id</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/grep.html">sub</a></span><span class="op">(</span><span class="st">"b2"</span>, <span class="st">"b3"</span>, <span class="va">cells_b3</span><span class="op">$</span><span class="va">sample_id</span><span class="op">)</span></span>
 <span><span class="va">cells_b3</span><span class="op">$</span><span class="va">batch</span> <span class="op">&lt;-</span> <span class="st">"b3"</span></span>
